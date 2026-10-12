@@ -1,0 +1,34 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa*
+id_ed25519*
+credentials.json
+secrets.*
+.netrc
+.npmrc
+.pypirc
+.claude/settings.local.json
+
+# Logs, OS and editor files
+*.log
+logs/
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vs/
+*.swp
+*~
+
+# Build output and coverage
+dist/
+build/
+coverage/

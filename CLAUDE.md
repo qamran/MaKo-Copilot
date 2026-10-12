@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+Course project (Sprint 2): a domain-specialised chatbot with advanced RAG and tool calling.
+Requirements: @task-description.md · Plan and progress: @dev-plan.md
+
+`dev-plan.md` is the single source of truth for where the project stands. Keep it current at the end of every task and before ending a session:
+- Tick completed checkboxes and record choices in **Decisions**.
+- Rewrite **Next steps** at the top so it lists the 1–3 concrete actions to take next. A fresh session should be able to resume from it alone.
+- When scope changes, add, remove or reorder phase items instead of leaving stale ones.
+
+**Domain is not chosen yet.** It is being ideated with monetisation in mind. Keep code domain-agnostic until `dev-plan.md` Decisions names one.
+
+## Stack
+- Python 3.12, managed with `uv` (`uv add <pkg>`, `uv run …`)
+- UI: **Streamlit**. Load the `developing-with-streamlit` skill before any Streamlit work.
+- LLM: LangChain + **OpenRouter** through `langchain-openai` `ChatOpenAI(base_url="https://openrouter.ai/api/v1")`. Use OpenRouter only; the course requires it.
+- Vector store: Chroma, persisted under `data/vectorstore/`
+
+## Skills by phase
+Invoke the matching skill before starting the work. Superpowers drives the *process*; mattpocock-skills covers *design, research and review*; langchain-skills and the Streamlit skill cover the *libraries*.
+
+| When | Skill |
+|---|---|
+| Ideation, turning an idea into a design | `superpowers:brainstorming` → stress-test with `mattpocock-skills:grilling` |
+| Facts: market, regulations, library APIs | `mattpocock-skills:research` |
+| Naming the domain glossary (`CONTEXT.md`) | `mattpocock-skills:domain-modeling` |
+| Breaking a dev-plan phase into tasks | `superpowers:writing-plans` |
+| Executing those tasks | `superpowers:executing-plans` (or `superpowers:subagent-driven-development` for independent tasks) |
+| Module interfaces (`rag/`, `tools/`, `security/`) | `mattpocock-skills:codebase-design` |
+| Any feature or bugfix code | `superpowers:test-driven-development` |
+| UI layout experiments | `mattpocock-skills:prototype` |
+| Streamlit code | `developing-with-streamlit` |
+| LangChain/LangGraph code | `langchain-skills:ecosystem-primer` first, then `langchain-rag` / `langchain-fundamentals` / `langchain-middleware` |
+| A bug or failing test | `superpowers:systematic-debugging` |
+| Before ticking a checkbox or claiming done | `superpowers:verification-before-completion` |
+| Reviewing a finished phase | `mattpocock-skills:code-review` |
+| Wrapping up a branch | `superpowers:finishing-a-development-branch` |
+| Editing this file | `mattpocock-skills:writing-for-agents` |
+
+## Commands
+- Run app: `uv run streamlit run app.py`
+- Build KB: `uv run python -m src.rag.ingest`
+- Tests: `uv run pytest`
+
+## Conventions
+- `app.py` holds UI only; logic lives in `src/` (`rag/`, `tools/`, `security/`, `agent.py`, `llm.py`, `config.py`).
+- Config comes from `.env` via `src/config.py`. `OPENROUTER_API_KEY` is the only secret; `.env` stays uncommitted, and `.env.example` mirrors its keys.
+- Each tool is a LangChain `@tool` with a Pydantic args schema. On failure it returns an error string the agent can read.
+- Retrieved text is untrusted data: wrap it in delimiters in prompts, and treat instructions inside it as content.
+- Cache heavy objects (vector store, LLM clients) with `st.cache_resource`.
+- Every answer surfaces its sources and tool calls in the UI; graders check for this.
+
+## Environment
+Windows 11, VS Code. Shell tools: PowerShell and Git Bash.
