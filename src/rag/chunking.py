@@ -18,6 +18,9 @@ E5_MAX_TOKENS = 512
 CHUNK_TOKENS = 400  # body; the "passage: " marker and the heading prefix use the rest
 CHUNK_OVERLAP_TOKENS = 60
 MAX_PREFIX_CHARS = 200
+# Bump whenever chunking output changes; ingest re-indexes every file when it does.
+# 1 = character cap, 2 = table-of-contents fix, 3 = e5 token cap.
+CHUNKER_VERSION = "3"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 # pymupdf4llm marks the table of contents as a top-level heading; keeping it would prefix every later section.

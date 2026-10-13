@@ -12,7 +12,7 @@ from pathlib import Path
 
 from langchain_chroma import Chroma
 
-from src.rag.chunking import chunk_document
+from src.rag.chunking import CHUNKER_VERSION, chunk_document
 from src.rag.pdf import Page, pdf_to_pages, strip_repeated_lines
 from src.rag.sources import SourceDoc
 from src.rag.store import delete_file_chunks
@@ -32,6 +32,13 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def state_entry(doc: SourceDoc, path: Path) -> dict[str, str]:
+    """PDF hash plus a fingerprint that also changes with the manifest entry or the chunker."""
+    pdf = file_sha256(path)
+    fingerprint = hashlib.sha256(f"{pdf}|{doc.model_dump_json()}|{CHUNKER_VERSION}".encode()).hexdigest()
+    return {"pdf": pdf, "fingerprint": fingerprint}
+
+
 def export_chunks(kb: Chroma, chunks_path: Path) -> None:
     data = kb.get(include=["documents", "metadatas"])
     chunks_path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +56,7 @@ def ingest(
     to_pages: Callable[[Path], list[Page]] = pdf_to_pages,
 ) -> IngestReport:
     report = IngestReport()
-    state: dict[str, str] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+    state: dict[str, dict[str, str] | str] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
 
     for file in sorted(set(state) - {d.file for d in docs}):
         delete_file_chunks(kb, file)
@@ -60,8 +67,14 @@ def ingest(
         path = raw_dir / doc.file
         if not path.exists():
             raise FileNotFoundError(f"{path} is missing; download it with `uv run python -m src.rag.sources`")
-        digest = file_sha256(path)
-        if state.get(doc.file) == digest:
+        entry = state_entry(doc, path)
+        previous = state.get(doc.file)
+        if isinstance(previous, str) and previous == entry["pdf"]:
+            # State written before fingerprints existed: the index matches this PDF, keep it.
+            state[doc.file] = entry
+            report.skipped_files.append(doc.file)
+            continue
+        if previous == entry:
             report.skipped_files.append(doc.file)
             continue
         delete_file_chunks(kb, doc.file)
@@ -69,7 +82,7 @@ def ingest(
         for i in range(0, len(chunks), BATCH):
             batch = chunks[i : i + BATCH]
             kb.add_documents(batch, ids=[c.metadata["chunk_id"] for c in batch])
-        state[doc.file] = digest
+        state[doc.file] = entry
         report.added_files.append(doc.file)
         report.chunks_added += len(chunks)
         # Save after every file so an interrupted run resumes where it stopped.

@@ -92,3 +92,41 @@ def test_delete_file_chunks_counts(tmp_path, make_store):
     run(tmp_path, kb, [doc("a.pdf")], raw)
     assert delete_file_chunks(kb, "a.pdf") == 1
     assert delete_file_chunks(kb, "a.pdf") == 0
+
+
+def test_manifest_change_reindexes(tmp_path, make_store):
+    kb = make_store()
+    raw = setup_raw(tmp_path, {"a.pdf": "# A\nMaLo"})
+    run(tmp_path, kb, [doc("a.pdf")], raw)
+    renamed = doc("a.pdf").model_copy(update={"title": "Neuer Titel"})
+
+    report = run(tmp_path, kb, [renamed], raw)
+
+    assert report.added_files == ["a.pdf"]
+    assert {m["title"] for m in kb.get()["metadatas"]} == {"Neuer Titel"}
+
+
+def test_chunker_version_change_reindexes(tmp_path, make_store, monkeypatch):
+    from src.rag import ingest as ingest_module
+
+    kb = make_store()
+    raw = setup_raw(tmp_path, {"a.pdf": "# A\nMaLo"})
+    run(tmp_path, kb, [doc("a.pdf")], raw)
+    monkeypatch.setattr(ingest_module, "CHUNKER_VERSION", "test-next")
+
+    assert run(tmp_path, kb, [doc("a.pdf")], raw).added_files == ["a.pdf"]
+
+
+def test_old_state_format_is_migrated_without_reindex(tmp_path, make_store):
+    from src.rag.ingest import file_sha256
+
+    kb = make_store()
+    raw = setup_raw(tmp_path, {"a.pdf": "# A\nMaLo"})
+    run(tmp_path, kb, [doc("a.pdf")], raw)
+    (tmp_path / "state.json").write_text(json.dumps({"a.pdf": file_sha256(raw / "a.pdf")}), encoding="utf-8")
+
+    report = run(tmp_path, kb, [doc("a.pdf")], raw)
+
+    assert report.skipped_files == ["a.pdf"]
+    state = json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
+    assert set(state["a.pdf"]) == {"pdf", "fingerprint"}
