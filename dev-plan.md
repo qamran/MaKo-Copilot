@@ -3,13 +3,13 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-13):** Phase 0, design. All design decisions D0–D10 are made (see [Decisions](#decisions)); glossary in [CONTEXT.md](CONTEXT.md); spec approved. Research on facts and licences is done → [`docs/research/2026-10-13-mako-facts-and-licences.md`](docs/research/2026-10-13-mako-facts-and-licences.md). **Effort budget: ~5 working days.**
+> **Status (2026-10-13):** Phase 0 (design) and Phase 1 (setup) done; Phase 1 milestone review done and its two Important findings fixed. Phase 2 (knowledge base and basic RAG): Tasks 5–12 done; Task 13 in progress (knowledge base rebuilding after a chunking fix; then threshold calibration, live tests, Phase 2 milestone review). Plan: [`docs/superpowers/plans/2026-10-13-phase1-2-setup-kb-basic-rag.md`](docs/superpowers/plans/2026-10-13-phase1-2-setup-kb-basic-rag.md). **Effort budget: ~5 working days.**
 
 ## Next steps
 
-1. Run `superpowers:writing-plans` for Phases 1–2 (task 0.6), based on the approved [spec](docs/superpowers/specs/2026-10-13-mako-copilot-design.md).
-2. User reviews the plan and picks the execution method (inline `executing-plans` or `subagent-driven-development`).
-3. Execute Phase 1 (setup), then Phase 2 (KB and basic RAG). Documents for task 2.1 are fetched from the bdew-mako.de JSON index, bundesnetzagentur.de and gesetze-im-internet.de.
+1. Finish Task 13 of the Phase 1–2 plan: after the rebuild, calibrate `retrieval_min_score`, run all tests (offline and live), do the manual check, then the independent Phase 2 milestone review; close #6 and #12–#15.
+2. Verify the partially verified WiM and GPKE deadlines from the PDF pages and against `crates/mako-fristen` (task 0.3, #3), before Phase 4.
+3. Write the Phase 3 plan (advanced RAG, incl. Jev grading #41) with `superpowers:writing-plans`.
 
 ---
 
