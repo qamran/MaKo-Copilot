@@ -139,7 +139,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [ ] **4.2 `calc_deadline`:** (#23) GPKE working day = not Sat/Sun, not a holiday in **any** Bundesland, 24.12 and 31.12 count as holidays; deadlines per BK6-24-174 / BK6-22-024; supported processes listed explicitly; unit tests on edge cases (weekends, holidays, year end)
 - [ ] **4.3 `explain_edifact`:** (#24) tokenizer (UNA/UNB/UNH… segments, escape chars), segment dictionary for UTILMD/MSCONS/APERAK, obvious-error checks; DTM format codes per the sample research (303 with +00; 203 flagged as legacy); fixtures from 4.6
 - [ ] **4.5 UI tool cards:** (#26) name, args, result, duration; `st.status` for long steps
-- [ ] **4.6 Test and demo data (D10):** (#27) copy 3–5 `hupe1980/mako` fixtures + `LICENSE-MIT` into `tests/fixtures/edifact/`; derive broken variants and APERAK Z-code cases; write 3–5 demo messages with fake IDs (broken MSCONS, APERAK rejection, UTILMD switch)
+- [x] **4.6 Test and demo data (D10):** (#27) copy 3–5 `hupe1980/mako` fixtures + `LICENSE-MIT` into `tests/fixtures/edifact/`; derive broken variants and APERAK Z-code cases; write 3–5 demo messages with fake IDs (broken MSCONS, APERAK rejection, UTILMD switch)
 
 ## Phase 5: Security, errors and observability (~4 h)
 
