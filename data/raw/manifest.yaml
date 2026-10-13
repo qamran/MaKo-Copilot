@@ -1,0 +1,81 @@
+# The Quellen of the knowledge base. Tracked in git; the PDFs themselves are not.
+- file: gpke-teil1.pdf
+  title: "GPKE Teil 1 – Einführende Prozessbeschreibung (Lesefassung, BK6-24-174)"
+  doc_type: festlegung
+  source_url: "https://www.bundesnetzagentur.de/DE/Beschlusskammern/1_GZ/BK6-GZ/2024/BK6-24-174/Beschluss/BK6-24-174_GPKE_Teil1_Lesefassung.pdf?__blob=publicationFile&v=1"
+  licence: "Bundesnetzagentur; cited and reproduced unaltered (CC BY-ND 4.0 DE claimed by BNetzA)"
+- file: gpke-teil2.pdf
+  title: "GPKE Teil 2 – Fokus Zuordnungsprozesse (Lesefassung, BK6-24-174)"
+  doc_type: festlegung
+  source_url: "https://www.bundesnetzagentur.de/DE/Beschlusskammern/1_GZ/BK6-GZ/2024/BK6-24-174/Beschluss/BK6-24-174_GPKE_Teil2_Lesefassung.pdf?__blob=publicationFile&v=1"
+  licence: "Bundesnetzagentur; cited and reproduced unaltered (CC BY-ND 4.0 DE claimed by BNetzA)"
+- file: wim-teil1.pdf
+  title: "WiM Teil 1 – Fokus Basis Prozesse (Lesefassung, BK6-24-174)"
+  doc_type: festlegung
+  source_url: "https://www.bundesnetzagentur.de/DE/Beschlusskammern/1_GZ/BK6-GZ/2024/BK6-24-174/Beschluss/BK6-24-174_WiM_Teil1_Lesefassung_korr.pdf?__blob=publicationFile&v=4"
+  licence: "Bundesnetzagentur; cited and reproduced unaltered (CC BY-ND 4.0 DE claimed by BNetzA)"
+- file: mabis.pdf
+  title: "MaBiS (Lesefassung, BK6-24-174)"
+  doc_type: festlegung
+  source_url: "https://www.bundesnetzagentur.de/DE/Beschlusskammern/1_GZ/BK6-GZ/2024/BK6-24-174/Beschluss/BK6-24-174_MaBiS_Lesefassung.pdf?__blob=publicationFile&v=1"
+  licence: "Bundesnetzagentur; cited and reproduced unaltered (CC BY-ND 4.0 DE claimed by BNetzA)"
+- file: msbg.pdf
+  title: "Messstellenbetriebsgesetz (MsbG)"
+  doc_type: law
+  source_url: "https://www.gesetze-im-internet.de/messbg/MsbG.pdf"
+  licence: "Public domain (§5(1) UrhG); non-official text from gesetze-im-internet.de"
+- file: utilmd-ahb-strom-2-2.pdf
+  title: "UTILMD AHB Strom 2.2 (konsolidierte Lesefassung, Stand 29.06.2026)"
+  doc_type: ahb
+  message_type: UTILMD
+  format_version: "2026-10-01"
+  valid_from: 2026-10-01
+  source_url: "https://www.bdew-mako.de/api/downloadFile/12279"
+  licence: "© BDEW / Energie Codes und Services GmbH; no licence granted; local use for the course only, not redistributed"
+- file: utilmd-mig-strom-s2-2.pdf
+  title: "UTILMD MIG Strom S2.2 (konsolidierte Lesefassung, Stand 06.08.2026)"
+  doc_type: mig
+  message_type: UTILMD
+  format_version: "2026-10-01"
+  valid_from: 2026-10-01
+  source_url: "https://www.bdew-mako.de/api/downloadFile/12305"
+  licence: "© BDEW / Energie Codes und Services GmbH; no licence granted; local use for the course only, not redistributed"
+- file: mscons-ahb-3-2.pdf
+  title: "MSCONS AHB 3.2"
+  doc_type: ahb
+  message_type: MSCONS
+  format_version: "2026-10-01"
+  valid_from: 2026-10-01
+  source_url: "https://www.bdew-mako.de/api/downloadFile/12172"
+  licence: "© BDEW / Energie Codes und Services GmbH; no licence granted; local use for the course only, not redistributed"
+- file: mscons-mig-2-5.pdf
+  title: "MSCONS MIG 2.5"
+  doc_type: mig
+  message_type: MSCONS
+  format_version: "2026-10-01"
+  valid_from: 2026-10-01
+  source_url: "https://www.bdew-mako.de/api/downloadFile/12175"
+  licence: "© BDEW / Energie Codes und Services GmbH; no licence granted; local use for the course only, not redistributed"
+- file: aperak-ahb-1-1.pdf
+  title: "APERAK AHB 1.1"
+  doc_type: ahb
+  message_type: APERAK
+  format_version: "2026-10-01"
+  valid_from: 2026-10-01
+  source_url: "https://www.bdew-mako.de/api/downloadFile/12147"
+  licence: "© BDEW / Energie Codes und Services GmbH; no licence granted; local use for the course only, not redistributed"
+- file: aperak-mig-2-2.pdf
+  title: "APERAK MIG 2.2"
+  doc_type: mig
+  message_type: APERAK
+  format_version: "2026-10-01"
+  valid_from: 2026-10-01
+  source_url: "https://www.bdew-mako.de/api/downloadFile/12154"
+  licence: "© BDEW / Energie Codes und Services GmbH; no licence granted; local use for the course only, not redistributed"
+- file: pruefidentifikatoren-4-0.pdf
+  title: "Anwendungsübersicht der Prüfidentifikatoren 4.0 (konsolidierte Lesefassung, Stand 12.08.2026)"
+  doc_type: overview
+  format_version: "2026-10-01"
+  valid_from: 2026-10-01
+  source_url: "https://www.bdew-mako.de/api/downloadFile/12308"
+  licence: "© BDEW / Energie Codes und Services GmbH; no licence granted; local use for the course only, not redistributed"
