@@ -38,3 +38,98 @@ def test_metadata_is_passed_through(make_store):
     kb = fill(make_store(), "MaLo")
     (hit,) = retrieve("MaLo", kb, k=1)
     assert hit.metadata["chunk_id"] == "f.pdf:00000"
+
+
+from dataclasses import replace
+
+import pytest
+
+from src.rag.retriever import Filters, RetrievalOptions, rrf, search
+
+PLAIN = RetrievalOptions(multi_query=False, use_filters=True, hybrid=True, grade=False, k=4, min_score=0.3)
+
+
+def test_rrf_rewards_documents_found_by_several_lists():
+    fused = rrf([["a", "b"], ["b", "c"]])
+    assert max(fused, key=fused.get) == "b"
+
+
+def test_filters_build_chroma_where():
+    assert Filters().where() is None
+    assert Filters(message_type="APERAK").where() == {"message_type": "APERAK"}
+    assert Filters(message_type="APERAK", doc_type="ahb").where() == {"$and": [{"message_type": "APERAK"}, {"doc_type": "ahb"}]}
+    assert Filters(doc_type="ahb").as_dict() == {"doc_type": "ahb"}
+
+
+def test_hybrid_finds_exact_code_the_vector_side_misses(make_corpus):
+    # The first text needs a vocabulary word: KeywordEmbeddings maps vocabulary-free texts to the same vector.
+    kb, bm25 = make_corpus(("APERAK Fehlercode Z29 Angabe fehlt", {"message_type": "APERAK"}), ("MaLo Anmeldung Frist", {}), ("Werktag Feiertag", {}))
+    with_bm25 = search("Z29", kb, bm25, Filters(), PLAIN)
+    without = search("Z29", kb, bm25, Filters(), replace(PLAIN, hybrid=False))
+    assert [c.text for c in with_bm25.chunks] == ["APERAK Fehlercode Z29 Angabe fehlt"]
+    assert with_bm25.steps.bm25_hits == 1
+    assert without.chunks == []
+
+
+def test_filters_restrict_both_sides(make_corpus):
+    kb, bm25 = make_corpus(("APERAK Anmeldung Frist", {"message_type": "APERAK"}), ("UTILMD Anmeldung Frist", {"message_type": "UTILMD"}))
+    result = search("Anmeldung Frist", kb, bm25, Filters(message_type="APERAK"), PLAIN)
+    assert [c.metadata["message_type"] for c in result.chunks] == ["APERAK"]
+    assert result.steps.filters == {"message_type": "APERAK"}
+    assert not result.steps.fallback_used
+
+
+def test_filters_can_be_switched_off(make_corpus):
+    kb, bm25 = make_corpus(("APERAK Anmeldung Frist", {"message_type": "APERAK"}), ("UTILMD Anmeldung Frist", {"message_type": "UTILMD"}))
+    result = search("Anmeldung Frist", kb, bm25, Filters(message_type="APERAK"), replace(PLAIN, use_filters=False))
+    assert len(result.chunks) == 2
+    assert result.steps.filters == {}
+
+
+def test_zero_hits_with_filters_falls_back_to_unfiltered(make_corpus):
+    kb, bm25 = make_corpus(("Lieferbeginn Anmeldung Frist", {"message_type": "UTILMD"}))
+    result = search("Anmeldung Frist", kb, bm25, Filters(message_type="MSCONS"), PLAIN)
+    assert result.steps.fallback_used
+    assert len(result.chunks) == 1
+
+
+def test_rewrites_add_queries_and_hits(make_corpus):
+    kb, bm25 = make_corpus(("Werktag Feiertag", {}), ("MaLo Anmeldung", {}))
+    opts = replace(PLAIN, multi_query=True)
+    result = search("MaLo Anmeldung", kb, bm25, Filters(), opts, rewrite=lambda q: ["Werktag Feiertag", " ", "MaLo Anmeldung"])
+    assert result.steps.queries == ["MaLo Anmeldung", "Werktag Feiertag"]
+    assert {c.text for c in result.chunks} == {"Werktag Feiertag", "MaLo Anmeldung"}
+
+
+def test_failing_rewrite_is_recorded_and_search_continues(make_corpus):
+    kb, bm25 = make_corpus(("MaLo Anmeldung", {}))
+
+    def boom(q):
+        raise TimeoutError("helper timed out")
+
+    opts = replace(PLAIN, multi_query=True)
+    result = search("MaLo Anmeldung", kb, bm25, Filters(), opts, rewrite=boom)
+    assert "helper timed out" in result.steps.rewrite_error
+    assert len(result.chunks) == 1
+
+
+def test_grades_drop_irrelevant_passages(make_corpus):
+    kb, bm25 = make_corpus(("MaLo Anmeldung Frist", {}), ("MaLo Anmeldung", {}))
+    opts = replace(PLAIN, grade=True, min_grade=1.5)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), opts, grade=lambda q, chunks: [2.9, 0.3][: len(chunks)])
+    assert [c.text for c in result.chunks] == ["MaLo Anmeldung Frist"]
+    assert result.chunks[0].grade == pytest.approx(2.9)
+    assert result.steps.dropped_by_grade == 1
+    assert sorted(result.steps.grades.values()) == [0.3, 2.9]
+
+
+def test_failing_grader_keeps_passages_and_records_error(make_corpus):
+    kb, bm25 = make_corpus(("MaLo Anmeldung", {}))
+
+    def boom(q, chunks):
+        raise ConnectionError("Unable to connect to the TypeSafe API.")
+
+    opts = replace(PLAIN, grade=True)
+    result = search("MaLo Anmeldung", kb, bm25, Filters(), opts, grade=boom)
+    assert "TypeSafe" in result.steps.grading_error
+    assert len(result.chunks) == 1

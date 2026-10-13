@@ -121,9 +121,9 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 **Depends on:** Phase 2. **Done when:** sidebar toggles visibly change retrieved chunks, and answers carry citations.
 
 - [ ] **3.1 Query translation:** (#16) multi-query rewriting (DE/EN, expand abbreviations); sidebar toggle
-- [ ] **3.2 Structured retrieval:** (#17) filter args on `search_kb` filled by the agent (D4) → Chroma `where` + BM25 pre-filter; zero-hit fallback; toggle
-- [ ] **3.3 Hybrid search** (#18) *(hard optional)*: BM25 + vector fused with RRF; toggle
-- [ ] **3.4 `search_kb` result object:** (#19) chunks + intermediate steps (queries, filters, per-method scores) per D4
+- [x] **3.2 Structured retrieval:** (#17) filter args on `search_kb` filled by the agent (D4) → Chroma `where` + BM25 pre-filter; zero-hit fallback; toggle
+- [x] **3.3 Hybrid search** (#18) *(hard optional)*: BM25 + vector fused with RRF; toggle
+- [x] **3.4 `search_kb` result object:** (#19) chunks + intermediate steps (queries, filters, per-method scores) per D4
 - [ ] **3.5 UI:** (#20) RAG-step view (queries → filters → hits); inline citations `[1]`, `[2]` mapped to the Sources panel
 - [ ] **3.6 Multi-language check:** (#21) same question in DE and EN gives an answer in the question's language
 - [ ] **3.7 Relevance grading (Jev):** (#41) score every retrieved passage against the question in one Jev request; drop passages below a calibrated band; show the scores in the RAG steps; sidebar toggle (D11)
