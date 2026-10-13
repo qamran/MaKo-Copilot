@@ -20,6 +20,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "holidays>=0.106",
     "pytest>=9.1.1",
 ]
 
