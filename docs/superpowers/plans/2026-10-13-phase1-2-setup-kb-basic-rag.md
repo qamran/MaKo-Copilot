@@ -28,7 +28,8 @@ Phase 2 is single-turn RAG with no agent yet; Phase 4 replaces the answer chain 
 - EDI@Energy PDFs stay local: `data/raw/*.pdf` and `data/vectorstore/` are gitignored. `data/raw/manifest.yaml` and `data/raw/SOURCES.md` are tracked.
 - Chunk body ≤ 1,400 characters with 200 overlap, prefixed with `"{title} › {heading path}"` (e5's input limit is 512 tokens).
 - Tests: `uv run pytest` runs offline. Tests that call OpenRouter or download models carry `@pytest.mark.live` and run only with `uv run pytest -m live`.
-- Every commit message references its GitHub issue, e.g. `(#8)`. The commit that finishes a task ends with `Closes #N`, ticks the task's box in `dev-plan.md`, and is pushed (`git push`).
+- Every commit message references its GitHub issue, e.g. `(#8)`. The commit that finishes a task ends with `Closes #N` and ticks the task's box in `dev-plan.md`.
+- Every `git push` below means pushing to **both** mirrored repos: `git push origin master && git push turing master:main`. Any other issue change goes through `scripts/gh-both.sh` (see `dev-plan.md` › How we work).
 - Before building domain logic, check [hupe1980/mako](https://github.com/hupe1980/mako) (see `CLAUDE.md` › Reference project). Phases 1–2 contain no domain rules, so no crate applies here.
 - Load `developing-with-streamlit` before writing `app.py` (Task 4 and Task 12), after Task 1 has installed Streamlit.
 
@@ -173,7 +174,7 @@ git commit -m "chore: scaffold uv project with deps and pytest config (#7, #11)
 
 Closes #7
 Closes #11"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -296,7 +297,7 @@ git add src/config.py tests/conftest.py tests/test_config.py dev-plan.md
 git commit -m "feat(config): settings for OpenRouter key, models and paths (#8)
 
 Closes #8"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -461,7 +462,7 @@ git add src/llm.py tests/test_llm.py tests/live dev-plan.md
 git commit -m "feat(llm): OpenRouter chat model and Jev decision model clients (#9)
 
 Closes #9"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -577,7 +578,7 @@ git add app.py tests/test_app.py dev-plan.md
 git commit -m "feat(ui): minimal streaming chat via OpenRouter (#10)
 
 Closes #10"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -906,7 +907,7 @@ Expected: `12`.
 ```bash
 git add src/rag/sources.py tests/test_sources.py data/raw/manifest.yaml
 git commit -m "feat(rag): source manifest and PDF downloader (#12)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -1042,7 +1043,7 @@ Expected: 4 passed. If `test_keeps_repeated_table_rows_and_headings` fails becau
 ```bash
 git add src/rag/pdf.py tests/test_pdf.py
 git commit -m "feat(rag): PDF pages to Markdown, strip repeated headers and footers (#13)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -1250,7 +1251,7 @@ Expected: 6 passed.
 ```bash
 git add src/rag/chunking.py tests/test_chunking.py
 git commit -m "feat(rag): heading-based chunking with page-accurate metadata (#13)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -1371,7 +1372,7 @@ Expected: 1 passed (the first run downloads the model).
 ```bash
 git add src/rag/embeddings.py tests/test_embeddings.py tests/live/test_e5.py
 git commit -m "feat(rag): multilingual-e5 embeddings with query/passage prefixes (#13)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -1721,7 +1722,7 @@ Expected: 6 passed.
 ```bash
 git add src/rag/store.py src/rag/ingest.py tests/fakes.py tests/conftest.py tests/test_ingest.py
 git commit -m "feat(rag): Chroma store and idempotent ingest pipeline (#13)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -1826,7 +1827,7 @@ Expected: 5 passed. If `test_unrelated_text_scores_near_zero` fails with a negat
 ```bash
 git add src/rag/retriever.py tests/test_retriever.py
 git commit -m "feat(rag): vector retrieval with cosine scores and threshold (#14)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -1982,7 +1983,7 @@ Expected: 7 passed.
 ```bash
 git add src/rag/answer.py tests/test_answer.py
 git commit -m "feat(rag): answer prompt with delimited, numbered Fundstellen (#15)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -2136,7 +2137,7 @@ Expected: all tests pass.
 ```bash
 git add app.py tests/test_app.py
 git commit -m "feat(ui): answer from the knowledge base with a Fundstellen panel (#15)"
-git push
+git push origin master && git push turing master:main
 ```
 
 ---
@@ -2215,5 +2216,5 @@ Closes #12
 Closes #13
 Closes #14
 Closes #15"
-git push
+git push origin master && git push turing master:main
 ```
