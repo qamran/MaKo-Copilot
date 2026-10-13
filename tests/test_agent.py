@@ -63,3 +63,21 @@ def test_stop_message_does_not_promise_a_search_count(make_corpus):
     model = ScriptedChatModel(responses=[search_call(str(i)) for i in range(30)])
     events = list(stream_turn(build_agent(model), [], "Endlosschleife", context(make_corpus)))
     assert "step limit" in events[-1].text
+
+
+def test_agent_has_the_domain_tools_and_prompt_rules():
+    from src.agent import TOOLS
+
+    assert [t.name for t in TOOLS] == ["search_kb", "validate_id", "calc_deadline", "explain_edifact"]
+    for rule in ["validate_id", "calc_deadline", "explain_edifact", "not covered"]:
+        assert rule in AGENT_PROMPT
+
+
+def test_tool_results_carry_call_id_and_duration(make_corpus):
+    call = AIMessage(content="", tool_calls=[{"name": "validate_id", "args": {"identifier": "41373559241"}, "id": "v1"}])
+    model = ScriptedChatModel(responses=[call, AIMessage(content="Gültig.")])
+    events = list(stream_turn(build_agent(model), [], "Ist 41373559241 gültig?", context(make_corpus)))
+    (result,) = [e for e in events if e.kind == "tool_result"]
+    assert result.tool == "validate_id" and result.call_id == "v1"
+    assert result.duration_s is not None and result.duration_s >= 0
+    assert result.artifact.output["valid"] is True

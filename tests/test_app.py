@@ -207,3 +207,25 @@ def test_parallel_searches_keep_the_tools_citation_numbers(app_env, monkeypatch)
     assert labels[0] == "[1]"
     assert "[4]" in labels
     assert "[3]" not in labels
+
+
+def test_tool_card_shows_name_input_result_and_duration(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[{"name": "validate_id", "args": {"identifier": "41373559242"}, "id": "v1"}]),
+            AIMessage(content="Die Prüfziffer ist falsch, erwartet ist 1."),
+        ]
+    )
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    at = ask("Ist 41373559242 eine gültige MaLo-ID?")
+
+    cards = expander(at, "Tool calls")
+    assert cards.label == "Tool calls (1)"
+    header = cards.markdown[0].value
+    assert "validate_id" in header and " s" in header
+    import json
+
+    outputs = [json.loads(j.value) for j in cards.json]
+    assert {"identifier": "41373559242"} in outputs
+    assert any(o.get("valid") is False and o.get("expected_check_digit") == 1 for o in outputs)

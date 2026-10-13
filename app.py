@@ -7,8 +7,9 @@ from src import agent as copilot
 from src import config, llm
 from src.rag import bm25 as keyword
 from src.rag import grading, query_translation, store
-from src.rag.retriever import RetrievalOptions
+from src.rag.retriever import RetrievalOptions, RetrievalResult
 from src.rag.search_tool import RagContext
+from src.tools.common import ToolRecord
 
 st.set_page_config(page_title="MaKo Copilot", page_icon="⚡")
 
@@ -52,6 +53,30 @@ def rewriter():
 @st.cache_resource
 def grader():
     return grading.make_grader(llm.get_decision_model())
+
+
+def render_tool_cards(tools) -> None:
+    if not tools:
+        return
+    with st.expander(f"Tool calls ({len(tools)})"):
+        for call in tools:
+            artifact, duration = call["artifact"], call["duration_s"]
+            took = f" · {duration:.2f} s" if duration is not None else ""
+            if isinstance(artifact, ToolRecord):
+                status = "" if artifact.ok else " · ⚠️ failed"
+                st.markdown(f"**🛠 {call['tool']}**{took}{status}")
+                st.json(artifact.input, expanded=False)
+                output = artifact.output
+                if isinstance(output, dict) and output.get("segments"):
+                    st.json({k: v for k, v in output.items() if k != "segments"}, expanded=True)
+                    st.dataframe(output["segments"], hide_index=True)
+                elif isinstance(output, dict):
+                    st.json(output, expanded=True)
+                else:
+                    st.markdown(str(output))
+            else:  # search_kb: its details are in the RAG-steps panel
+                passages = len(getattr(artifact, "chunks", []))
+                st.markdown(f"**🔎 {call['tool']}**{took} · {passages} passages (see RAG steps)")
 
 
 def render_rag_steps(results) -> None:
@@ -103,6 +128,7 @@ for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
         if message.get("results") is not None:
+            render_tool_cards(message.get("tools", []))
             render_rag_steps(message["results"])
             render_sources(message["results"])
 
@@ -130,21 +156,25 @@ if question and question.strip():
             rewrite=rewriter() if multi_query else None, grade=grader() if grade else None,
         )
         results = []
+        tools = []
         status = st.status("Thinking…", expanded=False)
 
         def text_stream():
             for event in copilot.stream_turn(agent(), history, question, context):
                 if event.kind == "tool_start":
-                    status.update(label="Searching the knowledge base…")
-                elif event.kind == "tool_result" and event.artifact is not None:
-                    results.append(event.artifact)
+                    status.update(label="Running the tools…")
+                elif event.kind == "tool_result":
+                    tools.append({"tool": event.tool, "artifact": event.artifact, "duration_s": event.duration_s})
+                    if isinstance(event.artifact, RetrievalResult):
+                        results.append(event.artifact)
                 elif event.kind in ("text", "stopped"):
                     yield event.text
 
         reply = st.write_stream(text_stream())
         # Parallel searches finish in any order; show them in citation order.
         results.sort(key=lambda r: r.first_citation)
-        status.update(label=f"Searched {len(results)}×", state="complete")
+        status.update(label=f"Done · {len(tools)} tool call{'' if len(tools) == 1 else 's'}", state="complete")
+        render_tool_cards(tools)
         render_rag_steps(results)
         render_sources(results)
-    st.session_state.messages.append({"role": "assistant", "content": reply, "results": results})
+    st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools})
