@@ -3,13 +3,13 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-13):** Phase 0, design. All design decisions D0–D9 are made (see [Decisions](#decisions)); glossary in [CONTEXT.md](CONTEXT.md); spec drafted and awaiting approval. Research on facts and licences is done → [`docs/research/2026-10-13-mako-facts-and-licences.md`](docs/research/2026-10-13-mako-facts-and-licences.md). **Effort budget: ~5 working days.**
+> **Status (2026-10-13):** Phase 0, design. All design decisions D0–D9 are made (see [Decisions](#decisions)); glossary in [CONTEXT.md](CONTEXT.md); spec approved. Research on facts and licences is done → [`docs/research/2026-10-13-mako-facts-and-licences.md`](docs/research/2026-10-13-mako-facts-and-licences.md). **Effort budget: ~5 working days.**
 
 ## Next steps
 
-1. User reviews and approves the spec [`docs/superpowers/specs/2026-10-13-mako-copilot-design.md`](docs/superpowers/specs/2026-10-13-mako-copilot-design.md) (task 0.5); apply any changes.
-2. Optional: short stress-test of the spec with `mattpocock-skills:grilling`.
-3. Run `superpowers:writing-plans` for Phases 1–2 (task 0.6).
+1. Run `superpowers:writing-plans` for Phases 1–2 (task 0.6), based on the approved [spec](docs/superpowers/specs/2026-10-13-mako-copilot-design.md).
+2. User reviews the plan and picks the execution method (inline `executing-plans` or `subagent-driven-development`).
+3. Execute Phase 1 (setup), then Phase 2 (KB and basic RAG). Before task 2.1, the user downloads nothing; documents come from the bdew-mako.de JSON index and BNetzA/gesetze-im-internet.de.
 
 ---
 
@@ -71,7 +71,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
   - [x] Write `docs/superpowers/specs/2026-10-13-mako-copilot-design.md` and commit
   - [x] Self-review (placeholders, contradictions, scope)
   - [ ] Short stress-test with `mattpocock-skills:grilling` (optional, if time allows)
-  - [ ] User approves the spec
+  - [x] User approves the spec (2026-10-13)
 - [ ] **0.6 Implementation plan** for Phases 1–2 with `superpowers:writing-plans`
 
 ## Phase 1: Project setup (~2 h)

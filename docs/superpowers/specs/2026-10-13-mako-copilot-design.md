@@ -1,7 +1,7 @@
 # MaKo Copilot: Design Spec
 
 - **Date:** 2026-10-13
-- **Status:** draft, awaiting user approval
+- **Status:** approved by the user on 2026-10-13 ("good for now")
 - **Inputs:** [task-description.md](../../../task-description.md), [dev-plan.md](../../../dev-plan.md) (Decisions D0–D9), [selected-domain.md](../../ideation/selected-domain.md) (option tables), [research](../../research/2026-10-13-mako-facts-and-licences.md), [CONTEXT.md](../../../CONTEXT.md) (glossary)
 
 ## 1. Goal
