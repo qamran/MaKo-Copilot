@@ -1,0 +1,37 @@
+import pytest
+from langchain_openai import ChatOpenAI
+from langchain_typesafe import TypeSafeClassifier
+
+from src import llm
+from src.config import Settings
+
+
+@pytest.fixture
+def settings(api_key_env, monkeypatch):
+    monkeypatch.setenv("HELPER_MODEL", "openai/helper-x")
+    monkeypatch.setenv("ANSWER_MODEL", "openai/answer-y")
+    return Settings(_env_file=None)
+
+
+def test_answer_model_points_at_openrouter(settings):
+    m = llm.get_chat_model("answer", settings)
+    assert isinstance(m, ChatOpenAI)
+    assert m.model_name == "openai/answer-y"
+    assert m.openai_api_base == "https://openrouter.ai/api/v1"
+    assert m.openai_api_key.get_secret_value() == "test-key"
+
+
+def test_helper_role_uses_helper_model(settings):
+    assert llm.get_chat_model("helper", settings).model_name == "openai/helper-x"
+
+
+def test_unknown_role_is_rejected(settings):
+    with pytest.raises(ValueError, match="role"):
+        llm.get_chat_model("writer", settings)
+
+
+def test_decision_model_is_jev_via_openrouter(settings):
+    clf = llm.get_decision_model(settings)
+    assert isinstance(clf, TypeSafeClassifier)
+    assert clf.model == "typesafe/jev-1.13"
+    assert clf.base_url == "https://openrouter.ai/api"

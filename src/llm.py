@@ -1,0 +1,40 @@
+"""Model clients. Every call goes through OpenRouter (course requirement)."""
+
+from typing import Literal
+
+from langchain_openai import ChatOpenAI
+from langchain_typesafe import TypeSafeClassifier
+
+from src.config import Settings, get_settings
+
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+# langchain-typesafe appends /v1/systemone itself.
+OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai/api"
+
+Role = Literal["helper", "answer"]
+
+
+def get_chat_model(role: Role, settings: Settings | None = None) -> ChatOpenAI:
+    s = settings or get_settings()
+    models = {"helper": s.helper_model, "answer": s.answer_model}
+    if role not in models:
+        raise ValueError(f"unknown role {role!r}; expected 'helper' or 'answer'")
+    return ChatOpenAI(
+        model=models[role],
+        api_key=s.openrouter_api_key,
+        base_url=OPENROUTER_BASE_URL,
+        temperature=0.2,
+        timeout=60,
+        max_retries=2,
+        stream_usage=True,
+        default_headers={"X-Title": "MaKo Copilot"},
+    )
+
+
+def get_decision_model(settings: Settings | None = None) -> TypeSafeClassifier:
+    s = settings or get_settings()
+    return TypeSafeClassifier(
+        model=s.decision_model,
+        api_key=s.openrouter_api_key.get_secret_value(),
+        base_url=OPENROUTER_DECISIONS_BASE_URL,
+    )
