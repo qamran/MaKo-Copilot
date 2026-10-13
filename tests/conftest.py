@@ -10,3 +10,18 @@ def api_key_env(monkeypatch):
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
+
+
+from pathlib import Path
+
+from tests.fakes import KeywordEmbeddings
+
+
+@pytest.fixture
+def make_store(tmp_path):
+    from src.rag.store import open_store
+
+    def factory(name: str = "kb"):
+        return open_store(embeddings=KeywordEmbeddings(), persist_dir=Path(tmp_path) / name)
+
+    return factory
