@@ -9,7 +9,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 1. Run `superpowers:writing-plans` for Phases 1–2 (task 0.6), based on the approved [spec](docs/superpowers/specs/2026-10-13-mako-copilot-design.md).
 2. User reviews the plan and picks the execution method (inline `executing-plans` or `subagent-driven-development`).
-3. Execute Phase 1 (setup), then Phase 2 (KB and basic RAG). Before task 2.1, the user downloads nothing; documents come from the bdew-mako.de JSON index and BNetzA/gesetze-im-internet.de.
+3. Execute Phase 1 (setup), then Phase 2 (KB and basic RAG). Documents for task 2.1 are fetched from the bdew-mako.de JSON index, bundesnetzagentur.de and gesetze-im-internet.de.
 
 ---
 
