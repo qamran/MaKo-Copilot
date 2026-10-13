@@ -3,12 +3,13 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-13):** Phase 0 (design) and Phase 1 (setup) done; Phase 1 milestone review done and its two Important findings fixed. Phase 2 (knowledge base and basic RAG): Tasks 5–12 done; Task 13 in progress (knowledge base rebuilding after a chunking fix; then threshold calibration, live tests, Phase 2 milestone review). Plan: [`docs/superpowers/plans/2026-10-13-phase1-2-setup-kb-basic-rag.md`](docs/superpowers/plans/2026-10-13-phase1-2-setup-kb-basic-rag.md). **Effort budget: ~5 working days.**
+> **Status (2026-10-13):** Phases 0–3 done, each with an independent milestone review and its findings fixed: design, setup, knowledge base (12 documents, 7,268 chunks), advanced RAG (multi-query, filters, hybrid BM25 + vector, RRF, Jev grading) and the agent with `search_kb`. 100 offline + 8 live tests pass. Plans: [Phases 1–2](docs/superpowers/plans/2026-10-13-phase1-2-setup-kb-basic-rag.md), [Phase 3](docs/superpowers/plans/2026-10-13-phase3-advanced-rag.md). **Effort budget: ~5 working days.**
 
 ## Next steps
 
-1. Finish Task 13 of the Phase 1–2 plan: after the rebuild, calibrate `retrieval_min_score`, run all tests (offline and live), do the manual check, then the independent Phase 2 milestone review; close #6 and #12–#15.
-2. Write the Phase 3 plan (advanced RAG, incl. Jev grading #41) with `superpowers:writing-plans`.
+1. Write the Phase 4 plan (domain tools: `validate_id`, `calc_deadline` from the [verified rule table](docs/research/2026-10-13-deadline-verification.md), `explain_edifact` with the hupe1980/mako fixtures, tool cards) with `superpowers:writing-plans`; check `crates/mako-fristen` and `crates/edi-energy` first (CLAUDE.md › Reference project).
+2. Execute it inline with an independent milestone review at the end, then Phase 5 (security, errors, token/cost) and Phase 7 (README, reflection, demo).
+3. Fold the open items under **Deferred review findings** below into the Phase 4/5 plans.
 
 ---
 
@@ -84,7 +85,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
   - [x] Self-review (placeholders, contradictions, scope)
   - [ ] Short stress-test with `mattpocock-skills:grilling` (optional, if time allows)
   - [x] User approves the spec (2026-10-13)
-- [ ] **0.6 Implementation plan** (#6) for Phases 1–2 with `superpowers:writing-plans`
+- [x] **0.6 Implementation plan** (#6) for Phases 1–2 with `superpowers:writing-plans`
 
 ## Phase 1: Project setup (~2 h)
 
@@ -101,20 +102,20 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 **Depends on:** 1.1–1.3, D1, D3, research (source list).
 **Done when:** a KB question returns an answer with the correct sources shown in the UI.
 
-- [ ] **2.1 Collect documents** (#12) into `data/raw/`
-  - [ ] BNetzA determinations: GPKE, WiM, MaBiS (BK6-24-174, BK6-22-024); cite, don't alter (CC BY-ND claim)
-  - [ ] EDI@Energy (valid from 01.10.2026): UTILMD AHB 2.2/MIG S2.2, MSCONS AHB 3.2/MIG 2.5, APERAK AHB 1.1/MIG 2.2, Prüfidentifikatoren 4.0, per D0
-  - [ ] Downloads via the bdew-mako.de JSON index (`/api/documents`)
-  - [ ] MsbG (gesetze-im-internet.de)
-  - [ ] `data/raw/SOURCES.md`: URL, version, date, licence per file
-- [ ] **2.2 Ingest pipeline** (#13) `src/rag/ingest.py` (`python -m src.rag.ingest`)
-  - [ ] `data/raw/manifest.yaml` with document-level metadata per file
-  - [ ] PDF → Markdown with `pymupdf4llm`; clean headers/footers
-  - [ ] Heading-based split + size cap + heading prefix; metadata per chunk (D3)
-  - [ ] Embed into Chroma (`data/vectorstore/`); persist BM25 corpus
-  - [ ] Re-run is idempotent (rebuild or skip unchanged)
-- [ ] **2.3 Basic retrieval:** (#14) similarity search with `k` and score threshold; tests on a small fixture KB
-- [ ] **2.4 Answer chain + Sources panel:** (#15) domain system prompt (answer from context, cite, "I don't know"); retrieved text wrapped in delimiters; expandable Sources panel (text, source, page, score)
+- [x] **2.1 Collect documents** (#12) into `data/raw/`
+  - [x] BNetzA determinations: GPKE, WiM, MaBiS (BK6-24-174, BK6-22-024); cite, don't alter (CC BY-ND claim)
+  - [x] EDI@Energy (valid from 01.10.2026): UTILMD AHB 2.2/MIG S2.2, MSCONS AHB 3.2/MIG 2.5, APERAK AHB 1.1/MIG 2.2, Prüfidentifikatoren 4.0, per D0
+  - [x] Downloads via the bdew-mako.de JSON index (`/api/documents`)
+  - [x] MsbG (gesetze-im-internet.de)
+  - [x] `data/raw/SOURCES.md`: URL, version, date, licence per file
+- [x] **2.2 Ingest pipeline** (#13) `src/rag/ingest.py` (`python -m src.rag.ingest`)
+  - [x] `data/raw/manifest.yaml` with document-level metadata per file
+  - [x] PDF → Markdown with `pymupdf4llm`; clean headers/footers
+  - [x] Heading-based split + size cap + heading prefix; metadata per chunk (D3)
+  - [x] Embed into Chroma (`data/vectorstore/`); persist BM25 corpus
+  - [x] Re-run is idempotent (rebuild or skip unchanged)
+- [x] **2.3 Basic retrieval:** (#14) similarity search with `k` and score threshold; tests on a small fixture KB
+- [x] **2.4 Answer chain + Sources panel:** (#15) domain system prompt (answer from context, cite, "I don't know"); retrieved text wrapped in delimiters; expandable Sources panel (text, source, page, score)
 
 ## Phase 3: Advanced RAG (~5 h)
 
@@ -125,8 +126,8 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **3.3 Hybrid search** (#18) *(hard optional)*: BM25 + vector fused with RRF; toggle
 - [x] **3.4 `search_kb` result object:** (#19) chunks + intermediate steps (queries, filters, per-method scores) per D4
 - [x] **3.5 UI:** (#20) RAG-step view (queries → filters → hits); inline citations `[1]`, `[2]` mapped to the Sources panel
-- [ ] **3.6 Multi-language check:** (#21) same question in DE and EN gives an answer in the question's language
-- [ ] **3.7 Relevance grading (Jev):** (#41) score every retrieved passage against the question in one Jev request; drop passages below a calibrated band; show the scores in the RAG steps; sidebar toggle (D11)
+- [x] **3.6 Multi-language check:** (#21) same question in DE and EN gives an answer in the question's language
+- [x] **3.7 Relevance grading (Jev):** (#41) score every retrieved passage against the question in one Jev request; drop passages below a calibrated band; show the scores in the RAG steps; sidebar toggle (D11)
 - [x] **3.8 Re-index on manifest or chunker changes:** (#42) fingerprint = PDF + manifest entry + chunker version; migrate old state
 - [x] **3.9 Agent** (moved from 4.4, approved 2026-10-13): (#25) `create_agent` with `search_kb` (Phase 4 adds the 3 domain tools); system prompt; iteration cap
 
@@ -236,9 +237,19 @@ sprint2_project/
 | Testing (D9) | pytest + TDD; offline unit tests (tools with source examples, security, retriever on a fixture KB, fake LLMs); plus a live suite (`@pytest.mark.live`, skipped by default) of ~10 golden questions checking tool choice and cited source, and adversarial prompts against the real classifier (2026-10-13) | repeatable end-to-end evidence for cents per run; doubles as the demo script; RAGAs stays stretch |
 | EDIFACT samples (D10) | Copy 3–5 fixtures from `hupe1980/mako` (`crates/edi-energy/tests/fixtures/`, MIT, with its `LICENSE-MIT`) into `tests/fixtures/edifact/`; derive negative cases and APERAK Z-code variants by editing copies; write own demo messages with fake IDs (2026-10-13) | only licence-compatible source of complete messages for the current release; see [sample research](docs/research/2026-10-13-edifact-sample-messages.md) |
 | Reference project | [hupe1980/mako](https://github.com/hupe1980/mako) (Rust, MIT/Apache-2.0) is the reference for the whole dev process, not only sample messages: cross-check parser, deadline, process and AHB-check logic against its crates before planning or building each domain feature (how: `CLAUDE.md` › Reference project) (2026-10-13) | user choice; a maintained, licence-compatible end-to-end MaKo implementation for the current release |
+| Retrieval thresholds | `retrieval_min_score = 0.75` (cosine noise floor), `retrieval_min_grade = 0.9` (Jev rubric 0–3) (calibrated 2026-10-13 on the real KB) | e5 cosine is compressed: relevant 0.84–0.89, off-topic 0.75–0.83 ('Wie backe ich Brot?' 0.80 beat an English MaKo question), so cosine cannot separate; Jev grades off-topic passages 0.00 and on-topic ≥ ~1 (Z29 definitions 2.98–2.99). 1.5 would have dropped every passage for the Lieferbeginn deadline question (grades 0.96–1.65) |
+| Chunk size (supersedes D3's character cap) | ≤ 400 e5 tokens per chunk body, 60 overlap, prefix ≤ 200 chars; 7,268 chunks, max 469 tokens (2026-10-13) | with 1,400 characters, 2,177 of 4,292 chunks exceeded e5's 512-token limit (Markdown tables tokenize densely) and were silently truncated |
 | Decision model (D11) | Jev (`typesafe/jev-1.13` via OpenRouter, `langchain-typesafe` pinned, `DECISION_MODEL` setting) for (1) the input guard: injection `Noul` + topic `Choice` in one request, replacing the LLM classifier of D8; (2) relevance grading: one `Score` per retrieved passage in one request, replacing the fixed cosine threshold (2026-10-13) | spike: 0.4–1.2 s, ≈ $0.04 per 1M input tokens; injection 0.99 vs 0.02–0.03 on normal questions; typed probabilities instead of parsed text; strengthens the advanced-RAG story (corrective RAG). Thresholds must be calibrated and re-tuned if the model changes |
 | Vector store | Chroma (persistent, local) | simple and supports metadata filtering |
 | Dev workflow | superpowers + mattpocock-skills + langchain-skills | skill-per-phase map in `CLAUDE.md` |
+
+## Deferred review findings
+
+Minor findings from the milestone reviews that are still open (the fixed ones are in git history):
+- **Phase 5, error handling:** a failed OpenRouter stream leaves an unanswered user turn in the history and a traceback (`app.py`); network errors in `sources.fetch_all` are not wrapped in `DownloadError`.
+- **Phase 5, config:** `.env` is read relative to the working directory (`src/config.py`); the key is unwrapped before it is passed to `TypeSafeClassifier` (`src/llm.py`); the `TypeSafeClassifier` beta warning shows in the app console.
+- **Phase 7, README:** edits to `.env` need an app restart (`lru_cache` + `st.cache_resource`).
+- **Later, KB quality:** pymupdf4llm leaves `<mark>` tags in some MSCONS headings (cosmetic, needs a chunker bump and rebuild); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
 
 ## Later (out of course scope)
 

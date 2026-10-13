@@ -41,4 +41,4 @@ def test_blank_key_is_rejected(monkeypatch):
 
 
 def test_min_grade_default(api_key_env):
-    assert Settings(_env_file=None).retrieval_min_grade == 1.5
+    assert Settings(_env_file=None).retrieval_min_grade == 0.9

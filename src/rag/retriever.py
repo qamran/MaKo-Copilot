@@ -45,8 +45,8 @@ class RetrievalOptions:
     hybrid: bool = True
     grade: bool = True
     k: int = 6
-    min_score: float = 0.3
-    min_grade: float = 1.5
+    min_score: float = 0.75
+    min_grade: float = 0.9
 
 
 @dataclass

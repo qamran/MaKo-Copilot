@@ -142,6 +142,8 @@ if question and question.strip():
                     yield event.text
 
         reply = st.write_stream(text_stream())
+        # Parallel searches finish in any order; show them in citation order.
+        results.sort(key=lambda r: r.first_citation)
         status.update(label=f"Searched {len(results)}×", state="complete")
         render_rag_steps(results)
         render_sources(results)
