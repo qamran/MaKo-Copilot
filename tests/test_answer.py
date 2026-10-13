@@ -1,6 +1,6 @@
-from langchain_core.messages import AIMessageChunk, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessageChunk
 
-from src.rag.answer import SYSTEM_PROMPT, build_messages, format_context, iter_text
+from src.rag.answer import format_context, iter_text
 from src.rag.retriever import ScoredChunk
 
 
@@ -29,19 +29,6 @@ def test_attribute_values_are_sanitised():
 
 def test_no_passages_is_explicit():
     assert "no passages" in format_context([]).lower()
-
-
-def test_messages_carry_rules_context_and_question():
-    system, human = build_messages("Was ist eine MaLo?", [chunk("Die MaLo ist …")])
-    assert isinstance(system, SystemMessage) and isinstance(human, HumanMessage)
-    assert system.content.startswith(SYSTEM_PROMPT)
-    assert "Die MaLo ist" in system.content
-    assert human.content == "Was ist eine MaLo?"
-
-
-def test_system_prompt_states_the_rules():
-    for rule in ["[1]", "language of the question", "<quelle>", "not legal advice"]:
-        assert rule in SYSTEM_PROMPT
 
 
 def test_iter_text_handles_strings_and_blocks():

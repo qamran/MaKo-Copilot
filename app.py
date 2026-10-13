@@ -3,8 +3,12 @@
 import streamlit as st
 from pydantic import ValidationError
 
+from src import agent as copilot
 from src import config, llm
-from src.rag import answer, retriever, store
+from src.rag import bm25 as keyword
+from src.rag import grading, query_translation, store
+from src.rag.retriever import RetrievalOptions
+from src.rag.search_tool import RagContext
 
 st.set_page_config(page_title="MaKo Copilot", page_icon="⚡")
 
@@ -21,19 +25,61 @@ def knowledge_base():
 
 
 @st.cache_resource
-def answer_model():
-    return llm.get_chat_model("answer")
+def bm25_index():
+    return keyword.BM25Index.load(config.get_settings().vectorstore_dir / "chunks.jsonl")
 
 
-def render_sources(chunks) -> None:
+@st.cache_resource
+def agent():
+    return copilot.build_agent(llm.get_chat_model("answer"))
+
+
+@st.cache_resource
+def rewriter():
+    return query_translation.make_rewriter(llm.get_chat_model("helper"))
+
+
+@st.cache_resource
+def grader():
+    return grading.make_grader(llm.get_decision_model())
+
+
+def render_rag_steps(results) -> None:
+    with st.expander(f"RAG steps ({len(results)} search{'es' if len(results) != 1 else ''})"):
+        for n, result in enumerate(results, start=1):
+            s = result.steps
+            lines = [
+                f"**Search {n}** · queries: " + " | ".join(f"`{q}`" for q in s.queries),
+                f"filters: {s.filters or 'none'}" + (" · no hits with filters, searched without them" if s.fallback_used else ""),
+                f"vector hits: {s.vector_hits} · BM25: {s.bm25_hits if hybrid else 'off'}",
+            ]
+            if s.grades:
+                lines.append(f"Jev grades: {', '.join(f'{g:.2f}' for g in s.grades.values())} · dropped: {s.dropped_by_grade}")
+            for label, error in (("query rewriting", s.rewrite_error), ("grading", s.grading_error)):
+                if error:
+                    lines.append(f"⚠️ {label} skipped: {error}")
+            st.markdown("  \n".join(lines))
+
+
+def render_sources(results) -> None:
+    chunks = [c for r in results for c in r.chunks]
     with st.expander(f"Fundstellen ({len(chunks)})"):
         if not chunks:
             st.markdown("No matching passages in the knowledge base.")
         for n, c in enumerate(chunks, start=1):
             m = c.metadata
-            st.markdown(f"**[{n}] {m.get('title', '?')}** · {m.get('section', '')} · p. {m.get('page', '?')} · score {c.score:.2f}")
+            grade = f" · grade {c.grade:.2f}" if c.grade is not None else ""
+            st.markdown(f"**[{n}] {m.get('title', '?')}** · {m.get('section', '')} · p. {m.get('page', '?')} · score {c.score:.2f}{grade}")
             st.caption(c.text[:800])
 
+
+with st.sidebar:
+    st.subheader("Retrieval")
+    multi_query = st.toggle("Query rewriting (multi-query)", value=True, key="multi_query")
+    use_filters = st.toggle("Metadata filters", value=True, key="use_filters")
+    hybrid = st.toggle("Hybrid search (BM25 + vector)", value=True, key="hybrid")
+    grade = st.toggle("Relevance grading (Jev)", value=True, key="grade")
+    k = st.slider("Passages per search", min_value=3, max_value=12, value=6, key="k")
 
 st.title("MaKo Copilot")
 st.caption("Operational help for German market communication. Not legal advice.")
@@ -44,13 +90,15 @@ if "messages" not in st.session_state:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
-        if message.get("sources") is not None:
-            render_sources(message["sources"])
+        if message.get("results") is not None:
+            render_rag_steps(message["results"])
+            render_sources(message["results"])
 
-question = st.chat_input("Ask about MaKo processes, deadlines or messages…")
+question = st.chat_input("Ask about MaKo processes, deadlines or messages…", submit_mode="disable")
 if question and question.strip():
     question = question.strip()
-    st.session_state.messages.append({"role": "user", "content": question, "sources": None})
+    history = [(m["role"], m["content"]) for m in st.session_state.messages]
+    st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
     with st.chat_message("assistant"):
@@ -58,11 +106,31 @@ if question and question.strip():
         if store.is_empty(kb):
             st.error("The knowledge base is empty. Build it first with `uv run python -m src.rag.ingest`.")
             knowledge_base.clear()  # reopen the store on the next question, after ingest has run
+            bm25_index.clear()
             st.stop()
         settings = config.get_settings()
-        with st.status("Searching the knowledge base…") as status:
-            chunks = retriever.retrieve(question, kb, k=settings.retrieval_k, min_score=settings.retrieval_min_score)
-            status.update(label=f"Found {len(chunks)} passages", state="complete")
-        reply = st.write_stream(answer.iter_text(answer_model().stream(answer.build_messages(question, chunks))))
-        render_sources(chunks)
-    st.session_state.messages.append({"role": "assistant", "content": reply, "sources": chunks})
+        options = RetrievalOptions(
+            multi_query=multi_query, use_filters=use_filters, hybrid=hybrid, grade=grade, k=k,
+            min_score=settings.retrieval_min_score, min_grade=settings.retrieval_min_grade,
+        )
+        context = RagContext(
+            kb=kb, bm25=bm25_index(), options=options,
+            rewrite=rewriter() if multi_query else None, grade=grader() if grade else None,
+        )
+        results = []
+        status = st.status("Thinking…", expanded=False)
+
+        def text_stream():
+            for event in copilot.stream_turn(agent(), history, question, context):
+                if event.kind == "tool_start":
+                    status.update(label="Searching the knowledge base…")
+                elif event.kind == "tool_result" and event.artifact is not None:
+                    results.append(event.artifact)
+                elif event.kind in ("text", "stopped"):
+                    yield event.text
+
+        reply = st.write_stream(text_stream())
+        status.update(label=f"Searched {len(results)}×", state="complete")
+        render_rag_steps(results)
+        render_sources(results)
+    st.session_state.messages.append({"role": "assistant", "content": reply, "results": results})
