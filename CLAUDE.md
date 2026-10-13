@@ -8,7 +8,7 @@ Requirements: @task-description.md · Plan and progress: @dev-plan.md
 - Rewrite **Next steps** at the top so it lists the 1–3 concrete actions to take next. A fresh session should be able to resume from it alone.
 - When scope changes, add, remove or reorder phase items instead of leaving stale ones.
 
-**Domain is not chosen yet.** It is being ideated with monetisation in mind. Keep code domain-agnostic until `dev-plan.md` Decisions names one.
+**Domain:** the MaKo Copilot (German metering and market communication), still in brainstorming; see `docs/ideation/selected-domain.md`. Keep code domain-agnostic until its spec in `docs/superpowers/specs/` is approved.
 
 ## Stack
 - Python 3.12, managed with `uv` (`uv add <pkg>`, `uv run …`)

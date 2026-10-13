@@ -3,14 +3,14 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md).
 
-> **Status:** Domain not yet chosen. The project is still in the ideation phase, with a focus on a **monetisable** idea.
+> **Status:** Phase 0 in progress. Domain **E1, the MaKo Copilot** (German metering and market-communication assistant) was selected for brainstorming on 2026-10-13; details in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 > Every item marked `[DOMAIN]` gets filled in once Phase 0 is done.
 
 ## Next steps
 
-1. Restart Claude Code so the superpowers plugin loads.
-2. Brainstorm monetisable domain ideas (`superpowers:brainstorming`), starting from: your expertise, who would pay, and whether this is a course project or a real launch.
-3. Stress-test the winning idea (`mattpocock-skills:grilling`) and record it in **Decisions**.
+1. Resume `superpowers:brainstorming` (architectural path) from **Resume here** in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md): answer the primary-first-user question, then work through the remaining open questions one at a time.
+2. Verify facts and source licences (EDI@Energy/BDEW docs, MsbG, BNetzA) with `mattpocock-skills:research`; stress-test with `mattpocock-skills:grilling`.
+3. Fill in **Decisions** (target user, KB sources, tools), write the spec to `docs/superpowers/specs/`, get it approved, then run `superpowers:writing-plans`.
 
 ---
 
@@ -32,6 +32,14 @@ Evaluate each candidate idea against:
 **How:** generate and shape ideas with `superpowers:brainstorming`, check the market and the sources with `mattpocock-skills:research`, then stress-test the winner with `mattpocock-skills:grilling`.
 
 **Done when:** domain, target user, KB sources, and the 3+ tools are written into the [Decisions](#decisions) section below.
+
+**Progress:**
+- [x] Generate and score candidate domains: [docs/ideation/domain-options.md](docs/ideation/domain-options.md)
+- [x] Select a domain to brainstorm: E1, the MaKo Copilot ([docs/ideation/selected-domain.md](docs/ideation/selected-domain.md))
+- [ ] Brainstorm E1: target user, language, KB sources, MVP tools (open questions in `selected-domain.md`)
+- [ ] Verify facts and source licences (`mattpocock-skills:research`)
+- [ ] Stress-test (`mattpocock-skills:grilling`)
+- [ ] Record target user, KB sources and tools in Decisions; write and approve the spec
 
 ---
 
@@ -177,7 +185,7 @@ Possible stretch goals: multi-model selector (OpenRouter makes this cheap), RAG-
 |---|---|---|
 | UI framework | Streamlit | user choice |
 | LLM gateway | OpenRouter via `langchain-openai` | course requirement |
-| Domain | `[DOMAIN]`, TBD (Phase 0) | |
+| Domain | E1, the MaKo Copilot: German metering and market-communication assistant (selected for brainstorming 2026-10-13; target user still open) | strongest founder moat (ex-CTO of an MSB), professional users, lower liability, demo-able tools; see [domain-options.md](docs/ideation/domain-options.md) |
 | Chat model | TBD | |
 | Embeddings | TBD | |
 | Vector store | Chroma (persistent, local) | simple and supports metadata filtering |
