@@ -36,7 +36,7 @@
 - Copied mako fixtures keep their MIT licence file and attribution (D10, CLAUDE.md › Reference project).
 - Deadline output is German local time for clock times (`HH:MM Uhr`) and a date (latest ÜT) for day rules. Only the 23 verified rules are supported. Anything else is answered as "not covered", never guessed.
 
-## Deviation from D6 (needs the user's OK at plan review)
+## Deviation from D6 (approved by the user on 2026-10-13, option a)
 
 D6 said "`holidays` package, union of 16 states". This plan **hard-codes the verified union instead**:
 - fixed dates 01.01, 06.01, 08.03, 01.05, 15.08, 20.09, 03.10, 31.10, 01.11, 24.12, 25.12, 26.12, 31.12;
@@ -46,7 +46,9 @@ D6 said "`holidays` package, union of 16 states". This plan **hard-codes the ver
 **Why:**
 - It is exactly the list the deadline research verified against GPKE Teil 1 p. 27 and WiM Teil 1 p. 11.
 - `mako-fristen` does the same.
-- It removes a dependency and the question of city-only holidays (e.g. Augsburger Friedensfest), which the `holidays` package might include.
+- It removes a runtime dependency and four silent configuration traps of the `holidays` package (all 16 states, `public` category only, exclude the `Augsburg` subdivision, add 24.12/31.12).
+
+**Guard against legislation changes:** `holidays` becomes a **dev dependency** only, and a test compares our list with the package (all states, `public`, without Augsburg) for the next five years. If a state adds a holiday, the test fails and the list is updated deliberately.
 
 ## Review Focus
 
@@ -495,6 +497,20 @@ def test_holiday_union_includes_regional_and_mako_days():
     assert date(2026, 8, 8) not in days  # Augsburger Friedensfest: city-only, not counted
 
 
+def test_matches_the_holidays_package_for_the_next_five_years():
+    """Guard against legislation changes (decision D6, option a): holidays is a dev dependency only."""
+    import holidays as reference
+
+    states = [s for s in reference.country_holidays("DE").subdivisions if s != "Augsburg"]  # city-only, not MaKo
+    for year in range(2026, 2031):
+        union = set()
+        for state in states:
+            union |= set(reference.country_holidays("DE", subdiv=state, years=year, categories=("public",)))
+        weekdays = lambda days: {d for d in days if d.weekday() < 5}
+        assert weekdays(set(holidays(year))) - weekdays(union) == weekdays({date(year, 12, 24), date(year, 12, 31)}), year
+        assert weekdays(union) - weekdays(set(holidays(year))) == set(), year
+
+
 def test_werktag_excludes_weekends_and_holidays():
     assert is_werktag(date(2026, 11, 17))
     assert not is_werktag(date(2026, 11, 18))  # Buß- und Bettag (only SN, but nationwide for MaKo)
@@ -572,9 +588,9 @@ def test_tool_returns_record_and_refuses_unverified_years():
     assert not old.artifact.ok and "2025" in old.content
 ```
 
-- [ ] **Step 2: Run them to verify they fail**
+- [ ] **Step 2: Add the dev dependency and run the tests to verify they fail**
 
-Run: `uv run pytest tests/test_mako_calendar.py tests/test_deadlines.py -v`
+Run: `uv add --dev holidays` then `uv run pytest tests/test_mako_calendar.py tests/test_deadlines.py -v`
 Expected: FAIL with `ModuleNotFoundError`.
 
 - [ ] **Step 3: Implement `src/tools/mako_calendar.py`**
@@ -836,9 +852,9 @@ Expected: all pass. A failing verified case means the calendar or the rule is wr
 
 - [ ] **Step 6: Tick and commit**
 
-Tick 4.2 in `dev-plan.md`, and change D6's Decisions row to say "verified union of all states, hard-coded (`src/tools/mako_calendar.py`)" instead of "`holidays` package".
+Tick 4.2 in `dev-plan.md`, and change D6's Decisions row to say "verified union of all states, hard-coded (`src/tools/mako_calendar.py`); `holidays` as dev dependency only, cross-checked by a test for the next five years" instead of "`holidays` package".
 ```bash
-git add src/tools/mako_calendar.py src/tools/deadlines.py tests/test_mako_calendar.py tests/test_deadlines.py dev-plan.md
+git add pyproject.toml uv.lock src/tools/mako_calendar.py src/tools/deadlines.py tests/test_mako_calendar.py tests/test_deadlines.py dev-plan.md
 git commit -m "feat(tools): MaKo Werktag calendar and calc_deadline with 23 verified GPKE/WiM rules (#23)
 
 Closes #23"
