@@ -198,7 +198,7 @@ All tools are LangChain `@tool`s with a Pydantic args schema. They are determini
 - **Tool tests** use the source examples:
   - MaLo `4137355924 → 1`; ASCII `A113735592 → 5`;
   - deadlines: Zuordnungsbeginn 19.10.2026 → Thu 15.10.; 20.10.2026 → Sun 18.10.; 28.12.2026 → Tue 22.12.;
-  - EDIFACT messages, valid and broken (wrong `UNT` count, mismatched references, bad or legacy `DTM`).
+  - EDIFACT messages, valid and broken (wrong `UNT` count, mismatched references, bad or legacy `DTM`). Fixtures: 3–5 messages copied from `hupe1980/mako` (MIT, licence file included) into `tests/fixtures/edifact/`, with broken variants and APERAK Z-code cases derived from them; the demo messages are our own, with fake IDs (D10).
 - **Retriever tests** on a fixture KB of a few Markdown chunks: fusion order, filters, zero-hit fallback, toggles.
 - **Security tests**: validation limits, heuristics, an adversarial prompt list.
 - **Live suite** (`tests/live/`, `@pytest.mark.live`, skipped by default): about 10 golden questions checking that the expected tool was called and the expected Quelle cited; the adversarial prompts against the real classifier. The golden questions double as the demo script.

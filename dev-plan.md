@@ -121,10 +121,10 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 
 - [ ] **4.1 `validate_id`:** MaLo (11 digits, BDEW check digit, **not Luhn**) and other 11-character IDs (NeLo, TR, SR, … with letters mapped to ASCII); MeLo only length (33) and charset, since its structure sits in a paid VDE standard; Pydantic schema; unit tests with valid/invalid IDs
 - [ ] **4.2 `calc_deadline`:** GPKE working day = not Sat/Sun, not a holiday in **any** Bundesland, 24.12 and 31.12 count as holidays; deadlines per BK6-24-174 / BK6-22-024; supported processes listed explicitly; unit tests on edge cases (weekends, holidays, year end)
-- [ ] **4.3 `explain_edifact`:** tokenizer (UNA/UNB/UNH… segments, escape chars), segment dictionary for UTILMD/MSCONS/APERAK, obvious-error checks; synthetic test messages
+- [ ] **4.3 `explain_edifact`:** tokenizer (UNA/UNB/UNH… segments, escape chars), segment dictionary for UTILMD/MSCONS/APERAK, obvious-error checks; DTM format codes per the sample research (303 with +00; 203 flagged as legacy); fixtures from 4.6
 - [ ] **4.4 Agent:** `create_agent` with `search_kb` + 3 tools; system prompt; iteration cap
 - [ ] **4.5 UI tool cards:** name, args, result, duration; `st.status` for long steps
-- [ ] **4.6 Demo data:** 3–5 synthetic messages (broken MSCONS, APERAK rejection, UTILMD switch)
+- [ ] **4.6 Test and demo data (D10):** copy 3–5 `hupe1980/mako` fixtures + `LICENSE-MIT` into `tests/fixtures/edifact/`; derive broken variants and APERAK Z-code cases; write 3–5 demo messages with fake IDs (broken MSCONS, APERAK rejection, UTILMD switch)
 
 ## Phase 5: Security, errors and observability (~4 h)
 
@@ -220,6 +220,7 @@ sprint2_project/
 | UI layout (D7) | Layout A: chat with inline expanders under each answer (RAG steps, sources, tool cards with args/result/duration); sidebar with RAG toggles, `k`, token/cost metrics and example prompts; `st.status` during long steps (2026-10-13) | native Streamlit, least effort, every turn keeps its evidence; mockups in `.superpowers/brainstorm/` |
 | Security (D8) | Heuristic injection patterns (DE + EN) + Haiku classifier on every user message (EDIFACT pastes skip the classifier); input validation (empty, 4k chars / 20k for EDIFACT, control chars, per-session rate limit); retrieved text and pastes delimited as untrusted; disclaimer + off-topic refusal; friendly error mapping; agent iteration cap; no secrets in logs (2026-10-13) | clearly meets the prompt-injection medium optional; catches paraphrases; testable with an adversarial list |
 | Testing (D9) | pytest + TDD; offline unit tests (tools with source examples, security, retriever on a fixture KB, fake LLMs); plus a live suite (`@pytest.mark.live`, skipped by default) of ~10 golden questions checking tool choice and cited source, and adversarial prompts against the real classifier (2026-10-13) | repeatable end-to-end evidence for cents per run; doubles as the demo script; RAGAs stays stretch |
+| EDIFACT samples (D10) | Copy 3–5 fixtures from `hupe1980/mako` (`crates/edi-energy/tests/fixtures/`, MIT, with its `LICENSE-MIT`) into `tests/fixtures/edifact/`; derive negative cases and APERAK Z-code variants by editing copies; write own demo messages with fake IDs (2026-10-13) | only licence-compatible source of complete messages for the current release; see [sample research](docs/research/2026-10-13-edifact-sample-messages.md) |
 | Vector store | Chroma (persistent, local) | simple and supports metadata filtering |
 | Dev workflow | superpowers + mattpocock-skills + langchain-skills | skill-per-phase map in `CLAUDE.md` |
 
