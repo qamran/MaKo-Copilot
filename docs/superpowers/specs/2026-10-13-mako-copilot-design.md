@@ -149,7 +149,7 @@ All tools are LangChain `@tool`s with a Pydantic args schema. They are determini
 - Tokenizer: honours a `UNA` service string or the default delimiters, and the `?` release character; splits segments, elements and components.
 - Recognises UTILMD, MSCONS and APERAK from `UNH`.
 - Segment dictionary of about 30 common segments and qualifiers, giving plain-language labels.
-- Structural checks: `UNT` segment count; `UNH`/`UNT` and `UNB`/`UNZ` reference match; envelope segments present; `DTM` format codes 102/203/303 match the value.
+- Structural checks: `UNT` segment count; `UNH`/`UNT` and `UNB`/`UNZ` reference match; envelope segments present; the `DTM` value matches its format code (accepted: 303 with offset `+00`, 102, 104, 106, 304, 602, 610, 802, Z01; 203 is flagged as legacy, see the [sample-message research](../../research/2026-10-13-edifact-sample-messages.md)).
 - APERAK: extracts `ERC` (error code) and `RFF` (referenced message), so the agent can look up the meaning with `search_kb`.
 - Returns: message type and version, a segment table (tag, label, values), findings (severity, segment, text), and APERAK details.
 - Extensions (out of scope): Prüfidentifikator-specific AHB rules; LLM interpretation of segments outside the dictionary.
@@ -198,7 +198,7 @@ All tools are LangChain `@tool`s with a Pydantic args schema. They are determini
 - **Tool tests** use the source examples:
   - MaLo `4137355924 → 1`; ASCII `A113735592 → 5`;
   - deadlines: Zuordnungsbeginn 19.10.2026 → Thu 15.10.; 20.10.2026 → Sun 18.10.; 28.12.2026 → Tue 22.12.;
-  - synthetic EDIFACT messages, valid and broken (wrong `UNT` count, mismatched references, bad `DTM`).
+  - EDIFACT messages, valid and broken (wrong `UNT` count, mismatched references, bad or legacy `DTM`).
 - **Retriever tests** on a fixture KB of a few Markdown chunks: fusion order, filters, zero-hit fallback, toggles.
 - **Security tests**: validation limits, heuristics, an adversarial prompt list.
 - **Live suite** (`tests/live/`, `@pytest.mark.live`, skipped by default): about 10 golden questions checking that the expected tool was called and the expected Quelle cited; the adversarial prompts against the real classifier. The golden questions double as the demo script.
