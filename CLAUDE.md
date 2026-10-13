@@ -16,6 +16,15 @@ Requirements: @task-description.md · Plan and progress: @dev-plan.md
 - LLM: LangChain + **OpenRouter** through `langchain-openai` `ChatOpenAI(base_url="https://openrouter.ai/api/v1")`. Use OpenRouter only; the course requires it.
 - Vector store: Chroma, persisted under `data/vectorstore/`
 
+## Reference project
+[hupe1980/mako](https://github.com/hupe1980/mako) (Rust, MIT/Apache-2.0) is the reference implementation of MaKo logic. Before planning or building a domain feature, read its matching crate and cross-check our rules against it:
+- EDIFACT parsing and fixtures: `crates/edi-energy`
+- deadlines: `crates/mako-fristen`
+- processes: `crates/mako-gpke`, `crates/mako-wim`
+- AHB checks: `crates/mako-pruefung`
+
+We reimplement in Python. Copied files (e.g. test fixtures) keep mako's licence file and attribution. When mako disagrees with our research or the spec, raise it with the user before choosing.
+
 ## Skills by phase
 Invoke the matching skill before starting the work. Superpowers drives the *process*; mattpocock-skills covers *design, research and review*; langchain-skills and the Streamlit skill cover the *libraries*.
 
