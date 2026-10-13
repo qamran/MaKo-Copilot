@@ -69,3 +69,8 @@ def test_long_sections_are_split_within_the_size_cap():
     assert chunks[0].metadata["page"] == 1
     assert chunks[-1].metadata["page"] == 2
     assert [c.metadata["chunk_id"] for c in chunks] == [f"gpke-teil2.pdf:{n:05d}" for n in range(len(chunks))]
+
+
+def test_table_of_contents_heading_is_not_part_of_the_path():
+    pages = [Page(1, "# Inhaltsverzeichnis\n1 Einleitung ..... 3\n## 2.1 Ortsangabe des AHB-Fehlers\nText")]
+    assert [s.path for s in split_sections(pages)] == [(), ("2.1 Ortsangabe des AHB-Fehlers",)]

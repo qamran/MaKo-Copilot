@@ -14,6 +14,8 @@ CHUNK_SIZE = 1400
 CHUNK_OVERLAP = 200
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+# pymupdf4llm marks the table of contents as a top-level heading; keeping it would prefix every later section.
+_TOC_TITLES = {"inhaltsverzeichnis", "inhalt", "table of contents", "contents"}
 _SPLITTER = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP, add_start_index=True)
 
 
@@ -62,7 +64,7 @@ def split_sections(pages: list[Page]) -> list[Section]:
                 level, title = len(match.group(1)), _clean_heading(match.group(2))
                 while stack and stack[-1][0] >= level:
                     stack.pop()
-                if title:
+                if title and title.lower() not in _TOC_TITLES:
                     stack.append((level, title))
             else:
                 lines.append((page.number, line))
