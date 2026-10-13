@@ -1,11 +1,11 @@
 """search_kb: the agent's tool for the knowledge base. The agent fills the filters (D4); the sidebar sets the options."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from langchain.tools import ToolRuntime, tool
-from langchain_core.messages import HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from pydantic import BaseModel, Field
 
 from src.rag.answer import format_context
@@ -46,6 +46,19 @@ def citation_offset(messages) -> int:
     return count
 
 
+def parallel_slot(messages, tool_call_id: str | None) -> int:
+    """Position of this call among the search_kb calls of the latest AI message.
+
+    Parallel calls run on the same state and cannot see each other's results, so each one
+    reserves a block of k citation numbers instead of counting results.
+    """
+    for message in reversed(messages):
+        if isinstance(message, AIMessage) and message.tool_calls:
+            ids = [c.get("id") for c in message.tool_calls if c.get("name") == "search_kb"]
+            return ids.index(tool_call_id) if tool_call_id in ids else 0
+    return 0
+
+
 @tool(args_schema=SearchKbArgs, response_format="content_and_artifact")
 def search_kb(
     query: str,
@@ -58,5 +71,6 @@ def search_kb(
     ctx = runtime.context
     filters = Filters(message_type=message_type, doc_type=doc_type, format_version=format_version)
     result = search(query, ctx.kb, ctx.bm25, filters, ctx.options, rewrite=ctx.rewrite, grade=ctx.grade)
-    start = citation_offset(runtime.state["messages"]) + 1
-    return format_context(result.chunks, start=start), result
+    messages = runtime.state["messages"]
+    start = citation_offset(messages) + parallel_slot(messages, runtime.tool_call_id) * ctx.options.k + 1
+    return format_context(result.chunks, start=start), replace(result, first_citation=start)

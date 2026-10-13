@@ -133,3 +133,17 @@ def test_failing_grader_keeps_passages_and_records_error(make_corpus):
     result = search("MaLo Anmeldung", kb, bm25, Filters(), opts, grade=boom)
     assert "TypeSafe" in result.steps.grading_error
     assert len(result.chunks) == 1
+
+
+def test_grader_returning_too_few_grades_is_recorded_not_silently_dropped(make_corpus):
+    kb, bm25 = make_corpus(("MaLo Anmeldung Frist", {}), ("MaLo Anmeldung", {}))
+    opts = replace(PLAIN, grade=True)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), opts, grade=lambda q, chunks: [2.9])
+    assert "grades" in result.steps.grading_error
+    assert len(result.chunks) == 2
+
+
+def test_steps_remember_whether_hybrid_was_on(make_corpus):
+    kb, bm25 = make_corpus(("MaLo Anmeldung", {}))
+    assert search("MaLo", kb, bm25, Filters(), PLAIN).steps.hybrid is True
+    assert search("MaLo", kb, bm25, Filters(), replace(PLAIN, hybrid=False)).steps.hybrid is False

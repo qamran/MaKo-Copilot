@@ -116,3 +116,94 @@ def test_knowledge_base_is_reopened_after_the_empty_message(app_env, monkeypatch
 
     assert not at.exception
     assert len(opened) == 2
+
+
+def test_two_searches_number_fundstellen_like_the_tool(app_env, monkeypatch):
+    other = Document(
+        page_content="WiM › Fristen\n\nMessstellenbetreiber Wechsel Anmeldung Frist",
+        metadata={"title": "WiM Teil 1", "section": "Fristen", "page": 24, "chunk_id": "w:00000", "file": "wim-teil1.pdf"},
+    )
+    app_env.add_documents([CHUNK, other], ids=["g:00000", "w:00000"])
+    two_searches = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Lieferbeginn Anmeldung"}, "id": "1"}]),
+            AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Messstellenbetreiber Wechsel"}, "id": "2"}]),
+            AIMessage(content="Beide Fristen [1] [2]."),
+        ]
+    )
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: two_searches)
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.sidebar.slider(key="k").set_value(3).run()
+    at.chat_input[0].set_value("Fristen für Lieferbeginn und MSB-Wechsel?").run()
+
+    sources = expander(at, "Fundstellen")
+    labels = [m.value.split("**")[1].split("]")[0] + "]" for m in sources.markdown]
+    assert labels == [f"[{n}]" for n in range(1, len(labels) + 1)]
+    assert expander(at, "RAG steps").label.startswith("RAG steps (2 searches)")
+
+
+def test_grading_failure_is_shown_in_rag_steps(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+
+    def failing_grader(classifier):
+        def grade(question, chunks):
+            raise ConnectionError("Unable to connect to the TypeSafe API.")
+
+        return grade
+
+    monkeypatch.setattr(grading, "make_grader", failing_grader)
+    at = ask("Frist für die Anmeldung zum Lieferbeginn?")
+
+    assert not at.exception
+    steps = " ".join(m.value for m in expander(at, "RAG steps").markdown)
+    assert "grading skipped" in steps and "TypeSafe" in steps
+    assert expander(at, "Fundstellen").label == "Fundstellen (1)"
+
+
+def test_bm25_only_hits_are_labelled(app_env, tmp_path, monkeypatch):
+    import json
+
+    vs = tmp_path / "vs"
+    vs.mkdir()
+    record = {"id": "z:00000", "text": "APERAK Fehlercode Z29 Angabe fehlt",
+              "metadata": {"title": "APERAK AHB 1.1", "section": "Fehlercodes", "page": 12, "chunk_id": "z:00000"}}
+    fillers = [{"id": f"f:{i}", "text": t, "metadata": {"chunk_id": f"f:{i}"}} for i, t in enumerate(["Werktag Feiertag", "Zähler Ablesung", "Bilanzkreis Zeitreihe"])]
+    (vs / "chunks.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in [record, *fillers]), encoding="utf-8")
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    code_search = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Z29"}, "id": "1"}]),
+            AIMessage(content="Z29 [1]."),
+        ]
+    )
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: code_search)
+    at = ask("Was ist Z29?")
+
+    assert "BM25 only" in expander(at, "Fundstellen").markdown[0].value
+
+
+def test_parallel_searches_keep_the_tools_citation_numbers(app_env, monkeypatch):
+    other = Document(
+        page_content="WiM › Fristen\n\nMessstellenbetreiber Wechsel Frist",
+        metadata={"title": "WiM Teil 1", "section": "Fristen", "page": 24, "chunk_id": "w:00000", "file": "wim-teil1.pdf"},
+    )
+    app_env.add_documents([CHUNK, other], ids=["g:00000", "w:00000"])
+    parallel = ScriptedChatModel(
+        responses=[
+            AIMessage(content="", tool_calls=[
+                {"name": "search_kb", "args": {"query": "Lieferbeginn Anmeldung Werktag"}, "id": "1"},
+                {"name": "search_kb", "args": {"query": "Messstellenbetreiber Wechsel"}, "id": "2"},
+            ]),
+            AIMessage(content="Fristen [1] [4]."),
+        ]
+    )
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: parallel)
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.sidebar.slider(key="k").set_value(3).run()
+    at.chat_input[0].set_value("Fristen?").run()
+
+    labels = [m.value.split("**")[1].split("]")[0] + "]" for m in expander(at, "Fundstellen").markdown]
+    # Only 2 passages exist: the first search uses [1]–[2] of its reserved [1]–[3]; the second starts at [4].
+    assert labels[0] == "[1]"
+    assert "[4]" in labels
+    assert "[3]" not in labels

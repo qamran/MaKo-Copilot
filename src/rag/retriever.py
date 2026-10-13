@@ -60,12 +60,14 @@ class RetrievalSteps:
     dropped_by_grade: int = 0
     rewrite_error: str | None = None
     grading_error: str | None = None
+    hybrid: bool = True
 
 
 @dataclass
 class RetrievalResult:
     chunks: list[ScoredChunk]
     steps: RetrievalSteps
+    first_citation: int = 1  # number of the first passage as cited to the model; set by search_kb
 
 
 def vector_hits(query: str, kb: VectorStore, k: int, where: dict | None = None, min_score: float = 0.0) -> list[ScoredChunk]:
@@ -124,7 +126,7 @@ def search(
     grade: Callable[[str, list[ScoredChunk]], list[float]] | None = None,
 ) -> RetrievalResult:
     active = filters if options.use_filters and filters.as_dict() else None
-    steps = RetrievalSteps(queries=[question.strip()], filters=active.as_dict() if active else {})
+    steps = RetrievalSteps(queries=[question.strip()], filters=active.as_dict() if active else {}, hybrid=options.hybrid)
 
     if options.multi_query and rewrite:
         try:
@@ -144,6 +146,8 @@ def search(
     if options.grade and grade and chunks:
         try:
             grades = grade(question, chunks)
+            if len(grades) != len(chunks):
+                raise ValueError(f"grader returned {len(grades)} grades for {len(chunks)} passages")
             graded = [replace(c, grade=float(g)) for c, g in zip(chunks, grades)]
             steps.grades = {c.metadata.get("chunk_id", c.text[:80]): round(c.grade, 3) for c in graded}
             kept = [c for c in graded if c.grade >= options.min_grade]

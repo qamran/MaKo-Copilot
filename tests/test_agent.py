@@ -38,9 +38,28 @@ def test_runaway_agent_stops_with_a_message(make_corpus):
     model = ScriptedChatModel(responses=[search_call(str(i)) for i in range(30)])
     events = list(stream_turn(build_agent(model), [], "Endlosschleife", context(make_corpus)))
     assert events[-1].kind == "stopped"
-    assert "search steps" in events[-1].text
 
 
 def test_prompt_states_the_rules():
     for rule in ["search_kb", "[n]", "language of the question", "<quelle>", "not legal advice", "message_type"]:
         assert rule in AGENT_PROMPT
+
+
+def test_helper_model_output_inside_a_tool_never_reaches_the_answer(make_corpus):
+    """Review finding: stream_mode="messages" also reports chat models run inside tools (the rewriter)."""
+    from dataclasses import replace
+
+    from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+
+    helper = GenericFakeChatModel(messages=iter([AIMessage(content='{"queries":["LEAKED-HELPER-JSON"]}')]))
+    ctx = context(make_corpus)
+    ctx = replace(ctx, options=replace(ctx.options, multi_query=True), rewrite=lambda q: [helper.invoke(q).content])
+    model = ScriptedChatModel(responses=[search_call(), AIMessage(content="ANSWER")])
+    events = list(stream_turn(build_agent(model), [], "Was ist Z29?", ctx))
+    assert "".join(e.text for e in events if e.kind == "text") == "ANSWER"
+
+
+def test_stop_message_does_not_promise_a_search_count(make_corpus):
+    model = ScriptedChatModel(responses=[search_call(str(i)) for i in range(30)])
+    events = list(stream_turn(build_agent(model), [], "Endlosschleife", context(make_corpus)))
+    assert "step limit" in events[-1].text

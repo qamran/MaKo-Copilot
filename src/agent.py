@@ -43,16 +43,17 @@ class TurnEvent:
 def stream_turn(agent, history: list[tuple[str, str]], question: str, context: RagContext) -> Iterator[TurnEvent]:
     messages = [*history, ("user", question)]
     try:
-        for message, _meta in agent.stream(
+        for message, meta in agent.stream(
             {"messages": messages}, context=context, stream_mode="messages", config={"recursion_limit": MAX_STEPS}
         ):
             if isinstance(message, ToolMessage):
                 yield TurnEvent("tool_result", tool=message.name or "", artifact=message.artifact)
-            elif isinstance(message, (AIMessage, AIMessageChunk)):
+            elif isinstance(message, (AIMessage, AIMessageChunk)) and meta.get("langgraph_node") == "model":
+                # Chat models run inside tools (the query rewriter) stream too; only the agent's own model is the answer.
                 for call in message.tool_calls or []:
                     if call.get("name"):
                         yield TurnEvent("tool_start", tool=call["name"])
                 for text in iter_text([message]):
                     yield TurnEvent("text", text=text)
     except GraphRecursionError:
-        yield TurnEvent("stopped", text=f"\n\n_(Stopped after {MAX_STEPS} search steps without a final answer. Please rephrase the question.)_")
+        yield TurnEvent("stopped", text="\n\n_(Stopped: the agent hit its step limit without a final answer. Please rephrase or narrow the question.)_")

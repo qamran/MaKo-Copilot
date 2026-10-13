@@ -24,8 +24,9 @@ def get_chat_model(role: Role, settings: Settings | None = None) -> ChatOpenAI:
         api_key=s.openrouter_api_key,
         base_url=OPENROUTER_BASE_URL,
         temperature=0.2,
-        timeout=60,
-        max_retries=2,
+        # The helper only runs fail-soft retrieval steps: give up quickly instead of stalling the search.
+        timeout=20 if role == "helper" else 60,
+        max_retries=1 if role == "helper" else 2,
         stream_usage=True,
         default_headers={"X-Title": "MaKo Copilot"},
     )

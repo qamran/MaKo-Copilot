@@ -35,3 +35,10 @@ def test_decision_model_is_jev_via_openrouter(settings):
     assert isinstance(clf, TypeSafeClassifier)
     assert clf.model == "typesafe/jev-1.13"
     assert clf.base_url == "https://openrouter.ai/api"
+
+
+def test_helper_fails_fast_so_fail_soft_steps_do_not_stall(settings):
+    """Review finding: a stalled helper blocked a search for ~3 minutes (60 s x 3 tries)."""
+    helper = llm.get_chat_model("helper", settings)
+    assert helper.request_timeout <= 20
+    assert helper.max_retries <= 1

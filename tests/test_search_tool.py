@@ -55,3 +55,28 @@ def test_citation_offset_resets_at_each_question():
     old = ToolMessage(content="", tool_call_id="a", name="search_kb", artifact=Fake(4))
     new = ToolMessage(content="", tool_call_id="b", name="search_kb", artifact=Fake(3))
     assert citation_offset([HumanMessage("q1"), old, HumanMessage("q2"), new]) == 3
+
+
+def test_parallel_searches_get_separate_citation_blocks(make_corpus):
+    """Review finding: two search_kb calls in one AIMessage both started at [1]."""
+    parallel = AIMessage(
+        content="",
+        tool_calls=[
+            {"name": "search_kb", "args": {"query": "Fehlercode Z29", "message_type": "APERAK"}, "id": "a"},
+            {"name": "search_kb", "args": {"query": "Anmeldung Frist", "message_type": "UTILMD"}, "id": "b"},
+        ],
+    )
+    first, second = sorted(run_agent(make_corpus, parallel, AIMessage(content="fertig")), key=lambda m: m.tool_call_id)
+    assert first.artifact.first_citation == 1
+    assert second.artifact.first_citation == 1 + OPTS.k
+    assert f'<quelle id="{1 + OPTS.k}"' in second.content
+
+
+def test_sequential_searches_number_contiguously(make_corpus):
+    first, second = run_agent(
+        make_corpus,
+        call("1", query="Fehlercode Z29", message_type="APERAK"),
+        call("2", query="Anmeldung Frist", message_type="UTILMD"),
+        AIMessage(content="fertig"),
+    )
+    assert second.artifact.first_citation == 1 + len(first.artifact.chunks)

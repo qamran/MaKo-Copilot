@@ -24,9 +24,19 @@ def knowledge_base():
     return store.open_store(config.get_settings())
 
 
+def chunks_file():
+    return config.get_settings().vectorstore_dir / "chunks.jsonl"
+
+
 @st.cache_resource
-def bm25_index():
-    return keyword.BM25Index.load(config.get_settings().vectorstore_dir / "chunks.jsonl")
+def bm25_index(modified: float):
+    """Keyed on the file's modification time, so a re-ingest is picked up without a restart."""
+    return keyword.BM25Index.load(chunks_file())
+
+
+def current_bm25():
+    path = chunks_file()
+    return bm25_index(path.stat().st_mtime if path.exists() else 0.0)
 
 
 @st.cache_resource
@@ -51,7 +61,7 @@ def render_rag_steps(results) -> None:
             lines = [
                 f"**Search {n}** · queries: " + " | ".join(f"`{q}`" for q in s.queries),
                 f"filters: {s.filters or 'none'}" + (" · no hits with filters, searched without them" if s.fallback_used else ""),
-                f"vector hits: {s.vector_hits} · BM25: {s.bm25_hits if hybrid else 'off'}",
+                f"vector hits: {s.vector_hits} · BM25: {s.bm25_hits if s.hybrid else 'off'}",
             ]
             if s.grades:
                 lines.append(f"Jev grades: {', '.join(f'{g:.2f}' for g in s.grades.values())} · dropped: {s.dropped_by_grade}")
@@ -62,14 +72,16 @@ def render_rag_steps(results) -> None:
 
 
 def render_sources(results) -> None:
-    chunks = [c for r in results for c in r.chunks]
-    with st.expander(f"Fundstellen ({len(chunks)})"):
-        if not chunks:
+    # Numbers come from the tool (first_citation), so they match the [n] the model cited, also for parallel searches.
+    numbered = [(r.first_citation + i, c) for r in results for i, c in enumerate(r.chunks)]
+    with st.expander(f"Fundstellen ({len(numbered)})"):
+        if not numbered:
             st.markdown("No matching passages in the knowledge base.")
-        for n, c in enumerate(chunks, start=1):
+        for n, c in numbered:
             m = c.metadata
+            score = "BM25 only" if c.score == 0.0 else f"score {c.score:.2f}"
             grade = f" · grade {c.grade:.2f}" if c.grade is not None else ""
-            st.markdown(f"**[{n}] {m.get('title', '?')}** · {m.get('section', '')} · p. {m.get('page', '?')} · score {c.score:.2f}{grade}")
+            st.markdown(f"**[{n}] {m.get('title', '?')}** · {m.get('section', '')} · p. {m.get('page', '?')} · {score}{grade}")
             st.caption(c.text[:800])
 
 
@@ -114,7 +126,7 @@ if question and question.strip():
             min_score=settings.retrieval_min_score, min_grade=settings.retrieval_min_grade,
         )
         context = RagContext(
-            kb=kb, bm25=bm25_index(), options=options,
+            kb=kb, bm25=current_bm25(), options=options,
             rewrite=rewriter() if multi_query else None, grade=grader() if grade else None,
         )
         results = []
