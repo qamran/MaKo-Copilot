@@ -3,7 +3,7 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-13):** Phase 0, design. All design decisions D0–D9 are made (see [Decisions](#decisions)); glossary in [CONTEXT.md](CONTEXT.md); spec approved. Research on facts and licences is done → [`docs/research/2026-10-13-mako-facts-and-licences.md`](docs/research/2026-10-13-mako-facts-and-licences.md). **Effort budget: ~5 working days.**
+> **Status (2026-10-13):** Phase 0, design. All design decisions D0–D10 are made (see [Decisions](#decisions)); glossary in [CONTEXT.md](CONTEXT.md); spec approved. Research on facts and licences is done → [`docs/research/2026-10-13-mako-facts-and-licences.md`](docs/research/2026-10-13-mako-facts-and-licences.md). **Effort budget: ~5 working days.**
 
 ## Next steps
 
@@ -61,6 +61,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
   - [x] D7 UI layout → A, chat with inline expanders + sidebar
   - [x] D8 Security → heuristics + Haiku classifier; validation, delimiting, error mapping
   - [x] D9 Testing → offline unit tests + opt-in live suite of golden questions
+  - [x] D10 EDIFACT samples → copy `hupe1980/mako` fixtures (MIT), derive variants, own demo messages
 - [ ] **0.3 Research** ([findings](docs/research/2026-10-13-mako-facts-and-licences.md))
   - [x] Verify licences, current format release, ID check digits, GPKE deadlines, APERAK codes
   - [x] D0 Licence handling for EDI@Energy docs → (a) local use for the course only (see Decisions)
@@ -139,9 +140,9 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 
 ## Phase 6: Stretch (only if ahead of schedule)
 
-- [ ] RAGAs evaluation: ~20 Q/A pairs in `eval/` (hard optional)
-- [ ] Conversation export JSON/MD (easy)
-- [ ] Model switcher in the sidebar (medium)
+- [ ] **6.1 RAGAs evaluation:** ~20 Q/A pairs in `eval/` (hard optional)
+- [ ] **6.2 Conversation export:** JSON/MD via `st.download_button` (easy optional)
+- [ ] **6.3 Model switcher:** sidebar choice of answer model (medium optional)
 
 ## Phase 7: Polish and submission (~4 h)
 
