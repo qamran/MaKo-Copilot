@@ -38,3 +38,7 @@ def test_blank_key_is_rejected(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "   ")
     with pytest.raises(ValidationError, match="openrouter_api_key"):
         Settings(_env_file=None)
+
+
+def test_min_grade_default(api_key_env):
+    assert Settings(_env_file=None).retrieval_min_grade == 1.5

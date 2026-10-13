@@ -26,3 +26,36 @@ class KeywordEmbeddings(Embeddings):
 
     def embed_query(self, text):
         return self._vector(text)
+
+
+from types import SimpleNamespace
+
+
+class FakeStructuredModel:
+    """Stands in for a chat model's with_structured_output(...)."""
+
+    def __init__(self, result):
+        self.result = result
+        self.calls = []
+
+    def with_structured_output(self, schema, method=None):
+        fake = self
+
+        class Runner:
+            def invoke(self, messages):
+                fake.calls.append((schema, method, messages))
+                return fake.result
+
+        return Runner()
+
+
+class FakeClassifier:
+    """Stands in for TypeSafeClassifier: answers Score questions with fixed values."""
+
+    def __init__(self, scores: dict[str, float]):
+        self.scores = scores
+        self.requests = []
+
+    def invoke(self, request):
+        self.requests.append(request)
+        return SimpleNamespace(scores={key: SimpleNamespace(score=value) for key, value in self.scores.items()})

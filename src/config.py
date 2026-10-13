@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     vectorstore_dir: Path = Path("data/vectorstore")
     retrieval_k: int = 6
     retrieval_min_score: float = 0.3  # provisional; calibrated in Task 13
+    retrieval_min_grade: float = 1.5  # Jev rubric index 0–3; calibrated in the Phase 3 plan, Task 8
 
     @field_validator("openrouter_api_key")
     @classmethod

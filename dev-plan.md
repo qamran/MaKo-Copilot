@@ -120,7 +120,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 
 **Depends on:** Phase 2. **Done when:** sidebar toggles visibly change retrieved chunks, and answers carry citations.
 
-- [ ] **3.1 Query translation:** (#16) multi-query rewriting (DE/EN, expand abbreviations); sidebar toggle
+- [x] **3.1 Query translation:** (#16) multi-query rewriting (DE/EN, expand abbreviations); sidebar toggle
 - [x] **3.2 Structured retrieval:** (#17) filter args on `search_kb` filled by the agent (D4) → Chroma `where` + BM25 pre-filter; zero-hit fallback; toggle
 - [x] **3.3 Hybrid search** (#18) *(hard optional)*: BM25 + vector fused with RRF; toggle
 - [x] **3.4 `search_kb` result object:** (#19) chunks + intermediate steps (queries, filters, per-method scores) per D4
