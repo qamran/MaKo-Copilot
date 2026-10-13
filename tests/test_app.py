@@ -63,3 +63,28 @@ def test_missing_key_shows_friendly_error(monkeypatch):
     assert not at.exception
     assert "OPENROUTER_API_KEY" in at.error[0].value
     assert len(at.chat_input) == 0
+
+
+def test_knowledge_base_is_reopened_after_the_empty_message(api_key_env, monkeypatch, tmp_path):
+    """After 'run ingest first', the next question must not reuse the stale empty store."""
+    st.cache_resource.clear()
+    fake = GenericFakeChatModel(messages=iter([AIMessage(content="Antwort [1].")]))
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: fake)
+    kb = store.open_store(embeddings=KeywordEmbeddings(), persist_dir=tmp_path / "kb")
+    opened = []
+
+    def open_store(settings=None, embeddings=None, persist_dir=None):
+        opened.append(1)
+        return kb
+
+    monkeypatch.setattr(store, "open_store", open_store)
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.chat_input[0].set_value("Was ist eine MaLo?").run()
+    assert "src.rag.ingest" in at.error[0].value
+
+    kb.add_documents([Document(page_content="MaLo Marktlokation", metadata={"title": "T", "section": "", "page": 1, "chunk_id": "t:00000"})])
+    at.chat_input[0].set_value("Was ist eine MaLo?").run()
+
+    assert not at.exception
+    assert len(opened) == 2
+    st.cache_resource.clear()

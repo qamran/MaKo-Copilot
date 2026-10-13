@@ -20,7 +20,8 @@ _TAG = re.compile(r"<\s*/?\s*quelle", re.IGNORECASE)
 
 
 def _attr(value) -> str:
-    return " ".join(str(value).replace('"', "'").split())
+    """Attribute values come from PDF headings, so they are untrusted like the body."""
+    return " ".join(_TAG.sub("[quelle", str(value)).replace('"', "'").split())
 
 
 def format_context(chunks: list[ScoredChunk]) -> str:

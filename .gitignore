@@ -41,4 +41,5 @@ __pycache__/
 
 # Knowledge base: licensed PDFs and the index stay local; manifest.yaml and SOURCES.md are tracked
 data/raw/*.pdf
+data/raw/*.part
 data/vectorstore/

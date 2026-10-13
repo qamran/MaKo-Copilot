@@ -57,6 +57,7 @@ if question and question.strip():
         kb = knowledge_base()
         if store.is_empty(kb):
             st.error("The knowledge base is empty. Build it first with `uv run python -m src.rag.ingest`.")
+            knowledge_base.clear()  # reopen the store on the next question, after ingest has run
             st.stop()
         settings = config.get_settings()
         with st.status("Searching the knowledge base…") as status:
