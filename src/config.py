@@ -1,0 +1,26 @@
+"""Settings loaded from the environment and `.env`. The API key is the only secret."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    openrouter_api_key: SecretStr
+    helper_model: str = "openai/gpt-6-luna"
+    answer_model: str = "openai/gpt-6-luna"
+    decision_model: str = "typesafe/jev-1.13"
+    embedding_model: str = "intfloat/multilingual-e5-base"
+    raw_dir: Path = Path("data/raw")
+    vectorstore_dir: Path = Path("data/vectorstore")
+    retrieval_k: int = 6
+    retrieval_min_score: float = 0.3  # provisional; calibrated in Task 13
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

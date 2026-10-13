@@ -1,0 +1,34 @@
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from src.config import Settings
+
+
+def test_defaults(api_key_env):
+    s = Settings(_env_file=None)
+    assert s.openrouter_api_key.get_secret_value() == "test-key"
+    assert s.helper_model == "openai/gpt-6-luna"
+    assert s.answer_model == "openai/gpt-6-luna"
+    assert s.decision_model == "typesafe/jev-1.13"
+    assert s.embedding_model == "intfloat/multilingual-e5-base"
+    assert s.raw_dir == Path("data/raw")
+    assert s.vectorstore_dir == Path("data/vectorstore")
+    assert s.retrieval_k == 6
+    assert 0.0 <= s.retrieval_min_score < 1.0
+
+
+def test_env_overrides_model(api_key_env, monkeypatch):
+    monkeypatch.setenv("ANSWER_MODEL", "anthropic/claude-sonnet-5.5")
+    assert Settings(_env_file=None).answer_model == "anthropic/claude-sonnet-5.5"
+
+
+def test_missing_key_names_the_variable(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with pytest.raises(ValidationError, match="openrouter_api_key"):
+        Settings(_env_file=None)
+
+
+def test_key_is_masked_in_repr(api_key_env):
+    assert "test-key" not in repr(Settings(_env_file=None))
