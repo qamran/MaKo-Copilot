@@ -583,6 +583,16 @@ git push origin master && git push turing master:main
 
 ---
 
+### Milestone review: Phase 1
+
+Required by the user (2026-10-13): an independent review after each major milestone.
+
+- [ ] Build a review package for the Phase 1 commits (from the commit before Task 1 to HEAD) with `review-package`, and dispatch a fresh reviewer subagent on the most capable model, using `superpowers:requesting-code-review`'s `code-reviewer.md`. Give it the package, this plan, the spec, and the Review Focus items that apply to Phase 1.
+- [ ] Re-grade the findings. Fix Critical and Important ones test-first in one pass, each in a commit that references the matching issue. Record Minor ones in the ledger as deferred.
+- [ ] Push to both repos.
+
+---
+
 ### Task 5: Source manifest and downloader
 
 Part of #12 (2.1 Collect documents). The issue closes in Task 13 after the real download.
@@ -2200,9 +2210,9 @@ Run `uv run streamlit run app.py` and ask, in a browser:
 
 Expected: as described. If the session cannot drive a browser, ask the user to run these three questions and report.
 
-- [ ] **Step 7: Phase review**
+- [ ] **Step 7: Milestone review: Phase 2**
 
-Invoke `mattpocock-skills:code-review` for the changes since the commit before Task 1. Fix confirmed findings in focused commits that reference the matching issue.
+Dispatch a fresh reviewer subagent on the most capable model over the Phase 2 commits (from the end of the Phase 1 milestone review to HEAD), as in the Phase 1 milestone review, including the full Review Focus list. Fix Critical and Important findings test-first in focused commits that reference the matching issue; record Minor ones as deferred.
 
 - [ ] **Step 8: Tick, close and push**
 

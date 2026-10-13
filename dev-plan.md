@@ -20,7 +20,7 @@ Each phase follows the same loop and uses the skills from `CLAUDE.md`:
 1. **Plan:** `superpowers:writing-plans` turns this phase into a bite-sized implementation plan in `docs/superpowers/plans/`, based on the approved spec.
 2. **Build:** `superpowers:executing-plans` or `superpowers:subagent-driven-development`; every feature uses `superpowers:test-driven-development`. Use library skills as needed (`langchain-skills:*`, `developing-with-streamlit`).
 3. **Verify:** `superpowers:verification-before-completion` before ticking a box; `superpowers:systematic-debugging` for failures.
-4. **Review:** `mattpocock-skills:code-review` at the end of the phase, then commit.
+4. **Review:** an independent review after each major milestone (each phase): a fresh reviewer subagent on the most capable model checks the phase's commits against the plan and spec. Critical and Important findings are fixed test-first before the next phase starts.
 
 **Issue tracking:** every task below has a GitHub issue (`(#N)` after its title) in a milestone per phase, labelled `phase-N` plus a type label. Two repos are kept **fully mirrored**, with identical commits and identical issue numbers:
 - `origin` = [qamran/sprint2_project](https://github.com/qamran/sprint2_project) (branch `master`)
