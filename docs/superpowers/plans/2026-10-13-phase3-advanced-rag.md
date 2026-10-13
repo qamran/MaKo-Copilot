@@ -47,7 +47,7 @@
 4. **An exact code** (Z29, 55001, E_0003) that the embedding model ranks poorly: BM25 still finds it when hybrid is on. Pinned in Task 3.
 5. **A runaway agent** that keeps calling tools: the turn stops at the recursion limit with a readable message, not a traceback. Pinned in Task 6.
 
-## Scope change (needs the user's OK at plan review)
+## Scope change (approved by the user on 2026-10-13)
 
 **Task 4.4 "Agent" (#25) moves from Phase 4 into Phase 3** (Task 6 here). Two reasons:
 - D4 says the *agent* fills `search_kb`'s filter arguments, so structured retrieval (3.2) cannot be shown without it.
@@ -1123,7 +1123,7 @@ git push origin master && git push turing master:main
 
 ### Task 6: The agent
 
-Closes #25 (4.4 Agent, moved into Phase 3). **Before this task:** apply the scope change if the user approved it. In `dev-plan.md`, move task 4.4 under Phase 3 as **3.9** and keep `(#25)`. Then run `scripts/gh-both.sh issue edit 25 --milestone "Phase 3: Advanced RAG"`.
+Closes #25 (4.4 Agent, moved into Phase 3). The scope change is already applied: `dev-plan.md` lists the agent as **3.9 (#25)**, and issue #25 is in the Phase 3 milestone.
 
 **Files:**
 - Create: `src/agent.py`, `tests/test_agent.py`

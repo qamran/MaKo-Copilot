@@ -127,15 +127,16 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [ ] **3.5 UI:** (#20) RAG-step view (queries → filters → hits); inline citations `[1]`, `[2]` mapped to the Sources panel
 - [ ] **3.6 Multi-language check:** (#21) same question in DE and EN gives an answer in the question's language
 - [ ] **3.7 Relevance grading (Jev):** (#41) score every retrieved passage against the question in one Jev request; drop passages below a calibrated band; show the scores in the RAG steps; sidebar toggle (D11)
+- [ ] **3.8 Re-index on manifest or chunker changes:** (#42) fingerprint = PDF + manifest entry + chunker version; migrate old state
+- [ ] **3.9 Agent** (moved from 4.4, approved 2026-10-13): (#25) `create_agent` with `search_kb` (Phase 4 adds the 3 domain tools); system prompt; iteration cap
 
-## Phase 4: Tools and agent (~6 h)
+## Phase 4: Domain tools (~5 h)
 
-**Depends on:** Phase 1 (tools), Phase 3 (agent). **Done when:** each tool can be triggered from chat and its card shows in the UI.
+**Depends on:** Phase 1 (tools), Phase 3 (agent, 3.9). **Done when:** each tool can be triggered from chat and its card shows in the UI.
 
 - [ ] **4.1 `validate_id`:** (#22) MaLo (11 digits, BDEW check digit, **not Luhn**) and other 11-character IDs (NeLo, TR, SR, … with letters mapped to ASCII); MeLo only length (33) and charset, since its structure sits in a paid VDE standard; Pydantic schema; unit tests with valid/invalid IDs
 - [ ] **4.2 `calc_deadline`:** (#23) GPKE working day = not Sat/Sun, not a holiday in **any** Bundesland, 24.12 and 31.12 count as holidays; deadlines per BK6-24-174 / BK6-22-024; supported processes listed explicitly; unit tests on edge cases (weekends, holidays, year end)
 - [ ] **4.3 `explain_edifact`:** (#24) tokenizer (UNA/UNB/UNH… segments, escape chars), segment dictionary for UTILMD/MSCONS/APERAK, obvious-error checks; DTM format codes per the sample research (303 with +00; 203 flagged as legacy); fixtures from 4.6
-- [ ] **4.4 Agent:** (#25) `create_agent` with `search_kb` + 3 tools; system prompt; iteration cap
 - [ ] **4.5 UI tool cards:** (#26) name, args, result, duration; `st.status` for long steps
 - [ ] **4.6 Test and demo data (D10):** (#27) copy 3–5 `hupe1980/mako` fixtures + `LICENSE-MIT` into `tests/fixtures/edifact/`; derive broken variants and APERAK Z-code cases; write 3–5 demo messages with fake IDs (broken MSCONS, APERAK rejection, UTILMD switch)
 
