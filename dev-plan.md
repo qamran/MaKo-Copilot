@@ -8,8 +8,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 ## Next steps
 
 1. Finish Task 13 of the Phase 1–2 plan: after the rebuild, calibrate `retrieval_min_score`, run all tests (offline and live), do the manual check, then the independent Phase 2 milestone review; close #6 and #12–#15.
-2. Verify the partially verified WiM and GPKE deadlines from the PDF pages and against `crates/mako-fristen` (task 0.3, #3), before Phase 4.
-3. Write the Phase 3 plan (advanced RAG, incl. Jev grading #41) with `superpowers:writing-plans`.
+2. Write the Phase 3 plan (advanced RAG, incl. Jev grading #41) with `superpowers:writing-plans`.
 
 ---
 
@@ -74,11 +73,11 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
   - [x] D9 Testing → offline unit tests + opt-in live suite of golden questions
   - [x] D10 EDIFACT samples → copy `hupe1980/mako` fixtures (MIT), derive variants, own demo messages
   - [x] D11 Jev decision model → input guard (injection + off-topic) and relevance grading of retrieved passages
-- [ ] **0.3 Research** (#3) ([findings](docs/research/2026-10-13-mako-facts-and-licences.md))
+- [x] **0.3 Research** (#3) ([findings](docs/research/2026-10-13-mako-facts-and-licences.md))
   - [x] Verify licences, current format release, ID check digits, GPKE deadlines, APERAK codes
   - [x] D0 Licence handling for EDI@Energy docs → (a) local use for the course only (see Decisions)
-  - [ ] Re-read the partially verified deadline pages (WiM meter-operator change, 06:00 deregistration answer) before 4.2
-  - [ ] Fold verified facts into D6 and the KB source list; note licence caveats for the README
+  - [x] Re-read the partially verified deadline pages (WiM meter-operator change, 06:00 deregistration answer) before 4.2 → all verified from page images, mako-fristen agrees ([deadline verification](docs/research/2026-10-13-deadline-verification.md))
+  - [x] Fold verified facts into D6 and the KB source list (licence caveats for the README are task 7.1)
 - [x] **0.4 Glossary:** (#4) `CONTEXT.md` with the core MaKo terms (MaLo, MeLo, APERAK, AHB, MIG, GPKE, …) (`mattpocock-skills:domain-modeling`, ~30 min)
 - [ ] **0.5 Spec** (#5)
   - [x] Write `docs/superpowers/specs/2026-10-13-mako-copilot-design.md` and commit
@@ -229,7 +228,7 @@ sprint2_project/
 | Chunking (D3) | `pymupdf4llm` PDF → Markdown, split at headings (`MarkdownHeaderTextSplitter`), cap at 1,400 characters / 200 overlap (`RecursiveCharacterTextSplitter`; e5's input limit is 512 tokens, so the earlier ~1,000-token target would have been truncated), chunk text prefixed with "title › heading path"; metadata = manifest fields (`doc_type`, `message_type`, `format_version`, `valid_from`, `source_url`) from `data/raw/manifest.yaml` + `section` + `page` (2026-10-13) | tables stay readable; the heading prefix helps BM25 and embeddings; PyMuPDF is AGPL (fine for the course, revisit for commercial use) |
 | `search_kb` contract (D4) | Agent fills optional filter args (`message_type`, `doc_type`, `format_version`) in its tool call; sidebar toggles passed as runtime config; returns numbered, delimited chunks to the LLM and the full result (queries, filters, scores) as an artifact (`content_and_artifact`); retries once without filters on zero hits (2026-10-13) | no extra LLM call; filters visible in the tool card; fallback limits bad-filter damage |
 | EDIFACT explainer (D5) | Option a: generic tokenizer (UNA, `?` release char) + structural checks (UNH/UNT count, UNB/UNZ reference, envelope, message type/version, DTM formats) + ~30-segment dictionary for UTILMD/MSCONS/APERAK; APERAK `ERC`/`RFF` extracted so the agent looks up the rule via `search_kb` (2026-10-13). Possible extensions: (b) Prüfidentifikator-specific AHB rule checks; (c) LLM interpretation for segments outside the dictionary | deterministic and testable; tool says *what*, RAG says *which rule* |
-| Deadline calculator (D6) | GPKE electricity non-EEG (Lieferbeginn incl. reply times, Lieferende, Kündigung answer, MaLo-ID lookup) + WiM electricity metering-operator change (15th/7th WT before, NB answer 5th WT after, ±9 WT corridor); working day = not Sat/Sun/24.12/31.12/holiday in any Bundesland (`holidays` package, union of 16 states); rules as a cited data table; unsupported processes refused (2026-10-13) | covers both supplier-switch and the MSB clerk's own core process; EEG variants left out |
+| Deadline calculator (D6) | GPKE electricity non-EEG (Lieferbeginn incl. reply times, Lieferende, Kündigung answer, MaLo-ID lookup) + WiM electricity metering-operator change (15th/7th WT before, NB answer 5th WT after, ±9 WT corridor); working day = not Sat/Sun/24.12/31.12/holiday in any Bundesland (`holidays` package, union of 16 states); rules as a cited data table; unsupported processes refused (2026-10-13). All deadlines verified from page images; the 23-row rule table and test cases are in [deadline verification](docs/research/2026-10-13-deadline-verification.md) | covers both supplier-switch and the MSB clerk's own core process; EEG variants left out |
 | ID validator | Per research: MaLo 11 digits with BDEW check digit (not Luhn); other 11-char IDs with letters → ASCII; MeLo length 33 + charset only (2026-10-13) | MeLo structure sits in a paid VDE standard |
 | UI layout (D7) | Layout A: chat with inline expanders under each answer (RAG steps, sources, tool cards with args/result/duration); sidebar with RAG toggles, `k`, token/cost metrics and example prompts; `st.status` during long steps (2026-10-13) | native Streamlit, least effort, every turn keeps its evidence; mockups in `.superpowers/brainstorm/` |
 | Security (D8) | Heuristic injection patterns (DE + EN) + LLM classifier (helper model) on every user message (EDIFACT pastes skip the classifier); input validation (empty, 4k chars / 20k for EDIFACT, control chars, per-session rate limit); retrieved text and pastes delimited as untrusted; disclaimer + off-topic refusal; friendly error mapping; agent iteration cap; no secrets in logs (2026-10-13) | clearly meets the prompt-injection medium optional; catches paraphrases; testable with an adversarial list |
