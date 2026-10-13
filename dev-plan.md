@@ -127,7 +127,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **3.5 UI:** (#20) RAG-step view (queries → filters → hits); inline citations `[1]`, `[2]` mapped to the Sources panel
 - [ ] **3.6 Multi-language check:** (#21) same question in DE and EN gives an answer in the question's language
 - [ ] **3.7 Relevance grading (Jev):** (#41) score every retrieved passage against the question in one Jev request; drop passages below a calibrated band; show the scores in the RAG steps; sidebar toggle (D11)
-- [ ] **3.8 Re-index on manifest or chunker changes:** (#42) fingerprint = PDF + manifest entry + chunker version; migrate old state
+- [x] **3.8 Re-index on manifest or chunker changes:** (#42) fingerprint = PDF + manifest entry + chunker version; migrate old state
 - [x] **3.9 Agent** (moved from 4.4, approved 2026-10-13): (#25) `create_agent` with `search_kb` (Phase 4 adds the 3 domain tools); system prompt; iteration cap
 
 ## Phase 4: Domain tools (~5 h)
