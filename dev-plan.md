@@ -22,6 +22,12 @@ Each phase follows the same loop and uses the skills from `CLAUDE.md`:
 3. **Verify:** `superpowers:verification-before-completion` before ticking a box; `superpowers:systematic-debugging` for failures.
 4. **Review:** `mattpocock-skills:code-review` at the end of the phase, then commit.
 
+**Issue tracking:** every task below has a GitHub issue (`(#N)` after its title) in a milestone per phase, labelled `phase-N` plus a type label.
+- Every commit references its task's issue, e.g. `feat(tools): MaLo check digit (#22)`.
+- The commit that finishes a task ends its message with `Closes #N`; tick the box here in the same commit.
+- Push after each finished task so the commits link to their issues.
+- New work found along the way gets its own issue (and a task line here) before it is built.
+
 The tasks below are deliberately **not** bite-sized yet. The step-by-step implementation tasks (with tests and file paths) come out of the approved spec via `writing-plans`, one phase at a time.
 
 ## Effort budget and order
@@ -48,10 +54,10 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 **Skills:** `superpowers:brainstorming` (architectural path), `mattpocock-skills:research`, `mattpocock-skills:grilling`, `mattpocock-skills:domain-modeling`.
 **Done when:** the spec in `docs/superpowers/specs/` is approved and the plan for Phases 1–2 is written.
 
-- [x] **0.1 Requirements and scoping** (answers in `selected-domain.md`)
+- [x] **0.1 Requirements and scoping** (#1) (answers in `selected-domain.md`)
   - [x] Domain options scored and E1 selected ([domain-options.md](docs/ideation/domain-options.md))
   - [x] Primary user, language, KB sources, MVP tools, deadline, agent architecture
-- [x] **0.2 Design decisions** (one per message, recorded in Decisions)
+- [x] **0.2 Design decisions** (#2) (one per message, recorded in Decisions)
   - [x] D1 Embeddings → local `multilingual-e5-base`
   - [x] D2 Chat model → Haiku 5.5 for helper and answer calls (two settings)
   - [x] D3 Chunking → `pymupdf4llm` + heading-based split + manifest metadata
@@ -62,94 +68,94 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
   - [x] D8 Security → heuristics + Haiku classifier; validation, delimiting, error mapping
   - [x] D9 Testing → offline unit tests + opt-in live suite of golden questions
   - [x] D10 EDIFACT samples → copy `hupe1980/mako` fixtures (MIT), derive variants, own demo messages
-- [ ] **0.3 Research** ([findings](docs/research/2026-10-13-mako-facts-and-licences.md))
+- [ ] **0.3 Research** (#3) ([findings](docs/research/2026-10-13-mako-facts-and-licences.md))
   - [x] Verify licences, current format release, ID check digits, GPKE deadlines, APERAK codes
   - [x] D0 Licence handling for EDI@Energy docs → (a) local use for the course only (see Decisions)
   - [ ] Re-read the partially verified deadline pages (WiM meter-operator change, 06:00 deregistration answer) before 4.2
   - [ ] Fold verified facts into D6 and the KB source list; note licence caveats for the README
-- [x] **0.4 Glossary:** `CONTEXT.md` with the core MaKo terms (MaLo, MeLo, APERAK, AHB, MIG, GPKE, …) (`mattpocock-skills:domain-modeling`, ~30 min)
-- [ ] **0.5 Spec**
+- [x] **0.4 Glossary:** (#4) `CONTEXT.md` with the core MaKo terms (MaLo, MeLo, APERAK, AHB, MIG, GPKE, …) (`mattpocock-skills:domain-modeling`, ~30 min)
+- [ ] **0.5 Spec** (#5)
   - [x] Write `docs/superpowers/specs/2026-10-13-mako-copilot-design.md` and commit
   - [x] Self-review (placeholders, contradictions, scope)
   - [ ] Short stress-test with `mattpocock-skills:grilling` (optional, if time allows)
   - [x] User approves the spec (2026-10-13)
-- [ ] **0.6 Implementation plan** for Phases 1–2 with `superpowers:writing-plans`
+- [ ] **0.6 Implementation plan** (#6) for Phases 1–2 with `superpowers:writing-plans`
 
 ## Phase 1: Project setup (~2 h)
 
 **Done when:** `uv run streamlit run app.py` shows a working, streaming chat.
 
-- [ ] **1.1 Scaffold:** `uv init` (Python 3.12); add deps (`streamlit`, `langchain`, `langchain-openai`, `langchain-community`, `langchain-chroma`, `rank-bm25`, `pydantic-settings`, `pytest`, plus the embedding package from D1)
-- [ ] **1.2 Config:** `src/config.py` (pydantic-settings) reads `OPENROUTER_API_KEY`, `HELPER_MODEL`, `ANSWER_MODEL` and the embedding model; `.env.example` mirrors the keys
-- [ ] **1.3 LLM factory:** `src/llm.py` with `ChatOpenAI(base_url="https://openrouter.ai/api/v1", …)`, cached with `st.cache_resource`
-- [ ] **1.4 Smoke test:** minimal Streamlit chat that streams a reply
-- [ ] **1.5 Hygiene:** `.gitignore` for `.env`, `.venv/`, `data/vectorstore/`, `data/raw/`, `logs/`; `pytest` runs green
+- [ ] **1.1 Scaffold:** (#7) `uv init` (Python 3.12); add deps (`streamlit`, `langchain`, `langchain-openai`, `langchain-community`, `langchain-chroma`, `rank-bm25`, `pydantic-settings`, `pytest`, plus the embedding package from D1)
+- [ ] **1.2 Config:** (#8) `src/config.py` (pydantic-settings) reads `OPENROUTER_API_KEY`, `HELPER_MODEL`, `ANSWER_MODEL` and the embedding model; `.env.example` mirrors the keys
+- [ ] **1.3 LLM factory:** (#9) `src/llm.py` with `ChatOpenAI(base_url="https://openrouter.ai/api/v1", …)`, cached with `st.cache_resource`
+- [ ] **1.4 Smoke test:** (#10) minimal Streamlit chat that streams a reply
+- [ ] **1.5 Hygiene:** (#11) `.gitignore` for `.env`, `.venv/`, `data/vectorstore/`, `data/raw/`, `logs/`; `pytest` runs green
 
 ## Phase 2: Knowledge base and basic RAG (~5 h)
 
 **Depends on:** 1.1–1.3, D1, D3, research (source list).
 **Done when:** a KB question returns an answer with the correct sources shown in the UI.
 
-- [ ] **2.1 Collect documents** into `data/raw/`
+- [ ] **2.1 Collect documents** (#12) into `data/raw/`
   - [ ] BNetzA determinations: GPKE, WiM, MaBiS (BK6-24-174, BK6-22-024); cite, don't alter (CC BY-ND claim)
   - [ ] EDI@Energy (valid from 01.10.2026): UTILMD AHB 2.2/MIG S2.2, MSCONS AHB 3.2/MIG 2.5, APERAK AHB 1.1/MIG 2.2, Prüfidentifikatoren 4.0, per D0
   - [ ] Downloads via the bdew-mako.de JSON index (`/api/documents`)
   - [ ] MsbG (gesetze-im-internet.de)
   - [ ] `data/raw/SOURCES.md`: URL, version, date, licence per file
-- [ ] **2.2 Ingest pipeline** `src/rag/ingest.py` (`python -m src.rag.ingest`)
+- [ ] **2.2 Ingest pipeline** (#13) `src/rag/ingest.py` (`python -m src.rag.ingest`)
   - [ ] `data/raw/manifest.yaml` with document-level metadata per file
   - [ ] PDF → Markdown with `pymupdf4llm`; clean headers/footers
   - [ ] Heading-based split + size cap + heading prefix; metadata per chunk (D3)
   - [ ] Embed into Chroma (`data/vectorstore/`); persist BM25 corpus
   - [ ] Re-run is idempotent (rebuild or skip unchanged)
-- [ ] **2.3 Basic retrieval:** similarity search with `k` and score threshold; tests on a small fixture KB
-- [ ] **2.4 Answer chain + Sources panel:** domain system prompt (answer from context, cite, "I don't know"); retrieved text wrapped in delimiters; expandable Sources panel (text, source, page, score)
+- [ ] **2.3 Basic retrieval:** (#14) similarity search with `k` and score threshold; tests on a small fixture KB
+- [ ] **2.4 Answer chain + Sources panel:** (#15) domain system prompt (answer from context, cite, "I don't know"); retrieved text wrapped in delimiters; expandable Sources panel (text, source, page, score)
 
 ## Phase 3: Advanced RAG (~5 h)
 
 **Depends on:** Phase 2. **Done when:** sidebar toggles visibly change retrieved chunks, and answers carry citations.
 
-- [ ] **3.1 Query translation:** multi-query rewriting (DE/EN, expand abbreviations); sidebar toggle
-- [ ] **3.2 Structured retrieval:** filter args on `search_kb` filled by the agent (D4) → Chroma `where` + BM25 pre-filter; zero-hit fallback; toggle
-- [ ] **3.3 Hybrid search** *(hard optional)*: BM25 + vector fused with RRF; toggle
-- [ ] **3.4 `search_kb` result object:** chunks + intermediate steps (queries, filters, per-method scores) per D4
-- [ ] **3.5 UI:** RAG-step view (queries → filters → hits); inline citations `[1]`, `[2]` mapped to the Sources panel
-- [ ] **3.6 Multi-language check:** same question in DE and EN gives an answer in the question's language
+- [ ] **3.1 Query translation:** (#16) multi-query rewriting (DE/EN, expand abbreviations); sidebar toggle
+- [ ] **3.2 Structured retrieval:** (#17) filter args on `search_kb` filled by the agent (D4) → Chroma `where` + BM25 pre-filter; zero-hit fallback; toggle
+- [ ] **3.3 Hybrid search** (#18) *(hard optional)*: BM25 + vector fused with RRF; toggle
+- [ ] **3.4 `search_kb` result object:** (#19) chunks + intermediate steps (queries, filters, per-method scores) per D4
+- [ ] **3.5 UI:** (#20) RAG-step view (queries → filters → hits); inline citations `[1]`, `[2]` mapped to the Sources panel
+- [ ] **3.6 Multi-language check:** (#21) same question in DE and EN gives an answer in the question's language
 
 ## Phase 4: Tools and agent (~6 h)
 
 **Depends on:** Phase 1 (tools), Phase 3 (agent). **Done when:** each tool can be triggered from chat and its card shows in the UI.
 
-- [ ] **4.1 `validate_id`:** MaLo (11 digits, BDEW check digit, **not Luhn**) and other 11-character IDs (NeLo, TR, SR, … with letters mapped to ASCII); MeLo only length (33) and charset, since its structure sits in a paid VDE standard; Pydantic schema; unit tests with valid/invalid IDs
-- [ ] **4.2 `calc_deadline`:** GPKE working day = not Sat/Sun, not a holiday in **any** Bundesland, 24.12 and 31.12 count as holidays; deadlines per BK6-24-174 / BK6-22-024; supported processes listed explicitly; unit tests on edge cases (weekends, holidays, year end)
-- [ ] **4.3 `explain_edifact`:** tokenizer (UNA/UNB/UNH… segments, escape chars), segment dictionary for UTILMD/MSCONS/APERAK, obvious-error checks; DTM format codes per the sample research (303 with +00; 203 flagged as legacy); fixtures from 4.6
-- [ ] **4.4 Agent:** `create_agent` with `search_kb` + 3 tools; system prompt; iteration cap
-- [ ] **4.5 UI tool cards:** name, args, result, duration; `st.status` for long steps
-- [ ] **4.6 Test and demo data (D10):** copy 3–5 `hupe1980/mako` fixtures + `LICENSE-MIT` into `tests/fixtures/edifact/`; derive broken variants and APERAK Z-code cases; write 3–5 demo messages with fake IDs (broken MSCONS, APERAK rejection, UTILMD switch)
+- [ ] **4.1 `validate_id`:** (#22) MaLo (11 digits, BDEW check digit, **not Luhn**) and other 11-character IDs (NeLo, TR, SR, … with letters mapped to ASCII); MeLo only length (33) and charset, since its structure sits in a paid VDE standard; Pydantic schema; unit tests with valid/invalid IDs
+- [ ] **4.2 `calc_deadline`:** (#23) GPKE working day = not Sat/Sun, not a holiday in **any** Bundesland, 24.12 and 31.12 count as holidays; deadlines per BK6-24-174 / BK6-22-024; supported processes listed explicitly; unit tests on edge cases (weekends, holidays, year end)
+- [ ] **4.3 `explain_edifact`:** (#24) tokenizer (UNA/UNB/UNH… segments, escape chars), segment dictionary for UTILMD/MSCONS/APERAK, obvious-error checks; DTM format codes per the sample research (303 with +00; 203 flagged as legacy); fixtures from 4.6
+- [ ] **4.4 Agent:** (#25) `create_agent` with `search_kb` + 3 tools; system prompt; iteration cap
+- [ ] **4.5 UI tool cards:** (#26) name, args, result, duration; `st.status` for long steps
+- [ ] **4.6 Test and demo data (D10):** (#27) copy 3–5 `hupe1980/mako` fixtures + `LICENSE-MIT` into `tests/fixtures/edifact/`; derive broken variants and APERAK Z-code cases; write 3–5 demo messages with fake IDs (broken MSCONS, APERAK rejection, UTILMD switch)
 
 ## Phase 5: Security, errors and observability (~4 h)
 
 **Done when:** an adversarial prompt list in `tests/` is handled correctly, and token/cost per turn shows in the sidebar.
 
-- [ ] **5.1 Input validation:** empty guard, max length (4k / 20k for EDIFACT), control-char stripping, per-session rate limit
-- [ ] **5.2 Prompt-injection protection** *(medium optional)*: DE/EN heuristic patterns + Haiku classifier per user message (EDIFACT pastes skip it); retrieved text treated as data
-- [ ] **5.3 Domain safety:** disclaimer (operational help, not legal advice); refusal for off-topic requests
-- [ ] **5.4 Error handling:** OpenRouter errors, rate limits, timeouts, empty vector store → friendly `st.error`
-- [ ] **5.5 Token and cost display** *(medium optional)*: `usage_metadata` per turn, price table, sidebar metrics
-- [ ] **5.6 Logging:** structured logs to `logs/`, no secrets
+- [ ] **5.1 Input validation:** (#28) empty guard, max length (4k / 20k for EDIFACT), control-char stripping, per-session rate limit
+- [ ] **5.2 Prompt-injection protection** (#29) *(medium optional)*: DE/EN heuristic patterns + Haiku classifier per user message (EDIFACT pastes skip it); retrieved text treated as data
+- [ ] **5.3 Domain safety:** (#30) disclaimer (operational help, not legal advice); refusal for off-topic requests
+- [ ] **5.4 Error handling:** (#31) OpenRouter errors, rate limits, timeouts, empty vector store → friendly `st.error`
+- [ ] **5.5 Token and cost display** (#32) *(medium optional)*: `usage_metadata` per turn, price table, sidebar metrics
+- [ ] **5.6 Logging:** (#33) structured logs to `logs/`, no secrets
 
 ## Phase 6: Stretch (only if ahead of schedule)
 
-- [ ] **6.1 RAGAs evaluation:** ~20 Q/A pairs in `eval/` (hard optional)
-- [ ] **6.2 Conversation export:** JSON/MD via `st.download_button` (easy optional)
-- [ ] **6.3 Model switcher:** sidebar choice of answer model (medium optional)
+- [ ] **6.1 RAGAs evaluation:** (#34) ~20 Q/A pairs in `eval/` (hard optional)
+- [ ] **6.2 Conversation export:** (#35) JSON/MD via `st.download_button` (easy optional)
+- [ ] **6.3 Model switcher:** (#36) sidebar choice of answer model (medium optional)
 
 ## Phase 7: Polish and submission (~4 h)
 
-- [ ] **7.1 README:** setup, architecture, screenshots, source/licence notes, known limitations
-- [ ] **7.2 Reflection:** failure modes, edge cases, improvements (graded)
-- [ ] **7.3 Demo script:** 5–6 questions covering RAG, each tool, a refusal, an injection attempt, a German and an English question
-- [ ] **7.4 Final check:** fresh clone → `uv sync` → ingest → app runs; `uv run pytest` green; final code review
+- [ ] **7.1 README:** (#37) setup, architecture, screenshots, source/licence notes, known limitations
+- [ ] **7.2 Reflection:** (#38) failure modes, edge cases, improvements (graded)
+- [ ] **7.3 Demo script:** (#39) 5–6 questions covering RAG, each tool, a refusal, an injection attempt, a German and an English question
+- [ ] **7.4 Final check:** (#40) fresh clone → `uv sync` → ingest → app runs; `uv run pytest` green; final code review
 
 ---
 
