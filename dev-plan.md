@@ -65,9 +65,10 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
   - [x] D5 EDIFACT explainer → structural checks + segment dictionary (extensions b, c in Later)
   - [x] D6 Deadline calculator → GPKE non-EEG + WiM MSB change; ID validator per research
   - [x] D7 UI layout → A, chat with inline expanders + sidebar
-  - [x] D8 Security → heuristics + LLM classifier (helper model); validation, delimiting, error mapping
+  - [x] D8 Security → heuristics + Jev classifier (D11); validation, delimiting, error mapping
   - [x] D9 Testing → offline unit tests + opt-in live suite of golden questions
   - [x] D10 EDIFACT samples → copy `hupe1980/mako` fixtures (MIT), derive variants, own demo messages
+  - [x] D11 Jev decision model → input guard (injection + off-topic) and relevance grading of retrieved passages
 - [ ] **0.3 Research** (#3) ([findings](docs/research/2026-10-13-mako-facts-and-licences.md))
   - [x] Verify licences, current format release, ID check digits, GPKE deadlines, APERAK codes
   - [x] D0 Licence handling for EDI@Energy docs → (a) local use for the course only (see Decisions)
@@ -86,8 +87,8 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 **Done when:** `uv run streamlit run app.py` shows a working, streaming chat.
 
 - [ ] **1.1 Scaffold:** (#7) `uv init` (Python 3.12); add deps (`streamlit`, `langchain`, `langchain-openai`, `langchain-community`, `langchain-chroma`, `rank-bm25`, `pydantic-settings`, `pytest`, plus the embedding package from D1)
-- [ ] **1.2 Config:** (#8) `src/config.py` (pydantic-settings) reads `OPENROUTER_API_KEY`, `HELPER_MODEL`, `ANSWER_MODEL` and the embedding model; `.env.example` mirrors the keys
-- [ ] **1.3 LLM factory:** (#9) `src/llm.py` with `ChatOpenAI(base_url="https://openrouter.ai/api/v1", …)`, cached with `st.cache_resource`
+- [ ] **1.2 Config:** (#8) `src/config.py` (pydantic-settings) reads `OPENROUTER_API_KEY`, `HELPER_MODEL`, `ANSWER_MODEL`, `DECISION_MODEL` (Jev) and the embedding model; `.env.example` mirrors the keys
+- [ ] **1.3 LLM factory:** (#9) `src/llm.py` with `ChatOpenAI(base_url="https://openrouter.ai/api/v1", …)` and a Jev `TypeSafeClassifier(base_url="https://openrouter.ai/api")` (D11), cached with `st.cache_resource`
 - [ ] **1.4 Smoke test:** (#10) minimal Streamlit chat that streams a reply
 - [ ] **1.5 Hygiene:** (#11) `.gitignore` for `.env`, `.venv/`, `data/vectorstore/`, `data/raw/`, `logs/`; `pytest` runs green
 
@@ -121,6 +122,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [ ] **3.4 `search_kb` result object:** (#19) chunks + intermediate steps (queries, filters, per-method scores) per D4
 - [ ] **3.5 UI:** (#20) RAG-step view (queries → filters → hits); inline citations `[1]`, `[2]` mapped to the Sources panel
 - [ ] **3.6 Multi-language check:** (#21) same question in DE and EN gives an answer in the question's language
+- [ ] **3.7 Relevance grading (Jev):** (#41) score every retrieved passage against the question in one Jev request; drop passages below a calibrated band; show the scores in the RAG steps; sidebar toggle (D11)
 
 ## Phase 4: Tools and agent (~6 h)
 
@@ -138,8 +140,8 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 **Done when:** an adversarial prompt list in `tests/` is handled correctly, and token/cost per turn shows in the sidebar.
 
 - [ ] **5.1 Input validation:** (#28) empty guard, max length (4k / 20k for EDIFACT), control-char stripping, per-session rate limit
-- [ ] **5.2 Prompt-injection protection** (#29) *(medium optional)*: DE/EN heuristic patterns + LLM classifier (helper model) per user message (EDIFACT pastes skip it); retrieved text treated as data
-- [ ] **5.3 Domain safety:** (#30) disclaimer (operational help, not legal advice); refusal for off-topic requests
+- [ ] **5.2 Prompt-injection protection** (#29) *(medium optional)*: DE/EN heuristic patterns + Jev injection check (`Noul`, D11) per user message (EDIFACT pastes skip it); retrieved text treated as data
+- [ ] **5.3 Domain safety:** (#30) disclaimer (operational help, not legal advice); off-topic refusal driven by a Jev `Choice` in the same request as the injection check (D11)
 - [ ] **5.4 Error handling:** (#31) OpenRouter errors, rate limits, timeouts, empty vector store → friendly `st.error`
 - [ ] **5.5 Token and cost display** (#32) *(medium optional)*: `usage_metadata` per turn, price table, sidebar metrics
 - [ ] **5.6 Logging:** (#33) structured logs to `logs/`, no secrets
@@ -219,7 +221,7 @@ sprint2_project/
 | EDI@Energy licence (D0) | Use the PDFs locally for the course only: not in git, cited in every answer, licence caveat in the README; written permission from BDEW / Energie Codes und Services GmbH before any commercial use (2026-10-13) | bdew-mako.de forbids reuse in own products without permission; the docs are essential for clerks |
 | Chat model (D2) | `openai/gpt-6-luna` via OpenRouter for both helper calls (multi-query, injection check) and answers, as two separate `.env` settings (`HELPER_MODEL`, `ANSWER_MODEL`) (2026-10-13; first choice `anthropic/claude-haiku-5.5` is blocked by the course key's guardrail, verified by test call) | $0.10/$0.50 per 1M tokens (≈ $0.002 per turn); German tool call verified (1.3 s); key budget $15 with $13.60 left; allowed upgrades for the answer model: `anthropic/claude-haiku-4.5`, `anthropic/claude-sonnet-5.5` |
 | Embeddings (D1) | Local `intfloat/multilingual-e5-base` via sentence-transformers (2026-10-13) | free, offline, strong German; licensed text stays local (fits D0); exact codes handled by BM25 |
-| Chunking (D3) | `pymupdf4llm` PDF → Markdown, split at headings (`MarkdownHeaderTextSplitter`), cap at ~1000 tokens / 150 overlap (`RecursiveCharacterTextSplitter`), chunk text prefixed with "title › heading path"; metadata = manifest fields (`doc_type`, `message_type`, `format_version`, `valid_from`, `source_url`) from `data/raw/manifest.yaml` + `section` + `page` (2026-10-13) | tables stay readable; the heading prefix helps BM25 and embeddings; PyMuPDF is AGPL (fine for the course, revisit for commercial use) |
+| Chunking (D3) | `pymupdf4llm` PDF → Markdown, split at headings (`MarkdownHeaderTextSplitter`), cap at 1,400 characters / 200 overlap (`RecursiveCharacterTextSplitter`; e5's input limit is 512 tokens, so the earlier ~1,000-token target would have been truncated), chunk text prefixed with "title › heading path"; metadata = manifest fields (`doc_type`, `message_type`, `format_version`, `valid_from`, `source_url`) from `data/raw/manifest.yaml` + `section` + `page` (2026-10-13) | tables stay readable; the heading prefix helps BM25 and embeddings; PyMuPDF is AGPL (fine for the course, revisit for commercial use) |
 | `search_kb` contract (D4) | Agent fills optional filter args (`message_type`, `doc_type`, `format_version`) in its tool call; sidebar toggles passed as runtime config; returns numbered, delimited chunks to the LLM and the full result (queries, filters, scores) as an artifact (`content_and_artifact`); retries once without filters on zero hits (2026-10-13) | no extra LLM call; filters visible in the tool card; fallback limits bad-filter damage |
 | EDIFACT explainer (D5) | Option a: generic tokenizer (UNA, `?` release char) + structural checks (UNH/UNT count, UNB/UNZ reference, envelope, message type/version, DTM formats) + ~30-segment dictionary for UTILMD/MSCONS/APERAK; APERAK `ERC`/`RFF` extracted so the agent looks up the rule via `search_kb` (2026-10-13). Possible extensions: (b) Prüfidentifikator-specific AHB rule checks; (c) LLM interpretation for segments outside the dictionary | deterministic and testable; tool says *what*, RAG says *which rule* |
 | Deadline calculator (D6) | GPKE electricity non-EEG (Lieferbeginn incl. reply times, Lieferende, Kündigung answer, MaLo-ID lookup) + WiM electricity metering-operator change (15th/7th WT before, NB answer 5th WT after, ±9 WT corridor); working day = not Sat/Sun/24.12/31.12/holiday in any Bundesland (`holidays` package, union of 16 states); rules as a cited data table; unsupported processes refused (2026-10-13) | covers both supplier-switch and the MSB clerk's own core process; EEG variants left out |
@@ -229,6 +231,7 @@ sprint2_project/
 | Testing (D9) | pytest + TDD; offline unit tests (tools with source examples, security, retriever on a fixture KB, fake LLMs); plus a live suite (`@pytest.mark.live`, skipped by default) of ~10 golden questions checking tool choice and cited source, and adversarial prompts against the real classifier (2026-10-13) | repeatable end-to-end evidence for cents per run; doubles as the demo script; RAGAs stays stretch |
 | EDIFACT samples (D10) | Copy 3–5 fixtures from `hupe1980/mako` (`crates/edi-energy/tests/fixtures/`, MIT, with its `LICENSE-MIT`) into `tests/fixtures/edifact/`; derive negative cases and APERAK Z-code variants by editing copies; write own demo messages with fake IDs (2026-10-13) | only licence-compatible source of complete messages for the current release; see [sample research](docs/research/2026-10-13-edifact-sample-messages.md) |
 | Reference project | [hupe1980/mako](https://github.com/hupe1980/mako) (Rust, MIT/Apache-2.0) is the reference for the whole dev process, not only sample messages: cross-check parser, deadline, process and AHB-check logic against its crates before planning or building each domain feature (how: `CLAUDE.md` › Reference project) (2026-10-13) | user choice; a maintained, licence-compatible end-to-end MaKo implementation for the current release |
+| Decision model (D11) | Jev (`typesafe/jev-1.13` via OpenRouter, `langchain-typesafe` pinned, `DECISION_MODEL` setting) for (1) the input guard: injection `Noul` + topic `Choice` in one request, replacing the LLM classifier of D8; (2) relevance grading: one `Score` per retrieved passage in one request, replacing the fixed cosine threshold (2026-10-13) | spike: 0.4–1.2 s, ≈ $0.04 per 1M input tokens; injection 0.99 vs 0.02–0.03 on normal questions; typed probabilities instead of parsed text; strengthens the advanced-RAG story (corrective RAG). Thresholds must be calibrated and re-tuned if the model changes |
 | Vector store | Chroma (persistent, local) | simple and supports metadata filtering |
 | Dev workflow | superpowers + mattpocock-skills + langchain-skills | skill-per-phase map in `CLAUDE.md` |
 
