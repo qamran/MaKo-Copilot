@@ -32,3 +32,4 @@ desktop.ini
 dist/
 build/
 coverage/
+.superpowers/

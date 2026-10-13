@@ -34,24 +34,34 @@ The working document for the chosen domain. A new session should resume brainsto
 
 Work through these one at a time during brainstorming.
 
-1. **Primary first user (open, see below).**
-2. Language: German UI and sources, English, or bilingual? Multi-language is a hard optional task.
-3. Can the course reviewers follow a niche German domain? This affects demo framing and whether English summaries are needed.
-4. Which source documents can be used legally, and does the founder already have any of them?
-5. Pilot users: can the founder name 3–5 people or companies who would try it?
-6. Which tools are in the MVP, and which come later?
-7. Is the target market large enough, and how much time is available after the course?
+1. ~~Primary first user~~ **Answered 2026-10-13: A, MaKo clerks at MSBs and DSOs** (the day-to-day operators). The KB centres on GPKE/WiM process rules, deadlines and APERAK rejection explanations. The EDIFACT explainer stays in as the demo tool.
+2. ~~Language~~ **Answered 2026-10-13: option 1.** German KB (originals); each answer uses the language of the question (DE or EN) and keeps German terms (MaLo, APERAK, GPKE); English UI labels. Counts toward the "multi-language" hard optional task.
+3. ~~Can reviewers follow a niche German domain?~~ **Mostly covered by answer 2:** the demo runs in English. A short glossary or help panel for the German terms is still worth considering.
+4. ~~KB sources~~ **Answered 2026-10-13: public documents only.** BNetzA determinations (GPKE, WiM, MaBiS), the EDI@Energy MIG/AHB for UTILMD, MSCONS and APERAK (current release), and the MsbG. The KB is private and local (no redistribution), with a source and licence table in `data/raw/SOURCES.md`. The founder has no documents, notes or runbooks, only domain knowledge, so demo and eval messages (e.g. broken MSCONS, APERAK cases) will be **synthetic**, written from that knowledge.
+5. Pilot users: can the founder name 3–5 people or companies who would try it? *(Business question; does not block the course MVP, deferred.)*
+6. ~~MVP tools~~ **Answered 2026-10-13: tools 1–3.** (1) EDIFACT/APERAK explainer (headline demo), (2) MaLo/MeLo-ID validator, (3) process-deadline calculator. The §30 price cap and load-profile analysis come later.
+7. ~~Time budget~~ **Answered 2026-10-13: course only for now; budget ~5 working days of effort** (an estimate, not a fixed calendar). Market size is deferred.
 
 ## Resume here
 
-**Current question: who is the primary first user?** This sets the knowledge base and the tool focus.
+**Decided (2026-10-13):** user, language, KB sources, MVP tools, budget, architecture A, D0 licence handling (local, course-only use). The roadmap with design decisions D1–D9 is in `dev-plan.md` task 0.2. Ask **one decision at a time**.
 
-| Option | Persona | Typical question | Focus |
-|---|---|---|---|
-| **A** *(recommended)* | MaKo clerks at an MSB or DSO, the day-to-day operators | "Why did this UTILMD get an APERAK rejection?" "What's the deadline for this switch?" | GPKE/WiM process rules, deadlines, rejection explanations |
-| B | Developers and IT providers who implement the EDIFACT formats | "What changed in MSCONS in the latest release?" "Is this segment mandatory here?" | MIG/AHB docs, the EDIFACT parser |
-| C | Metering business and management staff at an MSB | MsbG obligations, smart-meter rollout quotas, price caps (§30), §14a | Law and BNetzA determinations, calculators |
+D1 decided: local `multilingual-e5-base`.
 
-**Why A is recommended:** it is the largest group of people doing repetitive, painful lookups, so it has the clearest per-seat willingness to pay. B's EDIFACT explainer can still be the standout tool, because pasting a rejected message and getting it explained is the best demo.
+D2 decided: `anthropic/claude-haiku-5.5` for helper and answer calls, as two `.env` settings.
 
-**Question to the founder:** which group was the most painful bottleneck when you were CTO, and who would you sell to first?
+D3 decided: `pymupdf4llm` → heading-based split, with manifest metadata (`data/raw/manifest.yaml`).
+
+D4 decided: the agent fills the filter args on `search_kb`; the artifact carries the intermediate steps.
+
+D5 decided: option a (structural checks + segment dictionary); b (Prüfi-specific AHB rules) and c (LLM interpretation for unknown segments) are listed as possible extensions.
+
+D6 decided: option b (GPKE non-EEG + WiM metering-operator change); `validate_id` per research.
+
+D7 decided: layout A (chat with inline expanders for RAG steps, sources and tool cards; sidebar with toggles, cost and example prompts).
+
+D8 decided: option a (heuristics + Haiku classifier per user message), plus the shared validation, delimiting and error-handling measures.
+
+D9 decided: option a (offline unit tests + opt-in live suite).
+
+**All design decisions D0–D9 are made.** Next: glossary (`CONTEXT.md`), then the spec in `docs/superpowers/specs/`; see `dev-plan.md` Next steps.
