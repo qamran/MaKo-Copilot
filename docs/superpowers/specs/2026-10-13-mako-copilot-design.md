@@ -45,7 +45,7 @@ One LangChain agent (`create_agent`) with four tools (D-architecture, option A).
 app.py (Streamlit UI only)
    │ user message
    ▼
-src/security  ── validate ──► injection check (heuristics + Haiku classifier)
+src/security  ── validate ──► injection check (heuristics + LLM classifier)
    │ clean message (or friendly refusal)
    ▼
 src/agent.py  create_agent(ANSWER_MODEL, tools, system_prompt), iteration cap
@@ -79,7 +79,7 @@ data/vectorstore/     Chroma + BM25 corpus (gitignored)
 tests/                unit tests; tests/live/ for the opt-in live suite
 ```
 
-**Configuration (`.env`)**: `OPENROUTER_API_KEY`, `HELPER_MODEL` and `ANSWER_MODEL` (both default `anthropic/claude-haiku-5.5`), `EMBEDDING_MODEL` (default `intfloat/multilingual-e5-base`). `.env.example` mirrors the keys.
+**Configuration (`.env`)**: `OPENROUTER_API_KEY`, `HELPER_MODEL` and `ANSWER_MODEL` (both default `openai/gpt-6-luna`; Haiku 5.5 is blocked by the course key's guardrail, and the allowed models are listed in dev-plan D2), `EMBEDDING_MODEL` (default `intfloat/multilingual-e5-base`). `.env.example` mirrors the keys.
 
 ## 4. Knowledge base and ingest
 
@@ -181,7 +181,7 @@ All tools are LangChain `@tool`s with a Pydantic args schema. They are determini
 - **Input validation** (`src/security/validation.py`): reject empty input; max 4,000 characters, or 20,000 when the input looks like EDIFACT (starts with `UNA` or `UNB`); strip control characters; per-session rate limit of 20 messages per 5 minutes.
 - **Injection protection** (`src/security/injection.py`):
   - DE/EN heuristic patterns (e.g. "ignore previous instructions", "system prompt", role tags);
-  - plus a Haiku classifier call on every user message; EDIFACT pastes skip the classifier.
+  - plus a classifier call to the helper model on every user message; EDIFACT pastes skip the classifier.
   - A flagged message is refused with a friendly explanation and logged (without the full text).
 - **Untrusted data**: KB passages and pasted messages are wrapped in delimiters (§5, §7).
 - **Errors**: OpenRouter auth, rate-limit and timeout errors, and an empty or missing vector store, each map to a specific `st.error` text. Tools never raise to the agent. The agent iteration cap ends runaway loops.
