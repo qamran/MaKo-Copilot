@@ -1,0 +1,62 @@
+"""search_kb: the agent's tool for the knowledge base. The agent fills the filters (D4); the sidebar sets the options."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from langchain.tools import ToolRuntime, tool
+from langchain_core.messages import HumanMessage, ToolMessage
+from pydantic import BaseModel, Field
+
+from src.rag.answer import format_context
+from src.rag.bm25 import BM25Index
+from src.rag.retriever import Filters, RetrievalOptions, RetrievalResult, search
+
+
+@dataclass
+class RagContext:
+    kb: Any
+    bm25: BM25Index
+    options: RetrievalOptions
+    rewrite: Callable[[str], list[str]] | None = None
+    grade: Callable | None = None
+
+
+class SearchKbArgs(BaseModel):
+    query: str = Field(description="What to look up, in German or English. Keep codes such as Z29 or 55001 exactly.")
+    message_type: Literal["UTILMD", "MSCONS", "APERAK"] | None = Field(
+        None, description="Set only when the question is about this EDIFACT message type."
+    )
+    doc_type: Literal["law", "festlegung", "mig", "ahb", "overview"] | None = Field(
+        None,
+        description="law = MsbG; festlegung = BNetzA process rules (GPKE, WiM, MaBiS, deadlines); "
+        "mig = message structure; ahb = rules per use case and APERAK error codes; overview = list of Prüfidentifikatoren.",
+    )
+    format_version: str | None = Field(None, description="Validity date of a format release, e.g. 2026-10-01. Usually leave empty.")
+
+
+def citation_offset(messages) -> int:
+    """Passages already returned by search_kb since the latest user question."""
+    count = 0
+    for message in reversed(messages):
+        if isinstance(message, HumanMessage):
+            break
+        if isinstance(message, ToolMessage) and message.name == "search_kb" and message.artifact is not None:
+            count += len(message.artifact.chunks)
+    return count
+
+
+@tool(args_schema=SearchKbArgs, response_format="content_and_artifact")
+def search_kb(
+    query: str,
+    runtime: ToolRuntime[RagContext],
+    message_type: str | None = None,
+    doc_type: str | None = None,
+    format_version: str | None = None,
+) -> tuple[str, RetrievalResult]:
+    """Search the MaKo knowledge base: BNetzA determinations (GPKE, WiM, MaBiS), EDI@Energy guides (UTILMD, MSCONS, APERAK, Prüfidentifikatoren) and the MsbG. Returns numbered passages to cite as [n]."""
+    ctx = runtime.context
+    filters = Filters(message_type=message_type, doc_type=doc_type, format_version=format_version)
+    result = search(query, ctx.kb, ctx.bm25, filters, ctx.options, rewrite=ctx.rewrite, grade=ctx.grade)
+    start = citation_offset(runtime.state["messages"]) + 1
+    return format_context(result.chunks, start=start), result

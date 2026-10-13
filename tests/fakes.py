@@ -59,3 +59,25 @@ class FakeClassifier:
     def invoke(self, request):
         self.requests.append(request)
         return SimpleNamespace(scores={key: SimpleNamespace(score=value) for key, value in self.scores.items()})
+
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.outputs import ChatGeneration, ChatResult
+
+
+class ScriptedChatModel(BaseChatModel):
+    """Returns pre-written AIMessages in order (tool calls included); records what it was sent."""
+
+    responses: list
+    seen: list = []
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.seen.append(list(messages))
+        return ChatResult(generations=[ChatGeneration(message=self.responses.pop(0))])
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    @property
+    def _llm_type(self) -> str:
+        return "scripted"

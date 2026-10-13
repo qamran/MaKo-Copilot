@@ -24,11 +24,11 @@ def _attr(value) -> str:
     return " ".join(_TAG.sub("[quelle", str(value)).replace('"', "'").split())
 
 
-def format_context(chunks: list[ScoredChunk]) -> str:
+def format_context(chunks: list[ScoredChunk], start: int = 1) -> str:
     if not chunks:
         return "(No passages were found in the knowledge base.)"
     blocks = []
-    for n, c in enumerate(chunks, start=1):
+    for n, c in enumerate(chunks, start=start):
         m = c.metadata
         body = _TAG.sub("[quelle", c.text)
         blocks.append(
