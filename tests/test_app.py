@@ -229,3 +229,17 @@ def test_tool_card_shows_name_input_result_and_duration(app_env, monkeypatch):
     outputs = [json.loads(j.value) for j in cards.json]
     assert {"identifier": "41373559242"} in outputs
     assert any(o.get("valid") is False and o.get("expected_check_digit") == 1 for o in outputs)
+
+
+def test_failed_tool_call_card_shows_the_error(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = ScriptedChatModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": "calc_deadline", "args": {"rule": "eeg.anmeldung", "anchor_date": "2026-12-01"}, "id": "c1"}]),
+        AIMessage(content="Diese Frist deckt das Tool nicht ab."),
+    ])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    at = ask("Welche Frist gilt für EEG-Anlagen?")
+
+    text = " ".join(m.value for m in expander(at, "Tool calls").markdown)
+    assert "failed" in text and "calc_deadline" in text
+    assert "passages" not in text

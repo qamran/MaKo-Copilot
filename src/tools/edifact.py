@@ -9,6 +9,7 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Literal
 
+from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 
@@ -86,7 +87,7 @@ def tokenize(text: str) -> tuple[Delimiters, list[Segment], str]:
         if escaped:
             buffer.append(ch)
             escaped = False
-        elif ch == delimiters.release:
+        elif ch == delimiters.release and delimiters.release != " ":  # a space in UNA means "no release character"
             escaped = True
         elif ch == delimiters.component:
             components.append("".join(buffer))
@@ -126,8 +127,9 @@ def _check_structure(segments: list[Segment], findings: list[Finding]) -> None:
     headers = [s for s in segments if s.tag == "UNH"]
     if not headers:
         findings.append(Finding("error", "UNH", "no UNH segment: not a complete EDIFACT message"))
-    for unh in headers:
-        unt = next((s for s in segments if s.tag == "UNT" and s.index > unh.index), None)
+    for n, unh in enumerate(headers):
+        next_unh = headers[n + 1].index if n + 1 < len(headers) else len(segments) + 1
+        unt = next((s for s in segments if s.tag == "UNT" and unh.index < s.index < next_unh), None)
         if unt is None:
             findings.append(Finding("error", f"UNH #{unh.index}", "message has no UNT segment"))
             continue
@@ -160,6 +162,12 @@ def _check_dates(segments: list[Segment], findings: list[Finding]) -> None:
             findings.append(Finding("warning", where, f"time offset is {value[-3:]}; the rules expect UTC (+00)"))
 
 
+def _check_line_breaks(segments: list[Segment], findings: list[Finding]) -> None:
+    for s in segments:
+        if any("\n" in c or "\r" in c for element in s.elements for c in element):
+            findings.append(Finding("warning", f"{s.tag} #{s.index}", "line break inside a segment (copied with a hard wrap?); values may be split"))
+
+
 def _check_ids(segments: list[Segment], findings: list[Finding]) -> None:
     for s in segments:
         if s.tag == "LOC" and s.value(0) in ("Z16", "172") or s.tag == "NAD" and s.value(0) in ("MS", "MR"):
@@ -188,6 +196,7 @@ def analyse(text: str) -> dict:
     _check_structure(segments, findings)
     _check_dates(segments, findings)
     _check_ids(segments, findings)
+    _check_line_breaks(segments, findings)
     pruefi = next((s.value(0, 1) for s in segments if s.tag == "RFF" and s.value(0, 0) == "Z13"), "")
     aperak = None
     if message_type == "APERAK":
@@ -209,7 +218,7 @@ def analyse(text: str) -> dict:
     }
 
 
-_TAG = re.compile(r"<\s*/?\s*nachricht", re.IGNORECASE)
+_TAG = re.compile(r"<\s*/?\s*(nachricht|quelle)", re.IGNORECASE)
 
 
 def render(result: dict) -> str:
@@ -225,21 +234,50 @@ def render(result: dict) -> str:
         lines += [f"APERAK text: {t}" for t in result["aperak"]["texts"]]
     lines.append("Segments:")
     lines += [f"{s['index']:>3} {s['tag']} {s['label']}: {s['values']}" for s in result["segments"]]
-    body = _TAG.sub("[nachricht", "\n".join(lines))
+    body = _TAG.sub(lambda m: "[" + m.group(1), "\n".join(lines))
     return f"<nachricht>\n{body}\n</nachricht>"
 
 
+_START = re.compile(r"UNA.{6}|UNB\+")
+
+
+def extract_edifact(text: str) -> str | None:
+    """The EDIFACT part of a chat message: from UNA/UNB to the last segment terminator."""
+    match = _START.search(text or "")
+    if not match:
+        return None
+    body = text[match.start():]
+    terminator = body[8] if body.startswith("UNA") else "'"
+    end = body.rfind(terminator)
+    return body[: end + 1] if end > 0 else body
+
+
+def _same(a: str, b: str) -> bool:
+    return re.sub(r"\s+", "", a) == re.sub(r"\s+", "", b)
+
+
 class ExplainEdifactArgs(BaseModel):
-    message: str = Field(description="The complete EDIFACT message exactly as the user pasted it, from UNA/UNB to UNZ. Do not shorten or fix it.")
+    message: str = Field(
+        "",
+        description="Leave empty when the user pasted the message in their latest question: the tool reads it from there "
+        "exactly. Fill it only for a message that is not in the user's latest question.",
+    )
 
 
 @tool(args_schema=ExplainEdifactArgs, response_format="content_and_artifact")
-def explain_edifact(message: str) -> tuple[str, ToolRecord]:
-    """Parse a pasted EDIFACT message (UTILMD, MSCONS, APERAK): label every segment, check structure (UNT segment count, UNH/UNT and UNB/UNZ references), date formats and the IDs inside, and extract APERAK error codes. Use search_kb afterwards to explain error codes or AHB rules."""
-    request = {"message_chars": len(message)}
+def explain_edifact(message: str = "", runtime: ToolRuntime = None) -> tuple[str, ToolRecord]:
+    """Parse a pasted EDIFACT message (UTILMD, MSCONS, APERAK): label every segment, check structure (UNT segment count, UNH/UNT and UNB/UNZ references), date formats and the IDs inside, and extract APERAK error codes. Reads the message from the user's latest question itself. Use search_kb afterwards to explain error codes or AHB rules."""
+    user_message = getattr(getattr(runtime, "context", None), "user_message", "") if runtime is not None else ""
+    pasted = extract_edifact(user_message)
+    text, source = (pasted, "user message") if pasted else (message, "tool argument")
+    request = {"source": source, "message_chars": len(text or "")}
     try:
-        result = analyse(message)
+        result = analyse(text or "")
     except ValueError as error:
-        text = f"Error: {error}"
-        return text, ToolRecord("explain_edifact", request, text, ok=False)
+        reply = f"Error: {error}"
+        return reply, ToolRecord("explain_edifact", request, reply, ok=False)
+    if pasted and message and not _same(message, pasted):
+        result["findings"].append(asdict(Finding(
+            "info", "input", "the model's copy of the message differed from the pasted text; the pasted text was analysed"
+        )))
     return render(result), ToolRecord("explain_edifact", request, result)

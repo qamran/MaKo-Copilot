@@ -3,13 +3,13 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-13):** Phases 0–3 done, each with an independent milestone review and its findings fixed: design, setup, knowledge base (12 documents, 7,268 chunks), advanced RAG (multi-query, filters, hybrid BM25 + vector, RRF, Jev grading) and the agent with `search_kb`. 100 offline + 8 live tests pass. Plans: [Phases 1–2](docs/superpowers/plans/2026-10-13-phase1-2-setup-kb-basic-rag.md), [Phase 3](docs/superpowers/plans/2026-10-13-phase3-advanced-rag.md). **Effort budget: ~5 working days.**
+> **Status (2026-10-13):** Phases 0–4 done, each with an independent milestone review and its findings fixed: design, setup, knowledge base (12 documents, 7,268 chunks), advanced RAG (multi-query, filters, hybrid BM25 + vector, RRF, Jev grading), the agent, and the domain tools `validate_id`, `calc_deadline` (23 verified rules) and `explain_edifact` with tool cards. 160 offline + 12 live tests pass. Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
 
 ## Next steps
 
-1. Write the Phase 4 plan (domain tools: `validate_id`, `calc_deadline` from the [verified rule table](docs/research/2026-10-13-deadline-verification.md), `explain_edifact` with the hupe1980/mako fixtures, tool cards) with `superpowers:writing-plans`; check `crates/mako-fristen` and `crates/edi-energy` first (CLAUDE.md › Reference project).
-2. Execute it inline with an independent milestone review at the end, then Phase 5 (security, errors, token/cost) and Phase 7 (README, reflection, demo).
-3. Fold the open items under **Deferred review findings** below into the Phase 4/5 plans.
+1. Write the Phase 5 plan (security, errors, observability: tasks 5.1–5.6 — input validation, Jev injection and topic guard, domain safety, OpenRouter error handling, token/cost display, logging) plus the open items under **Deferred review findings**, with `superpowers:writing-plans`.
+2. Execute it inline with an independent milestone review at the end.
+3. Then Phase 7 (README with licence notes, reflection, demo script using `data/demo/`, final check); Phase 6 stretch items only if budget remains.
 
 ---
 
@@ -249,6 +249,8 @@ Minor findings from the milestone reviews that are still open (the fixed ones ar
 - **Phase 5, error handling:** a failed OpenRouter stream leaves an unanswered user turn in the history and a traceback (`app.py`); network errors in `sources.fetch_all` are not wrapped in `DownloadError`.
 - **Phase 5, config:** `.env` is read relative to the working directory (`src/config.py`); the key is unwrapped before it is passed to `TypeSafeClassifier` (`src/llm.py`); the `TypeSafeClassifier` beta warning shows in the app console.
 - **Phase 7, README:** edits to `.env` need an app restart (`lru_cache` + `st.cache_resource`).
+- **Phase 5, tool cards:** durations are measured from the first streamed tool-call chunk, so they include the model's argument streaming, and parallel cards show roughly the slowest call; measure inside a tool wrapper instead.
+- **Later, spec alignment:** spec §6.2 names a `process/step` signature, SG/CR IDs and a "MaLo-ID lookup 2 h" rule; the implementation uses 23 keyed rules from the verified research table (SG/CR are covered by the A/B type letters). Update the spec wording in Phase 7.
 - **Later, KB quality:** pymupdf4llm leaves `<mark>` tags in some MSCONS headings (cosmetic, needs a chunker bump and rebuild); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
 
 ## Later (out of course scope)

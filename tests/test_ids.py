@@ -59,3 +59,13 @@ def test_tool_returns_text_and_a_record():
     assert "expected 1" in message.content
     assert isinstance(message.artifact, ToolRecord)
     assert message.artifact.tool == "validate_id" and message.artifact.output["valid"] is False
+
+
+def test_unicode_digits_are_not_accepted_as_ascii():
+    """Review finding: \\d matched fullwidth digits."""
+    r = check_id("4137355924\uff11")  # fullwidth 1
+    assert r.id == "41373559241" and r.valid  # NFKC-normalised to ASCII before checking
+
+
+def test_malo_starting_with_zero_gets_a_specific_reason():
+    assert "1–9" in check_id("01373559241").reason

@@ -62,7 +62,9 @@ def render_tool_cards(tools) -> None:
         for call in tools:
             artifact, duration = call["artifact"], call["duration_s"]
             took = f" · {duration:.2f} s" if duration is not None else ""
-            if isinstance(artifact, ToolRecord):
+            if isinstance(artifact, RetrievalResult):  # search_kb: its details are in the RAG-steps panel
+                st.markdown(f"**🔎 {call['tool']}**{took} · {len(artifact.chunks)} passages (see RAG steps)")
+            elif isinstance(artifact, ToolRecord):
                 status = "" if artifact.ok else " · ⚠️ failed"
                 st.markdown(f"**🛠 {call['tool']}**{took}{status}")
                 st.json(artifact.input, expanded=False)
@@ -74,9 +76,9 @@ def render_tool_cards(tools) -> None:
                     st.json(output, expanded=True)
                 else:
                     st.markdown(str(output))
-            else:  # search_kb: its details are in the RAG-steps panel
-                passages = len(getattr(artifact, "chunks", []))
-                st.markdown(f"**🔎 {call['tool']}**{took} · {passages} passages (see RAG steps)")
+            else:  # the call was rejected before the tool ran (e.g. invalid arguments)
+                st.markdown(f"**🛠 {call['tool']}**{took} · ⚠️ failed")
+                st.markdown(f"`{call.get('content', '')[:500]}`")
 
 
 def render_rag_steps(results) -> None:
@@ -154,6 +156,7 @@ if question and question.strip():
         context = RagContext(
             kb=kb, bm25=current_bm25(), options=options,
             rewrite=rewriter() if multi_query else None, grade=grader() if grade else None,
+            user_message=question,
         )
         results = []
         tools = []
@@ -162,9 +165,10 @@ if question and question.strip():
         def text_stream():
             for event in copilot.stream_turn(agent(), history, question, context):
                 if event.kind == "tool_start":
-                    status.update(label="Running the tools…")
+                    status.update(label=f"Running {event.tool}…")
                 elif event.kind == "tool_result":
-                    tools.append({"tool": event.tool, "artifact": event.artifact, "duration_s": event.duration_s})
+                    tools.append({"tool": event.tool, "artifact": event.artifact, "duration_s": event.duration_s,
+                                  "content": event.content, "ok": event.ok})
                     if isinstance(event.artifact, RetrievalResult):
                         results.append(event.artifact)
                 elif event.kind in ("text", "stopped"):

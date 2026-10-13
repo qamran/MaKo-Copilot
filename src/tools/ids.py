@@ -1,6 +1,7 @@
 """Format and check-digit checks for German market-communication identifiers."""
 
 import re
+import unicodedata
 from dataclasses import asdict, dataclass
 
 from langchain_core.tools import tool
@@ -59,10 +60,11 @@ def _with_check_digit(value: str, id_type: str, expected: int, issuer: str, sour
 
 
 def check_id(raw: str) -> IdCheck:
-    value = re.sub(r"\s+", "", raw or "").upper()
+    # NFKC turns fullwidth or other Unicode digits into ASCII; only ASCII patterns below.
+    value = re.sub(r"\s+", "", unicodedata.normalize("NFKC", raw or "")).upper()
     if not value:
         return IdCheck(value, None, False, "empty input")
-    if re.fullmatch(r"[1-9]\d{10}", value):
+    if re.fullmatch(r"[1-9]\d{10}", value, re.ASCII):
         issuer = "BDEW" if value[0] in "456789" else "DVGW"
         return _with_check_digit(value, "MaLo-ID (Marktlokation)", lok_waggon_check_digit(value[:10]), issuer)
     if re.fullmatch(r"9[89]\d{11}", value):
@@ -79,6 +81,8 @@ def check_id(raw: str) -> IdCheck:
             reason = "33 letters and digits; internal structure and check digit are not verified (VDE-AR-N 4400)"
             return IdCheck(value, "MeLo-ID (Zählpunktbezeichnung)", True, reason, source=MELO_SOURCE)
         return IdCheck(value, "MeLo-ID (Zählpunktbezeichnung)", False, "a MeLo-ID contains only letters and digits", source=MELO_SOURCE)
+    if re.fullmatch(r"0\d{10}", value):
+        return IdCheck(value, "MaLo-ID (Marktlokation)", False, "a MaLo-ID starts with 1–9 (BDEW 4–9, DVGW 1–3), not 0")
     return IdCheck(
         value, None, False,
         f"unknown format ({len(value)} characters): expected an 11-digit MaLo-ID, a 13-digit MP-ID or GLN, "
@@ -96,6 +100,7 @@ def render(result: IdCheck) -> str:
 
 class ValidateIdArgs(BaseModel):
     identifier: str = Field(
+        max_length=100,
         description="The ID exactly as the user wrote it, e.g. 41373559241 (MaLo), 9907317000007 (MP-ID), "
         "E1234567890 (NeLo) or a 33-character MeLo-ID starting with DE."
     )

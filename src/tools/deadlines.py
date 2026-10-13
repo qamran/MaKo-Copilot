@@ -108,7 +108,8 @@ def compute(key: str, anchor_date: date) -> Deadline:
         raise ValueError(f"unknown rule shape {rule.shape!r}")
     span_start = min(d for d in (earliest, latest, anchor_date) if d is not None)
     span_end = max(d for d in (earliest, latest, anchor_date) if d is not None)
-    skipped = [f"{_de(d)}: {reason}" for d, reason in non_werktage_between(span_start, span_end) if d != anchor_date]
+    ends = {anchor_date, latest, earliest}
+    skipped = [f"{_de(d)}: {reason}" for d, reason in non_werktage_between(span_start, span_end) if d not in ends]
     return Deadline(key, rule.label, rule.anchor, anchor_date.isoformat(), earliest.isoformat() if earliest else None, latest.isoformat(), text, skipped, rule.source)
 
 
@@ -132,4 +133,9 @@ def calc_deadline(rule: str, anchor_date: date) -> tuple[str, ToolRecord]:
     if result.skipped:
         lines.append("Übersprungene Nicht-Werktage: " + "; ".join(result.skipped))
     lines.append(f"Quelle: {result.source}")
+    lines.append(
+        "Annahmen: ÜT/ÜZ = Tag bzw. Zeitpunkt des Empfangs laut positiver AS4-Empfangsbestätigung; "
+        "Werktage ohne Samstag, Sonntag, 24.12., 31.12. und Feiertage aller Bundesländer "
+        "(stadtweite Feiertage wie das Augsburger Friedensfest zählen nicht)."
+    )
     return "\n".join(lines), ToolRecord("calc_deadline", request, asdict(result))

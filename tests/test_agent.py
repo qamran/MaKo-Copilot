@@ -81,3 +81,12 @@ def test_tool_results_carry_call_id_and_duration(make_corpus):
     assert result.tool == "validate_id" and result.call_id == "v1"
     assert result.duration_s is not None and result.duration_s >= 0
     assert result.artifact.output["valid"] is True
+
+
+def test_failed_tool_calls_carry_their_error(make_corpus):
+    bad = AIMessage(content="", tool_calls=[{"name": "calc_deadline", "args": {"rule": "eeg.anmeldung", "anchor_date": "2026-12-01"}, "id": "c1"}])
+    model = ScriptedChatModel(responses=[bad, AIMessage(content="Nicht abgedeckt.")])
+    events = list(stream_turn(build_agent(model), [], "EEG-Frist?", context(make_corpus)))
+    (result,) = [e for e in events if e.kind == "tool_result"]
+    assert result.artifact is None and not result.ok
+    assert "eeg.anmeldung" in result.content

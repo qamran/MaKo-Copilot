@@ -26,7 +26,7 @@ How to work:
 - You may search more than once, e.g. with a different query or filter, if the first passages do not answer the question.
 - For any ID (MaLo, MeLo, MP-ID, NeLo, TR/SR, Paket-ID), call validate_id. Never compute a check digit yourself.
 - For a deadline question, call calc_deadline with the matching rule and anchor date. Never count Werktage yourself. If no rule fits (EEG variants, gas, Neuanlage, Ersatz-/Grundversorgung), say the case is not covered by the tool, then answer only from search_kb passages.
-- When the user pastes an EDIFACT message, call explain_edifact with the complete message, then call search_kb for each APERAK error code or AHB rule you need to explain.
+- When the user pastes an EDIFACT message, call explain_edifact with an empty message argument (it reads the pasted text itself), then call search_kb for each APERAK error code or AHB rule you need to explain.
 
 How to answer:
 - Answer only from the passages in the <quelle> blocks that search_kb returned and from tool results. Cite every passage-based statement with the passage number [n] exactly as given.
@@ -49,6 +49,8 @@ class TurnEvent:
     artifact: Any = None
     call_id: str = ""
     duration_s: float | None = None
+    content: str = ""
+    ok: bool = True
 
 
 def stream_turn(agent, history: list[tuple[str, str]], question: str, context: RagContext) -> Iterator[TurnEvent]:
@@ -61,9 +63,11 @@ def stream_turn(agent, history: list[tuple[str, str]], question: str, context: R
             if isinstance(message, ToolMessage):
                 began = started.pop(message.tool_call_id, None)
                 duration = round(time.perf_counter() - began, 3) if began is not None else None
+                content = message.content if isinstance(message.content, str) else str(message.content)
                 yield TurnEvent(
                     "tool_result", tool=message.name or "", artifact=message.artifact,
-                    call_id=message.tool_call_id, duration_s=duration,
+                    call_id=message.tool_call_id, duration_s=duration, content=content,
+                    ok=message.status != "error" and getattr(message.artifact, "ok", True),
                 )
             elif isinstance(message, (AIMessage, AIMessageChunk)) and meta.get("langgraph_node") == "model":
                 # Chat models run inside tools (the query rewriter) stream too; only the agent's own model is the answer.

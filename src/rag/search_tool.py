@@ -20,6 +20,7 @@ class RagContext:
     options: RetrievalOptions
     rewrite: Callable[[str], list[str]] | None = None
     grade: Callable | None = None
+    user_message: str = ""  # the latest question, so tools can read pasted content exactly
 
 
 class SearchKbArgs(BaseModel):
