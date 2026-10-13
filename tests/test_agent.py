@@ -1,0 +1,46 @@
+from langchain_core.messages import AIMessage
+
+from src.agent import AGENT_PROMPT, build_agent, stream_turn
+from src.rag.retriever import RetrievalOptions, RetrievalResult
+from src.rag.search_tool import RagContext
+from tests.fakes import ScriptedChatModel
+
+OPTS = RetrievalOptions(multi_query=False, grade=False, k=2, min_score=0.3)
+
+
+def context(make_corpus):
+    kb, bm25 = make_corpus(("APERAK Fehlercode Z29 fehlt", {"message_type": "APERAK"}))
+    return RagContext(kb=kb, bm25=bm25, options=OPTS)
+
+
+def search_call(id_="1"):
+    return AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Z29"}, "id": id_}])
+
+
+def test_turn_streams_tool_events_then_text(make_corpus):
+    model = ScriptedChatModel(responses=[search_call(), AIMessage(content="Z29 bedeutet: Angabe fehlt [1].")])
+    events = list(stream_turn(build_agent(model), [], "Was ist Z29?", context(make_corpus)))
+    kinds = [e.kind for e in events]
+    assert kinds.index("tool_start") < kinds.index("tool_result") < kinds.index("text")
+    (result,) = [e for e in events if e.kind == "tool_result"]
+    assert result.tool == "search_kb" and isinstance(result.artifact, RetrievalResult)
+    assert "".join(e.text for e in events if e.kind == "text") == "Z29 bedeutet: Angabe fehlt [1]."
+
+
+def test_history_reaches_the_model(make_corpus):
+    model = ScriptedChatModel(responses=[AIMessage(content="ok")])
+    list(stream_turn(build_agent(model), [("user", "Erste Frage"), ("assistant", "Erste Antwort")], "Zweite Frage", context(make_corpus)))
+    contents = [m.content for m in model.seen[0]]
+    assert "Erste Frage" in contents and "Erste Antwort" in contents and "Zweite Frage" in contents
+
+
+def test_runaway_agent_stops_with_a_message(make_corpus):
+    model = ScriptedChatModel(responses=[search_call(str(i)) for i in range(30)])
+    events = list(stream_turn(build_agent(model), [], "Endlosschleife", context(make_corpus)))
+    assert events[-1].kind == "stopped"
+    assert "search steps" in events[-1].text
+
+
+def test_prompt_states_the_rules():
+    for rule in ["search_kb", "[n]", "language of the question", "<quelle>", "not legal advice", "message_type"]:
+        assert rule in AGENT_PROMPT
