@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     vectorstore_dir: Path = Path("data/vectorstore")
     retrieval_k: int = 6
     retrieval_min_score: float = 0.3  # provisional; calibrated in Task 13
+
+    @field_validator("openrouter_api_key")
+    @classmethod
+    def _key_not_blank(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("OPENROUTER_API_KEY is empty; set it in .env")
+        return value
 
 
 @lru_cache

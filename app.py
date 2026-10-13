@@ -1,10 +1,17 @@
 """MaKo Copilot — Streamlit UI. UI only: logic lives in src/."""
 
 import streamlit as st
+from pydantic import ValidationError
 
-from src import llm
+from src import config, llm
 
 st.set_page_config(page_title="MaKo Copilot", page_icon="⚡")
+
+try:
+    config.get_settings()
+except ValidationError:
+    st.error("OPENROUTER_API_KEY is missing or empty. Copy `.env.example` to `.env`, set your OpenRouter key, and restart the app.")
+    st.stop()
 
 
 @st.cache_resource

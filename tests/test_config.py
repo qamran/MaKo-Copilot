@@ -32,3 +32,9 @@ def test_missing_key_names_the_variable(monkeypatch):
 
 def test_key_is_masked_in_repr(api_key_env):
     assert "test-key" not in repr(Settings(_env_file=None))
+
+
+def test_blank_key_is_rejected(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "   ")
+    with pytest.raises(ValidationError, match="openrouter_api_key"):
+        Settings(_env_file=None)

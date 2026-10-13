@@ -29,3 +29,16 @@ def test_whitespace_question_is_ignored(fake_answer_model):
     at.chat_input[0].set_value("   ").run()
     assert not at.exception
     assert len(at.chat_message) == 0
+
+
+def test_missing_key_shows_friendly_error(monkeypatch):
+    from src.config import get_settings
+
+    st.cache_resource.clear()
+    get_settings.cache_clear()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")  # the environment wins over .env
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    get_settings.cache_clear()
+    assert not at.exception
+    assert "OPENROUTER_API_KEY" in at.error[0].value
+    assert len(at.chat_input) == 0
