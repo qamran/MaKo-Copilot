@@ -94,7 +94,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **1.1 Scaffold:** (#7) `uv init` (Python 3.12); add deps (`streamlit`, `langchain`, `langchain-openai`, `langchain-community`, `langchain-chroma`, `rank-bm25`, `pydantic-settings`, `pytest`, plus the embedding package from D1)
 - [x] **1.2 Config:** (#8) `src/config.py` (pydantic-settings) reads `OPENROUTER_API_KEY`, `HELPER_MODEL`, `ANSWER_MODEL`, `DECISION_MODEL` (Jev) and the embedding model; `.env.example` mirrors the keys
 - [x] **1.3 LLM factory:** (#9) `src/llm.py` with `ChatOpenAI(base_url="https://openrouter.ai/api/v1", …)` and a Jev `TypeSafeClassifier(base_url="https://openrouter.ai/api")` (D11), cached with `st.cache_resource`
-- [ ] **1.4 Smoke test:** (#10) minimal Streamlit chat that streams a reply
+- [x] **1.4 Smoke test:** (#10) minimal Streamlit chat that streams a reply
 - [x] **1.5 Hygiene:** (#11) `.gitignore` for `.env`, `.venv/`, `data/vectorstore/`, `data/raw/`, `logs/`; `pytest` runs green
 
 ## Phase 2: Knowledge base and basic RAG (~5 h)
