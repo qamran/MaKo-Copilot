@@ -8,7 +8,7 @@
 
 A Streamlit chatbot for **MaKo-Sachbearbeiter** (clerks at MSBs and NBs) that answers questions about German electricity market communication. It cites the official rules, explains EDIFACT messages and APERAK rejections, validates IDs and computes process deadlines.
 
-It is a course project (Sprint 2) with an effort budget of about 5 working days. It must meet every core requirement in `task-description.md`, plus at least 2 medium and 1 hard optional task.
+It is a course project (Sprint 2). It must meet every core requirement in `task-description.md`, plus at least 2 medium and 1 hard optional task.
 
 **Success criteria**
 1. A clerk can ask in German or English and gets an answer in the same language, with **Fundstellen** that point to the right passage.
