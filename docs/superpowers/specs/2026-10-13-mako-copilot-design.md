@@ -34,7 +34,7 @@ It is a course project (Sprint 2) with an effort budget of about 5 working days.
 | Medium optional: prompt-injection protection | §9 |
 | Medium optional: token usage and cost | §10 |
 | Hard optional: hybrid search | §5 |
-| Hard optional: multi-language | §7 bilingual answers |
+| Hard optional: multi-language *(partial)* | §7 bilingual answers. A thin claim on its own, so the bonus rests on hybrid search as the hard task |
 | Stretch: RAGAs, conversation export, model switcher | Phase 6, only if budget remains |
 
 ## 3. Architecture

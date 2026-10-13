@@ -183,7 +183,7 @@ sprint2_project/
 │   ├── config.py           # settings from .env (pydantic-settings)
 │   ├── llm.py              # OpenRouter ChatOpenAI factory
 │   ├── agent.py            # agent, system prompt, tool registry
-│   ├── rag/                # ingest.py, retriever.py, prompts.py
+│   ├── rag/                # ingest.py, retriever.py, search_tool.py
 │   ├── tools/              # edifact.py, ids.py, deadlines.py
 │   ├── security/           # validation.py, injection.py
 │   └── observability.py    # logging, token & cost tracking
