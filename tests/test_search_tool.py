@@ -80,3 +80,15 @@ def test_sequential_searches_number_contiguously(make_corpus):
         AIMessage(content="fertig"),
     )
     assert second.artifact.first_citation == 1 + len(first.artifact.chunks)
+
+
+def test_a_search_after_parallel_searches_continues_after_the_highest_number():
+    """Final review I1: summing counts reused [11] and [12] after a graded-down parallel block."""
+
+    class Art:
+        def __init__(self, first, count):
+            self.first_citation, self.chunks = first, [None] * count
+
+    a = ToolMessage(content="", tool_call_id="a", name="search_kb", artifact=Art(1, 4))  # 2 passages dropped by grading
+    b = ToolMessage(content="", tool_call_id="b", name="search_kb", artifact=Art(7, 6))  # reserved block 7-12
+    assert citation_offset([HumanMessage("q"), a, b]) == 12

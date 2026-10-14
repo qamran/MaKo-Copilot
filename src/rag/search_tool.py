@@ -37,14 +37,17 @@ class SearchKbArgs(BaseModel):
 
 
 def citation_offset(messages) -> int:
-    """Passages already returned by search_kb since the latest user question."""
-    count = 0
+    """The highest citation number search_kb handed out since the latest user question.
+
+    Not a count: parallel calls reserve blocks of k numbers, and grading can return fewer passages than reserved."""
+    highest = 0
     for message in reversed(messages):
         if isinstance(message, HumanMessage):
             break
         if isinstance(message, ToolMessage) and message.name == "search_kb" and message.artifact is not None:
-            count += len(message.artifact.chunks)
-    return count
+            first = getattr(message.artifact, "first_citation", 1)
+            highest = max(highest, first + len(message.artifact.chunks) - 1)
+    return highest
 
 
 def parallel_slot(messages, tool_call_id: str | None) -> int:

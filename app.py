@@ -68,7 +68,11 @@ def input_guard():
 
 def history_for_agent(messages) -> list[tuple[str, str]]:
     """Earlier turns for the agent: refused and failed turns are left out, so their text never reaches the model."""
-    return [(m["role"], m["content"]) for m in messages if not m.get("skip_history")]
+    return [
+        (m["role"], validation.delimit_paste(m["content"]) if m["role"] == "user" else m["content"])
+        for m in messages
+        if not m.get("skip_history")
+    ]
 
 
 def usage_text(usage) -> str:
@@ -252,7 +256,9 @@ def _run_turn(question: str, usage) -> dict:
         tools = []
 
         def text_stream():
-            for event in copilot.stream_turn(agent(), history, question, context, callbacks=[observability.UsageCallback(usage)]):
+            for event in copilot.stream_turn(
+                agent(), history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
+            ):
                 if event.kind == "tool_start":
                     status.update(label=f"Running {event.tool}…")
                 elif event.kind == "tool_result":

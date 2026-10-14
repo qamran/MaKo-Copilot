@@ -96,11 +96,11 @@ def ingest(
 
 
 def main() -> None:
-    from src.config import get_settings
+    from src.config import settings_or_exit
     from src.rag.sources import load_manifest
     from src.rag.store import open_store
 
-    settings = get_settings()
+    settings = settings_or_exit()
     docs = load_manifest(settings.raw_dir / "manifest.yaml")
     kb = open_store(settings)
     report = ingest(

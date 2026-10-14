@@ -12,7 +12,11 @@ from langchain_typesafe.client import (
 
 KEY = "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in .env and restart the app."
 DENIED = "OpenRouter refused this model for your key (guardrail or account setting). Check the model settings in .env."
-RATE = "OpenRouter's rate limit was reached. Wait a minute and try again."
+UNAVAILABLE = (
+    "The configured model is not available for your OpenRouter key (blocked, unknown or without endpoint). "
+    "Check ANSWER_MODEL, HELPER_MODEL and DECISION_MODEL in .env and restart the app."
+)
+RATE ="OpenRouter's rate limit was reached. Wait a minute and try again."
 CREDITS = "The OpenRouter credits are used up. Top up the key or use another one."
 TIMEOUT = "The model did not answer in time. Please try again."
 OFFLINE = "Cannot reach OpenRouter. Check your internet connection and try again."
@@ -33,6 +37,9 @@ def friendly_error(error: BaseException) -> str:
         return RATE
     if isinstance(error, (openai.APIStatusError, TypeSafeAPIError)):
         status = getattr(error, "status_code", None) or getattr(error, "status", None)
+        # OpenRouter: 404 for a model that is blocked or has no endpoint, 400 for an invalid model id.
+        if status == 404 or (status == 400 and "model" in str(getattr(error, "message", "")).lower()):
+            return UNAVAILABLE
         if status == 402:
             return CREDITS
         if status and status >= 500:

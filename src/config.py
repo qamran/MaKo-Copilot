@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -41,3 +41,13 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def settings_or_exit() -> Settings:
+    """For the command-line steps: a one-line hint instead of a pydantic traceback when .env is missing."""
+    try:
+        return get_settings()
+    except ValidationError:
+        raise SystemExit(
+            "OPENROUTER_API_KEY is missing or empty. Copy .env.example to .env and set your OpenRouter key."
+        ) from None

@@ -107,3 +107,19 @@ def test_network_errors_become_download_errors(tmp_path):
     raw.mkdir()
     with pytest.raises(DownloadError, match="ConnectError"):
         fetch_all(docs, raw, httpx.Client(transport=httpx.MockTransport(refuse)))
+
+
+@pytest.mark.parametrize("module", ["src.rag.sources", "src.rag.ingest"])
+def test_cli_without_env_prints_a_hint_not_a_traceback(module, tmp_path):
+    """Final review I3: the setup commands raised a pydantic traceback when .env was missing."""
+    import os
+    import subprocess
+    import sys
+
+    env = {k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"}
+    code = f"import src.config as c; c.Settings.model_config['env_file'] = None; import runpy; runpy.run_module('{module}', run_name='__main__')"
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=120,
+                         cwd=Path(__file__).resolve().parents[1])
+    assert run.returncode != 0
+    assert "Traceback" not in run.stderr, run.stderr[-500:]
+    assert ".env" in run.stdout + run.stderr

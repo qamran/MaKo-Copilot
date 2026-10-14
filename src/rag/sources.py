@@ -81,9 +81,9 @@ def render_sources_md(docs: list[SourceDoc]) -> str:
 
 
 def main() -> None:
-    from src.config import get_settings
+    from src.config import settings_or_exit
 
-    settings = get_settings()
+    settings = settings_or_exit()
     raw_dir = settings.raw_dir
     docs = load_manifest(raw_dir / "manifest.yaml")
     with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": USER_AGENT}) as client:

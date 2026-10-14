@@ -446,3 +446,28 @@ def test_example_click_is_used_once(app_env):
     at.sidebar.button(key="example_0").click().run()
     at.run()  # a plain rerun (e.g. a toggle) must not ask the example again
     assert len([m for m in at.session_state.messages if m["role"] == "user"]) == 1
+
+
+def test_pasted_message_reaches_the_model_delimited(app_env, monkeypatch):
+    from pathlib import Path
+
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = ScriptedChatModel(responses=[AIMessage(content="Erklärt.")], seen=[])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    paste = (Path(__file__).parent / "fixtures" / "edifact" / "utilmd_55001_lieferbeginn.edi").read_text(encoding="utf-8")
+    ask("Bitte erklären:\n" + paste)
+    sent = model.seen[-1][-1].content
+    assert "<nachricht>" in sent and sent.index("<nachricht>") < sent.index("UNH+")
+
+
+def test_an_earlier_paste_stays_delimited_in_the_history(app_env, monkeypatch):
+    from pathlib import Path
+
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = ScriptedChatModel(responses=[AIMessage(content="Erklärt."), AIMessage(content="Gern.")], seen=[])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    paste = (Path(__file__).parent / "fixtures" / "edifact" / "utilmd_55001_lieferbeginn.edi").read_text(encoding="utf-8")
+    at = ask("Bitte erklären:\n" + paste)
+    at.chat_input[0].set_value("Und was heißt BGM?").run()
+    earlier = [m.content for m in model.seen[-1] if "UNH+" in str(m.content)]
+    assert earlier and all("<nachricht>" in c for c in earlier)

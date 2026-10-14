@@ -39,3 +39,19 @@ def test_errors_map_to_friendly_text(error, expected):
     text = friendly_error(error)
     assert expected.lower() in text.lower()
     assert "sk-or-secret" not in text  # never echo the provider's message
+
+
+@pytest.mark.parametrize("error", [
+    status_error(openai.NotFoundError, 404),
+    openai.BadRequestError(message="no-such/model-xyz is not a valid model ID",
+                           response=httpx.Response(400, request=REQUEST), body=None),
+])
+def test_unavailable_or_invalid_models_name_the_model_settings(error):
+    """Final review I2: OpenRouter answers 404 for a blocked or unavailable model and 400 for an invalid id."""
+    text = friendly_error(error)
+    assert "ANSWER_MODEL" in text and "not available" in text
+
+
+def test_other_bad_requests_stay_generic():
+    error = openai.BadRequestError(message="context length exceeded", response=httpx.Response(400, request=REQUEST), body=None)
+    assert "ANSWER_MODEL" not in friendly_error(error)

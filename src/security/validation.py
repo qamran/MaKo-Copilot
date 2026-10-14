@@ -33,6 +33,13 @@ def edifact_part(text: str) -> str | None:
     return body
 
 
+def delimit_paste(text: str) -> str:
+    """The question as the model sees it: a pasted EDIFACT message is third-party data, so it goes inside
+    <nachricht> like the tool's rendering. explain_edifact still reads the raw paste from the turn context."""
+    edifact = edifact_part(text)
+    return text.replace(edifact, f"<nachricht>\n{edifact}\n</nachricht>") if edifact else text
+
+
 @dataclass(frozen=True)
 class CheckedInput:
     ok: bool

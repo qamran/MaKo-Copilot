@@ -79,3 +79,15 @@ def test_edifact_part_needs_real_segments():
     message = (FIXTURES / "utilmd_55001_lieferbeginn.edi").read_text(encoding="utf-8")
     assert edifact_part("Bitte erklären:\n" + message) == extract_edifact(message)
     assert edifact_part("UNB+x'UNZ+0+1'") is None  # two segments: too thin to trust
+
+
+def test_paste_is_delimited_for_the_model():
+    """Final review I4: the pasted message is third-party data, so the model sees it inside <nachricht>."""
+    from src.security.validation import delimit_paste
+
+    message = (FIXTURES / "utilmd_55001_lieferbeginn.edi").read_text(encoding="utf-8")
+    question = "Bitte erklären:\n" + message
+    wrapped = delimit_paste(question)
+    assert wrapped.startswith("Bitte erklären:")
+    assert "<nachricht>\n" + extract_edifact(message) + "\n</nachricht>" in wrapped
+    assert delimit_paste("Was ist eine MaLo?") == "Was ist eine MaLo?"
