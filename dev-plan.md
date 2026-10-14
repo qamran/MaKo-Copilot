@@ -163,7 +163,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 
 - [ ] **7.1 README:** (#37) setup, architecture, screenshots, source/licence notes, known limitations
 - [ ] **7.2 Reflection:** (#38) failure modes, edge cases, improvements (graded)
-- [ ] **7.3 Demo script:** (#39) 5–6 questions covering RAG, each tool, a refusal, an injection attempt, a German and an English question
+- [x] **7.3 Demo script:** (#39) 5–6 questions covering RAG, each tool, a refusal, an injection attempt, a German and an English question
 - [ ] **7.4 Final check:** (#40) fresh clone → `uv sync` → ingest → app runs; `uv run pytest` green; final code review
 - [x] **7.5 Example prompts:** (#44) sidebar buttons for RAG (DE/EN), each tool and a pasted APERAK; same input path as typed questions (spec §8 gap)
 - [ ] **7.6 Phase 5 review minors:** (#45) M1 test, M3 heuristics, M4 lock, M5 log catch (cuttable)
