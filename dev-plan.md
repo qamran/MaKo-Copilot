@@ -7,8 +7,8 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. Write the Phase 5 plan (security, errors, observability: tasks 5.1–5.6 — input validation, Jev injection and topic guard, domain safety, OpenRouter error handling, token/cost display, logging) plus the open items under **Deferred review findings**, with `superpowers:writing-plans`.
-2. Execute it inline with an independent milestone review at the end.
+1. User reviews the Phase 5 plan ([2026-10-14-phase5-security-errors-observability.md](docs/superpowers/plans/2026-10-14-phase5-security-errors-observability.md)), especially its five **Deviations from the spec** (fail-open guard, `smalltalk` label, previous question in the guard state, EDIFACT prose still checked, EDIFACT detection via `extract_edifact`).
+2. Execute it from Task 0 (issue for 5.7), with an independent milestone review at the end (Task 8).
 3. Then Phase 7 (README with licence notes, reflection, demo script using `data/demo/`, final check); Phase 6 stretch items only if budget remains.
 
 ---
