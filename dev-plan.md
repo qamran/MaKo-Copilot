@@ -151,6 +151,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [ ] **5.4 Error handling:** (#31) OpenRouter errors, rate limits, timeouts, empty vector store → friendly `st.error`
 - [ ] **5.5 Token and cost display** (#32) *(medium optional)*: `usage_metadata` per turn, price table, sidebar metrics
 - [ ] **5.6 Logging:** (#33) structured logs to `logs/`, no secrets
+- [ ] **5.7 Tool durations:** (#43) measure inside a `wrap_tool_call` middleware (Phase 4 review finding)
 
 ## Phase 6: Stretch (only if ahead of schedule)
 
@@ -249,7 +250,6 @@ Minor findings from the milestone reviews that are still open (the fixed ones ar
 - **Phase 5, error handling:** a failed OpenRouter stream leaves an unanswered user turn in the history and a traceback (`app.py`); network errors in `sources.fetch_all` are not wrapped in `DownloadError`.
 - **Phase 5, config:** `.env` is read relative to the working directory (`src/config.py`); the key is unwrapped before it is passed to `TypeSafeClassifier` (`src/llm.py`); the `TypeSafeClassifier` beta warning shows in the app console.
 - **Phase 7, README:** edits to `.env` need an app restart (`lru_cache` + `st.cache_resource`).
-- **Phase 5, tool cards:** durations are measured from the first streamed tool-call chunk, so they include the model's argument streaming, and parallel cards show roughly the slowest call; measure inside a tool wrapper instead.
 - **Later, spec alignment:** spec §6.2 names a `process/step` signature, SG/CR IDs and a "MaLo-ID lookup 2 h" rule; the implementation uses 23 keyed rules from the verified research table (SG/CR are covered by the A/B type letters). Update the spec wording in Phase 7.
 - **Later, KB quality:** pymupdf4llm leaves `<mark>` tags in some MSCONS headings (cosmetic, needs a chunker bump and rebuild); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
 
