@@ -155,3 +155,12 @@ def test_tool_duration_excludes_the_models_argument_streaming(make_corpus):
     events = list(stream_turn(build_agent(model, tools=[fast]), [], "?", context(make_corpus)))
     (result,) = [e for e in events if e.kind == "tool_result"]
     assert result.duration_s < 0.1
+
+
+def test_prompt_has_the_answer_discipline_rules_from_the_ragas_run():
+    """#47: RAGAs found added qualifiers, a contradicted source after a retrieval miss, and an English question answered
+    in German (docs/evaluation.md)."""
+    prompt = AGENT_PROMPT.lower()
+    assert "unverzüglich" in prompt  # no qualifiers the passage does not give for that step
+    assert "never state the opposite" in prompt
+    assert "even when the passages are german" in prompt

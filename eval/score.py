@@ -15,6 +15,7 @@ os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")  # before ragas is imported:
 import argparse  # noqa: E402
 import asyncio  # noqa: E402
 import json  # noqa: E402
+import math  # noqa: E402
 import time  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -29,7 +30,15 @@ from ragas.metrics.collections import (  # noqa: E402
     Faithfulness,
 )
 
-from eval.report import aggregate, assert_no_passage_text, public_rows, render_markdown, strip_disclaimer  # noqa: E402
+from eval.report import (  # noqa: E402
+    aggregate,
+    assert_no_passage_text,
+    dedupe,
+    expected_judge_calls,
+    public_rows,
+    render_markdown,
+    strip_disclaimer,
+)
 from src.config import get_settings  # noqa: E402
 from src.observability import price_for  # noqa: E402
 from src.rag.embeddings import E5Embeddings  # noqa: E402
@@ -92,7 +101,7 @@ async def adapt_to_german(metrics, llm) -> None:
 async def score_sample(sample: dict, faith, relevancy, precision, recall, gate: asyncio.Semaphore) -> dict:
     """One sample, all four metrics. A failing metric is recorded as missing with its error type; the run goes on."""
     row = {**sample, "errors": {}}
-    contexts = sample["retrieved_contexts"]
+    contexts = dedupe(sample["retrieved_contexts"])  # earlier runs kept passages repeated across searches
     response = strip_disclaimer(sample["response"])  # the mandatory disclaimer is not a claim about the passages
     jobs = {
         # No passages (no search): faithfulness has nothing to check against, and the context metrics are undefined.
@@ -112,7 +121,10 @@ async def score_sample(sample: dict, faith, relevancy, precision, recall, gate: 
                 row[metric] = None
                 continue
             try:
-                row[metric] = float((await job()).value)
+                value = float((await job()).value)
+                row[metric] = None if math.isnan(value) else value
+                if row[metric] is None:
+                    row["errors"][metric] = "nan"
             except Exception as error:  # rate limit, timeout or an answer the judge could not parse
                 row[metric] = None
                 row["errors"][metric] = type(error).__name__
@@ -121,6 +133,8 @@ async def score_sample(sample: dict, faith, relevancy, precision, recall, gate: 
 
 async def main(run_dir: Path, limit: int | None) -> None:
     samples = json.loads((run_dir / "samples.json").read_text(encoding="utf-8"))[:limit]
+    for sample in samples:
+        sample["retrieved_contexts"] = dedupe(sample["retrieved_contexts"])
     meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
     s = get_settings()
 
@@ -133,7 +147,11 @@ async def main(run_dir: Path, limit: int | None) -> None:
 
     faith, relevancy = Faithfulness(llm=llm), AnswerRelevancy(llm=llm, embeddings=embeddings)
     precision, recall = ContextPrecisionWithReference(llm=llm), ContextRecall(llm=llm)
-    await adapt_to_german((faith, relevancy, precision, recall), llm)
+    try:
+        await adapt_to_german((faith, relevancy, precision, recall), llm)
+        prompt_language = "german (few-shot examples)"
+    except Exception as error:  # a failed adaptation must not stop the run; the English prompts still work
+        prompt_language = f"english (adaptation failed: {type(error).__name__})"
 
     started = time.perf_counter()
     gate = asyncio.Semaphore(CONCURRENCY)
@@ -141,11 +159,18 @@ async def main(run_dir: Path, limit: int | None) -> None:
 
     meta = {**meta, "judge_model": JUDGE, "judge_calls": meter.calls, "judge_input_tokens": meter.input_tokens,
             "judge_output_tokens": meter.output_tokens, "judge_cost_usd": meter.cost, "scored": len(rows),
-            "score_seconds": round(time.perf_counter() - started, 1), "ragas_prompt_language": "german (few-shot)"}
+            "score_seconds": round(time.perf_counter() - started, 1), "ragas_prompt_language": prompt_language}
+    # The meter only sees calls that missed the judge cache; a cold run makes about expected_judge_calls (review I1).
+    expected = expected_judge_calls(samples)
+    meta["judge_calls_expected_cold"] = expected
+    meta["judge_cost_cold_estimate_usd"] = (
+        round(meter.cost * expected / meter.calls, 2) if meter.cost and meter.calls else None
+    )
     summary = aggregate(rows)
     payload = json.dumps({"meta": meta, "summary": summary, "rows": public_rows(rows)}, ensure_ascii=False, indent=2)
     report = render_markdown(rows, meta, summary)
-    assert_no_passage_text(payload + report, samples)
+    assert_no_passage_text(payload, samples)
+    assert_no_passage_text(report, samples)
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     suffix = f"-first{limit}" if limit else ""

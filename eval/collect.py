@@ -45,7 +45,7 @@ def sample_from_events(item: dict, events: list[TurnEvent]) -> dict:
         "language": item["language"],
         "user_input": item["question"],
         "response": response,
-        "retrieved_contexts": [c.text for r in results for c in r.chunks],
+        "retrieved_contexts": list(dict.fromkeys(c.text for r in results for c in r.chunks)),  # repeats count once
         "reference": item["reference"],
         "tools": [e.tool for e in events if e.kind == "tool_result"],
         "searched": bool(results),

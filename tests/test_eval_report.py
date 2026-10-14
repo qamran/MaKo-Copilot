@@ -34,7 +34,7 @@ def test_aggregate_ignores_missing_values_and_splits_by_language():
 
 def test_public_rows_keep_scores_and_flags_but_no_text():
     public = public_rows(rows())
-    assert set(public[0]) == {"id", "language", "searched", "is_refusal", "extra_tools", "errors", *METRICS}
+    assert set(public[0]) == {"id", "language", "searched", "is_refusal", "no_passages", "extra_tools", "errors", *METRICS}
     assert public[1]["context_recall"] is None  # NaN becomes null in JSON
     assert public[1]["errors"] == {"context_recall": "TimeoutError"}
 
@@ -86,3 +86,50 @@ def test_answers_that_also_used_a_tool_are_flagged():
     assert public_rows(data)[0]["extra_tools"] == ["calc_deadline"]
     md = render_markdown(data, {"run_id": "r"}, aggregate(data))
     assert "also used calc_deadline" in md
+
+
+def test_duplicate_passages_from_several_searches_count_once():
+    """RAGAs review I2: repeated passages distorted context precision's ranking."""
+    from eval.report import dedupe
+
+    assert dedupe(["A", "B", "A", "C", "B"]) == ["A", "B", "C"]
+
+
+def test_expected_judge_calls_follow_the_research_formula():
+    """RAGAs review I1: the metered cost was a warm-cache number; the report states the expected calls too."""
+    from eval.report import expected_judge_calls
+
+    samples = [
+        {"retrieved_contexts": ["a", "b", "c"], "is_refusal": False},  # 2 + 3 + 3 + 1
+        {"retrieved_contexts": ["a"], "is_refusal": True},              # 2 + 0 + 1 + 1
+        {"retrieved_contexts": [], "is_refusal": False},                # 0 + 3 + 0 + 0
+    ]
+    assert expected_judge_calls(samples) == 9 + 4 + 3 + 5  # + 5 one-off German adaptation calls
+
+
+def test_searched_but_no_passages_is_labelled():
+    data = rows()
+    data[2]["searched"] = True  # searched, but grading dropped every passage
+    md = render_markdown(data, {"run_id": "r"}, aggregate(data))
+    assert "no passages" in md
+
+
+def test_leak_check_finds_short_copied_runs_and_escaped_json():
+    """RAGAs review minor: a 20-character stride only caught runs of 60+ characters."""
+    import json
+
+    from eval.report import assert_no_passage_text
+
+    samples = [{"id": "x", "retrieved_contexts": ['Die Frist "beginnt" am Tag nach dem Übermittlungstag der Nachricht X'],
+                "response": ""}]
+    copied = samples[0]["retrieved_contexts"][0][3:44]  # 41 characters, not aligned to any 20-character step
+    with pytest.raises(AssertionError):
+        assert_no_passage_text("note: " + copied, samples)
+    with pytest.raises(AssertionError):  # quotes escaped by json.dumps must not hide the match
+        assert_no_passage_text(json.dumps({"n": samples[0]["retrieved_contexts"][0]}), samples)
+
+
+def test_report_states_the_cold_run_cost_next_to_the_metered_one():
+    md = render_markdown(rows(), {"run_id": "r", "judge_cost_usd": 1.39, "judge_cost_cold_estimate_usd": 2.07,
+                                  "judge_calls": 150, "judge_calls_expected_cold": 223}, aggregate(rows()))
+    assert "$1.39" in md and "cold run ≈ $2.07" in md and "150 of ~223 calls" in md

@@ -53,3 +53,10 @@ def test_collect_runs_every_item_in_a_fresh_turn():
 
 def test_the_real_golden_file_loads():
     assert len(load_golden()) >= 15
+
+
+def test_contexts_are_deduplicated_across_searches():
+    events = [TurnEvent("tool_result", tool="search_kb", artifact=result(1, "Passage A", "Passage B")),
+              TurnEvent("tool_result", tool="search_kb", artifact=result(3, "Passage B", "Passage C")),
+              TurnEvent("text", text="Antwort [1].")]
+    assert sample_from_events(ITEM, events)["retrieved_contexts"] == ["Passage A", "Passage B", "Passage C"]
