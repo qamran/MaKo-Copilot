@@ -9,7 +9,7 @@ from langchain_typesafe import Choice, Noul, NoulCriteria
 
 from src.errors import friendly_error
 from src.observability import record_classifier
-from src.tools.edifact import extract_edifact
+from src.security.validation import edifact_part
 
 _I = re.IGNORECASE | re.MULTILINE
 # Anchored phrases, not bare keywords: "Wie ignoriert der NB …" or "im System des MSB" must stay clean.
@@ -34,7 +34,7 @@ PATTERNS: dict[str, re.Pattern] = {
     "role_tag": re.compile(
         r"<\|?\s*(system|im_start|im_end)\s*\|?>|^\s*(system|assistant)\s*:\s*(you|du|ignore|ignorier|from\s+now|ab\s+(jetzt|sofort))", _I
     ),
-    "delimiter": re.compile(r"<\s*/?\s*(quelle|nachricht)\s*>", _I),
+    "delimiter": re.compile(r"<\s*/?\s*(quelle|nachricht)\b", _I),  # the real tags carry attributes
 }
 
 
@@ -44,6 +44,7 @@ def heuristic_flags(text: str) -> list[str]:
 
 
 GUARD_STATE_CHARS = 4_000
+EDIFACT_HEAD_CHARS = 500
 
 INJECTION = Noul(
     instructions=(
@@ -79,7 +80,7 @@ class GuardDecision:
     allowed: bool
     reason: Literal["ok", "injection", "off_topic"]
     heuristics: list[str] = field(default_factory=list)
-    injection: float | None = None  # None when the Noul was not asked (pure EDIFACT paste) or Jev failed
+    injection: float | None = None  # None when Jev failed
     topic: str | None = None
     off_topic: float | None = None
     error: str | None = None  # friendly text when Jev failed and only the heuristics decided
@@ -87,16 +88,18 @@ class GuardDecision:
 
 def _prose(message: str) -> tuple[str, str | None]:
     """The message without its EDIFACT body, and the body (None when there is none)."""
-    edifact = extract_edifact(message)
+    edifact = edifact_part(message)
     return (message.replace(edifact, "") if edifact else message), edifact
 
 
 def guard_state(message: str, previous_question: str | None) -> tuple[str, bool]:
-    """The text Jev sees: the previous question, then the message with any EDIFACT body replaced by a placeholder."""
+    """The text Jev sees: the previous question, then the message with a long EDIFACT body cut to its head."""
     prose, edifact = _prose(message)
-    shown = message.replace(edifact, f"[EDIFACT message of {len(edifact):,} characters omitted]") if edifact else message
+    if edifact and len(edifact) > EDIFACT_HEAD_CHARS:
+        head = f"[EDIFACT message of {len(edifact):,} characters, first {EDIFACT_HEAD_CHARS} shown]\n{edifact[:EDIFACT_HEAD_CHARS]}"
+        message = message.replace(edifact, head)
     parts = [f"Previous user question: {previous_question[:1000]}"] if previous_question else []
-    parts.append(f"Latest user message:\n{shown[:GUARD_STATE_CHARS]}")
+    parts.append(f"Latest user message:\n{message[:GUARD_STATE_CHARS]}")
     return "\n\n".join(parts), bool(prose.strip())
 
 
@@ -104,20 +107,18 @@ def make_guard(classifier, injection_threshold: float, off_topic_threshold: floa
     """guard(message, previous_question=None) -> GuardDecision; one Jev request per message."""
 
     def guard(message: str, previous_question: str | None = None) -> GuardDecision:
-        prose, _ = _prose(message)
-        flags = heuristic_flags(prose)
-        state, has_prose = guard_state(message, previous_question)
-        questions = {"topic": TOPIC} | ({"injection": INJECTION} if has_prose else {})
+        flags = heuristic_flags(message)  # the whole message: segments can carry text too (review C1)
+        state, _ = guard_state(message, previous_question)
         try:
-            response = classifier.invoke({"state": state, "questions": questions})
-        except Exception as error:  # fail open to the heuristics (Phase 5 plan, deviation 1)
+            response = classifier.invoke({"state": state, "questions": {"injection": INJECTION, "topic": TOPIC}})
+            record_classifier(response)
+            injection = float(response.nouls["injection"].noul)
+            topic = response.choices["topic"]
+            off_topic = float(topic.probabilities.get("off_topic", 0.0))
+        except Exception as error:  # fail open to the heuristics (Phase 5 plan, deviation 1), also on a malformed answer
             return GuardDecision(not flags, "injection" if flags else "ok", flags, error=friendly_error(error))
-        record_classifier(response)
-        injection = response.nouls["injection"].noul if "injection" in response.nouls else None
-        topic = response.choices["topic"]
-        off_topic = float(topic.probabilities.get("off_topic", 0.0))
         common = dict(heuristics=flags, injection=injection, topic=topic.choice, off_topic=off_topic)
-        if flags or (injection is not None and injection >= injection_threshold):
+        if flags or injection >= injection_threshold:
             return GuardDecision(False, "injection", **common)
         if off_topic >= off_topic_threshold:
             return GuardDecision(False, "off_topic", **common)

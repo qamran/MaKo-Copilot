@@ -195,6 +195,11 @@ def run_turn(question: str, is_edifact: bool, started: float) -> None:
     try:
         with observability.recording(usage):
             fields = _run_turn(question, usage)
+    except Exception as error:  # a failure before the stream (guard, store, index): friendly, never a traceback
+        st.error(friendly_error(error))
+        if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
+            st.session_state.messages[-1]["skip_history"] = True
+        fields = {"outcome": "error", "error_type": type(error).__name__}
     finally:
         st.session_state.session_usage.merge(usage)
         log(started=started, message_chars=len(question), is_edifact=is_edifact,

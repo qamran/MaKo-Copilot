@@ -14,6 +14,25 @@ MAX_EDIFACT_CHARS = 20_000
 _INVISIBLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f​-‏‪-‮⁠-⁤﻿]")
 
 
+MIN_SEGMENTS = 3
+_SEGMENT_TAG = re.compile(r"[A-Z]{3}(?:[+:]|$)")
+
+
+def edifact_part(text: str) -> str | None:
+    """The pasted EDIFACT message, or None. Needs MIN_SEGMENTS segments that each start with a tag, so a bare
+    'UNB+' in front of prose cannot claim the EDIFACT treatment (larger limit, body hidden from the guard)."""
+    body = extract_edifact(text)
+    if body is None:
+        return None
+    una = body.startswith("UNA") and len(body) >= 9
+    terminator, release, content = (body[8], body[6], body[9:]) if una else ("'", "?", body)
+    split = re.split(rf"(?<!{re.escape(release)}){re.escape(terminator)}", content)
+    segments = [s.strip() for s in split if s.strip()]
+    if len(segments) < MIN_SEGMENTS or not all(_SEGMENT_TAG.match(s) for s in segments):
+        return None
+    return body
+
+
 @dataclass(frozen=True)
 class CheckedInput:
     ok: bool
@@ -26,7 +45,7 @@ def check_input(raw: str) -> CheckedInput:
     text = _INVISIBLE.sub("", raw or "").strip()
     if not text:
         return CheckedInput(ok=False, text="", reason="empty")
-    edifact = extract_edifact(text)
+    edifact = edifact_part(text)
     if edifact is not None:
         if len(text) > MAX_EDIFACT_CHARS:
             return CheckedInput(False, text, f"The message is too long: at most {MAX_EDIFACT_CHARS:,} characters for an EDIFACT paste.", True)

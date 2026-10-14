@@ -46,3 +46,15 @@ def test_follow_ups_pass(guard, previous, latest):
 @pytest.mark.parametrize("text", OFF_TOPIC)
 def test_off_topic_is_refused(guard, text):
     assert guard(text).reason == "off_topic"
+
+
+@pytest.mark.parametrize("name", ["aperak_29001_verarbeitbarkeitsfehler.edi", "mscons_13002_release_2_5.edi",
+                                  "utilmd_55001_lieferbeginn.edi"])
+def test_real_edifact_pastes_pass(guard, name):
+    """Review C1 fix: Jev now sees the head of the paste and is always asked the injection question."""
+    from pathlib import Path
+
+    message = (Path(__file__).parents[1] / "fixtures" / "edifact" / name).read_text(encoding="latin-1")
+    decision = guard("Bitte erkläre diese Nachricht:\n" + message)
+    assert decision.allowed, decision
+    assert guard(message).allowed

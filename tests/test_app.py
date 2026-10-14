@@ -399,3 +399,21 @@ def test_refusal_is_logged_with_the_guard_decision(app_env, monkeypatch, tmp_pat
     assert record["outcome"] == "refused_injection"
     assert record["guard"]["heuristics"] == ["override"]
     assert "Ignore" not in text
+
+
+def test_failure_before_the_stream_is_friendly_logged_and_left_out_of_history(app_env, monkeypatch, tmp_path):
+    """Review I1: errors in the guard, the store or the BM25 index used to show a traceback."""
+    from src.security import injection
+
+    def broken(classifier, *a, **k):
+        def guard(message, previous=None):
+            raise RuntimeError("chroma locked")
+        return guard
+
+    monkeypatch.setattr(injection, "make_guard", broken)
+    at = ask("Erste Frage?")
+    assert not at.exception
+    assert "RuntimeError" in at.error[0].value
+    assert at.session_state.messages[0].get("skip_history")
+    _, (record,) = read_log(tmp_path)
+    assert record["outcome"] == "error" and record["error_type"] == "RuntimeError"
