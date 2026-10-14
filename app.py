@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from src import agent as copilot
 from src import config, llm
+from src.errors import friendly_error
 from src.rag import bm25 as keyword
 from src.rag import grading, query_translation, store
 from src.rag.retriever import RetrievalOptions, RetrievalResult
@@ -54,6 +55,11 @@ def rewriter():
 @st.cache_resource
 def grader():
     return grading.make_grader(llm.get_decision_model())
+
+
+def history_for_agent(messages) -> list[tuple[str, str]]:
+    """Earlier turns for the agent: refused and failed turns are left out, so their text never reaches the model."""
+    return [(m["role"], m["content"]) for m in messages if not m.get("skip_history")]
 
 
 def render_tool_cards(tools) -> None:
@@ -129,14 +135,17 @@ if "messages" not in st.session_state:
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+        if message.get("error"):
+            st.error(message["content"])
+        else:
+            st.markdown(message["content"])
         if message.get("results") is not None:
             render_tool_cards(message.get("tools", []))
             render_rag_steps(message["results"])
             render_sources(message["results"])
 
 def run_turn(question: str) -> None:
-    history = [(m["role"], m["content"]) for m in st.session_state.messages]
+    history = history_for_agent(st.session_state.messages)
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
@@ -173,7 +182,15 @@ def run_turn(question: str) -> None:
                 elif event.kind in ("text", "stopped"):
                     yield event.text
 
-        reply = st.write_stream(text_stream())
+        try:
+            reply = st.write_stream(text_stream())
+        except Exception as error:  # every provider or agent failure becomes a friendly message, never a traceback
+            status.update(label="Failed", state="error")
+            text = friendly_error(error)
+            st.error(text)
+            st.session_state.messages[-1]["skip_history"] = True
+            st.session_state.messages.append({"role": "assistant", "content": text, "skip_history": True, "error": True})
+            return
         # Parallel searches finish in any order; show them in citation order.
         results.sort(key=lambda r: r.first_citation)
         status.update(label=f"Done · {len(tools)} tool call{'' if len(tools) == 1 else 's'}", state="complete")

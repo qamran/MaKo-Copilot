@@ -42,3 +42,18 @@ def test_helper_fails_fast_so_fail_soft_steps_do_not_stall(settings):
     helper = llm.get_chat_model("helper", settings)
     assert helper.request_timeout <= 20
     assert helper.max_retries <= 1
+
+
+def test_decision_model_does_not_print_the_beta_warning():
+    """A fresh process: langchain warns once per process, so an in-process check depends on test order."""
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "OPENROUTER_API_KEY": "test-key"}
+    run = subprocess.run(
+        [sys.executable, "-W", "always", "-c", "from src import llm; llm.get_decision_model()"],
+        capture_output=True, text=True, env=env, timeout=60,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "beta" not in run.stderr.lower()

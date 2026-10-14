@@ -1,7 +1,9 @@
 """Model clients. Every call goes through OpenRouter (course requirement)."""
 
+import warnings
 from typing import Literal
 
+from langchain_core._api import LangChainBetaWarning
 from langchain_openai import ChatOpenAI
 from langchain_typesafe import TypeSafeClassifier
 
@@ -34,8 +36,6 @@ def get_chat_model(role: Role, settings: Settings | None = None) -> ChatOpenAI:
 
 def get_decision_model(settings: Settings | None = None) -> TypeSafeClassifier:
     s = settings or get_settings()
-    return TypeSafeClassifier(
-        model=s.decision_model,
-        api_key=s.openrouter_api_key.get_secret_value(),
-        base_url=OPENROUTER_DECISIONS_BASE_URL,
-    )
+    with warnings.catch_warnings():  # TypeSafeClassifier is @beta; the warning is noise in the app console
+        warnings.simplefilter("ignore", LangChainBetaWarning)
+        return TypeSafeClassifier(model=s.decision_model, api_key=s.openrouter_api_key, base_url=OPENROUTER_DECISIONS_BASE_URL)

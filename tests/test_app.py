@@ -261,3 +261,30 @@ def test_rate_limit_stops_the_21st_message(app_env, monkeypatch):
     at.chat_input[0].set_value("Frist?").run()
     assert "42" in at.warning[0].value
     assert len(at.chat_message) == 0
+
+
+class ExplodingModel(ScriptedChatModel):
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.seen.append(list(messages))
+        if not self.responses:
+            raise RuntimeError("provider down")
+        return super()._generate(messages, stop, run_manager, **kwargs)
+
+
+def test_failed_turn_shows_friendly_error_and_is_left_out_of_history(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = ExplodingModel(responses=[], seen=[])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.chat_input[0].set_value("Erste Frage?").run()
+
+    assert not at.exception
+    assert "RuntimeError" in at.error[0].value
+
+    model.responses.append(AIMessage(content="Antwort."))
+    at.chat_input[0].set_value("Zweite Frage?").run()
+    assert not at.exception
+    sent = [m.content for m in model.seen[-1]]
+    assert "Erste Frage?" not in sent
+    assert "Zweite Frage?" in sent
+    assert "RuntimeError" in at.chat_message[1].error[0].value  # the failed turn is redrawn as an error

@@ -96,3 +96,14 @@ def test_render_sources_md_lists_every_document(tmp_path):
     assert "| gpke-teil2.pdf |" in md
     assert "APERAK AHB 1.1" in md
     assert "local use only" in md
+
+
+def test_network_errors_become_download_errors(tmp_path):
+    def refuse(request):
+        raise httpx.ConnectError("no route", request=request)
+
+    docs = load_manifest(write_manifest(tmp_path))
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    with pytest.raises(DownloadError, match="ConnectError"):
+        fetch_all(docs, raw, httpx.Client(transport=httpx.MockTransport(refuse)))

@@ -6,17 +6,19 @@ from pathlib import Path
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore")
 
     openrouter_api_key: SecretStr
     helper_model: str = "openai/gpt-6-luna"
     answer_model: str = "openai/gpt-6-luna"
     decision_model: str = "typesafe/jev-1.13"
     embedding_model: str = "intfloat/multilingual-e5-base"
-    raw_dir: Path = Path("data/raw")
-    vectorstore_dir: Path = Path("data/vectorstore")
+    raw_dir: Path = PROJECT_ROOT / "data" / "raw"
+    vectorstore_dir: Path = PROJECT_ROOT / "data" / "vectorstore"
     retrieval_k: int = 6
     # Calibrated 2026-10-13 (dev-plan Decisions): e5 cosine is compressed (relevant 0.84-0.89, off-topic 0.75-0.83),
     # so it is only a noise floor; Jev grading is the relevance filter (unrelated ~0, on-topic >= 1).

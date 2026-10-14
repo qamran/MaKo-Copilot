@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from src.config import Settings
+from src.config import PROJECT_ROOT, Settings
 
 
 def test_defaults(api_key_env):
@@ -13,8 +13,8 @@ def test_defaults(api_key_env):
     assert s.answer_model == "openai/gpt-6-luna"
     assert s.decision_model == "typesafe/jev-1.13"
     assert s.embedding_model == "intfloat/multilingual-e5-base"
-    assert s.raw_dir == Path("data/raw")
-    assert s.vectorstore_dir == Path("data/vectorstore")
+    assert s.raw_dir == PROJECT_ROOT / "data" / "raw"
+    assert s.vectorstore_dir == PROJECT_ROOT / "data" / "vectorstore"
     assert s.retrieval_k == 6
     assert 0.0 <= s.retrieval_min_score < 1.0
 
@@ -42,3 +42,8 @@ def test_blank_key_is_rejected(monkeypatch):
 
 def test_min_grade_default(api_key_env):
     assert Settings(_env_file=None).retrieval_min_grade == 0.9
+
+
+def test_env_file_is_anchored_at_the_project_root():
+    assert (PROJECT_ROOT / "pyproject.toml").exists()
+    assert Path(Settings.model_config["env_file"]) == PROJECT_ROOT / ".env"

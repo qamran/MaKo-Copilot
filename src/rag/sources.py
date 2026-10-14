@@ -49,7 +49,10 @@ def fetch_all(docs: list[SourceDoc], raw_dir: Path, client: httpx.Client) -> lis
         if target.exists():
             continue
         url = str(doc.source_url)
-        response = client.get(url)
+        try:
+            response = client.get(url)
+        except httpx.HTTPError as error:
+            raise DownloadError(f"{doc.file}: {type(error).__name__} from {url}") from error
         if response.status_code != 200:
             raise DownloadError(f"{doc.file}: HTTP {response.status_code} from {url}")
         if not response.content.startswith(b"%PDF-"):
