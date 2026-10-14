@@ -16,7 +16,16 @@ def pdf_to_pages(path: Path) -> list[Page]:
     import pymupdf4llm  # heavy import, deferred
 
     chunks = pymupdf4llm.to_markdown(str(path), page_chunks=True)
-    return [Page(number, chunk["text"]) for number, chunk in enumerate(chunks, start=1)]
+    return [Page(number, clean_markup(chunk["text"])) for number, chunk in enumerate(chunks, start=1)]
+
+
+_LINE_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
+_INLINE_TAG = re.compile(r"</?(mark|sup|sub|u|b|i|em|strong|span)\b[^>]*>", re.IGNORECASE)
+
+
+def clean_markup(text: str) -> str:
+    """Remove the HTML pymupdf4llm leaves in table cells and highlights: <br> becomes a space, inline tags go."""
+    return _INLINE_TAG.sub("", _LINE_BREAK.sub(" ", text))
 
 
 def _normalise(line: str) -> str:

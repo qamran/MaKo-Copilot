@@ -46,3 +46,23 @@ def test_keeps_repeated_table_rows_and_headings():
 def test_short_documents_are_left_alone():
     pages = pages_with("Kopf\nA", "Kopf\nB")
     assert strip_repeated_lines(pages) == pages
+
+
+def test_html_markup_from_the_pdf_converter_is_removed():
+    """#46: pymupdf4llm leaves <br>, <mark>, <sup> and <u> in the Markdown (shown in Fundstellen, wastes e5 tokens)."""
+    from src.rag.pdf import clean_markup
+
+    raw = "|ID der<br>Messlokation|<mark>MP-ID des LF</mark>|\nCodes<sup>1</sup> und <u>Pflicht</u><BR/>Ende"
+    assert clean_markup(raw) == "|ID der Messlokation|MP-ID des LF|\nCodes1 und Pflicht Ende"
+
+
+def test_comparison_signs_in_text_survive_the_cleanup():
+    from src.rag.pdf import clean_markup
+
+    assert clean_markup("Werte < 5 und > 2, Pfeil -> weiter") == "Werte < 5 und > 2, Pfeil -> weiter"
+
+
+def test_chunker_version_changed_so_old_chunks_are_reindexed():
+    from src.rag.chunking import CHUNKER_VERSION
+
+    assert CHUNKER_VERSION == "4"
