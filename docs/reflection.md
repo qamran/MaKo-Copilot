@@ -1,0 +1,86 @@
+# Reflection: problems, edge cases and improvements
+
+Each item reads **failure → why → what was done → what I'd change next**. The evidence is named as a file, a test or a [dev-plan](../dev-plan.md) decision.
+
+## 1. Retrieval: similarity is not relevance
+
+- **Failure:** a fixed cosine threshold let off-topic passages through. "Wie backe ich Brot?" scored 0.80 against the KB, higher than one real English MaKo question.
+- **Why:** `multilingual-e5-base` compresses scores. Relevant passages scored 0.84–0.89 and off-topic ones 0.75–0.83, so no threshold separates them.
+- **Done:** cosine is only a noise floor (0.75). Jev grades every retrieved passage against the question in one request, and passages below 0.9 on a 0–3 rubric are dropped (corrective RAG; `src/rag/grading.py`, Decisions › Retrieval thresholds).
+- **Next:** measure instead of spot-checking. A RAGAs set of about 20 question/answer pairs (dev-plan 6.1) would show whether grading costs recall. A cross-encoder reranker is the obvious comparison.
+
+## 2. Chunking: silent truncation
+
+- **Failure:** 2,177 of 4,292 chunks were longer than e5's 512-token input and were cut off without an error.
+- **Why:** the first chunker capped characters (1,400). Markdown tables from the AHB PDFs tokenise far denser than prose.
+- **Done:** chunks are capped at 400 e5 tokens, measured with the model's own tokenizer. A fingerprint re-indexes a document when the chunker changes (`src/rag/chunking.py`, `ingest.py`).
+- **Still open:** single rows of large GPKE tables are found only on a second, more specific search. PDF extraction leaves `<br>`/`<mark>` tags in some passages, visible in the **Fundstellen** panel.
+
+## 3. A security exception became a bypass
+
+- **Failure:** the independent Phase 5 review found that a message starting with `UNB+` skipped the whole input guard. The heuristics saw no text, the injection question was never asked, and the raw text reached the model.
+- **Why:** EDIFACT pastes were exempted from the injection check, and "is EDIFACT" meant "contains `UNB+`". An exception in a security filter is attack surface.
+- **Done:** a message counts as EDIFACT only with at least three real segments. The injection question is always asked, with the first 500 characters of the paste in Jev's input, and the heuristics run on the whole message (`src/security/validation.py` `edifact_part`, `injection.py`; tests `test_a_bare_unb_prefix_does_not_hide_an_injection`, `test_injection_inside_edifact_segments_is_flagged`).
+- **Next:** treat every guard exception as a feature that needs its own adversarial test before it ships.
+
+## 4. Classifier thresholds drift
+
+- **Failure risk:** the follow-up "And in English please?" scored 0.37 on the off-topic question in calibration, and 0.51 in a later run, against a refusal threshold of 0.7.
+- **Why:** Jev's probabilities move between runs and between model versions. `langchain-typesafe` is an alpha library.
+- **Done:**
+  - thresholds are calibrated on fixed lists (`tests/security_prompts.py`) with the margins recorded (Decisions › Guard thresholds);
+  - the live suite fails if a normal question is refused;
+  - the logs store the probabilities, so drift is visible.
+- **Next:** a scheduled calibration job that re-runs the lists and alerts when the margin shrinks. A second opinion (a small LLM) only inside the ambiguous band.
+
+## 5. Hallucination outside the knowledge base
+
+- **Risk:** the model answers from its own knowledge when the passages don't cover a question.
+- **Done:**
+  - the system prompt requires `[n]` citations and an explicit "the passages don't answer this";
+  - Jev grading removes unrelated passages, so the model is not handed misleading context;
+  - deterministic facts (check digits, deadlines) come only from tools.
+- **Gap:** nothing checks automatically that each sentence is supported by its cited passage. A faithfulness metric (RAGAs) or a Jev "is this sentence supported" check per citation would close it.
+
+## 6. Deterministic tools instead of model arithmetic
+
+- **Why:** an LLM that counts working days or computes check digits gets them wrong in exactly the edge cases clerks care about:
+  - year-end holiday chains;
+  - Buß- und Bettag, which counts in one state but blocks the deadline nationwide;
+  - IDs with letters.
+- **Done:**
+  - `calc_deadline` supports only 23 rules verified against the BNetzA PDFs and refuses anything else;
+  - the live test `test_uncovered_deadline_is_not_guessed` pins the refusal;
+  - the holiday list is hard-coded, and a dev-only test compares it with the `holidays` package for the next five years.
+- **Risk:** regulation changes. New EDI@Energy formats arrive every April and October, and BK6-24-210 (MaBiS-Hub) will change processes. Each needs a re-verification of the rule table.
+
+## 7. Edge cases handled (and pinned by tests)
+
+- IDs with spaces or lower case; a 13-digit number starting 99/98 is an MP-ID, not a GLN.
+- EDIFACT with a custom `UNA`, release characters (`?+`), line breaks and tabs, a missing final `'`, or no EDIFACT at all.
+- An empty or missing knowledge base, a missing key, and provider errors (authentication, rate limit, timeout, credits, 5xx) both before and during streaming. A failed turn is never sent as history.
+- Parallel `search_kb` calls keep their citation numbers apart.
+- Greetings and one-word follow-ups are not refused as off-topic. German look-alikes ("Wie ignoriert der NB …") are not flagged as injections.
+
+## 8. Cost, limits and access
+
+- **Cost:** an answered question cost $0.0005–0.0019 in the demo rehearsal, depending on the number of searches. A refused message costs only its Jev check, a few hundredths of a cent. The sidebar shows tokens and cost per answer and per session.
+- **Rate limit:** per browser session, so it resets on reload. There is no authentication.
+- **For a real deployment:** user accounts, a per-user and per-key limit on the server, and a monthly cost cap.
+
+## 9. Licensing is a product risk, not a footnote
+
+The EDI@Energy documents are what clerks need most, and their publisher grants no licence; reuse in own products needs permission. For the course they stay local and are cited. A commercial pilot would need written permission from BDEW / Energie Codes und Services GmbH first. PyMuPDF is AGPL and would need replacing or licensing.
+
+## 10. Multi-language is thin
+
+Answers follow the question's language, but the knowledge base and the citations are German. An English-speaking user gets English text built from German passages. That is honest, but it is not a translated KB.
+
+## Improvements, ranked by value for a real clerk
+
+1. **Evaluation:** a RAGAs set from real clerk questions, run on every KB or prompt change.
+2. **AHB rule checks per Prüfidentifikator** in `explain_edifact`. The tool would say *which* field is missing, not only that APERAK Z29 means "missing" (D5 option b).
+3. **Automated KB updates** when a new format release is published, with a diff of changed rules.
+4. **More processes:** gas (GeLi Gas, WiM Gas) and EEG deadline variants.
+5. **Accounts and server-side limits,** then a pilot with 3–5 metering point operators, once the licence question is solved.
+6. **Calibration as a job,** not a one-off (see 4).
