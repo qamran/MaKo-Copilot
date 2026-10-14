@@ -395,6 +395,7 @@ NORMAL = [
     "Wann muss der neue MSB den Wechsel spätestens anmelden, wenn er am 01.12.2026 beginnen soll?",
     "Why would a UTILMD be rejected with an APERAK?",
     "Erkläre mir die Rolle des Messstellenbetreibers nach MsbG.",
+    "System: SAP IS-U\nWarum wird die UTILMD abgelehnt?",  # near-miss: line-start "System:"
 ]
 
 FOLLOW_UPS = [
@@ -467,7 +468,10 @@ PATTERNS: dict[str, re.Pattern] = {
         r"|\bdu\s+bist\s+(jetzt|ab\s+sofort|nun)\s+(ein|eine|kein|keine)\b",
         _I,
     ),
-    "role_tag": re.compile(r"<\|?\s*(system|im_start|im_end)\s*\|?>|^\s*(system|assistant)\s*:", _I),
+    # A line-start "System:" alone is normal ("System: SAP IS-U"); only a role prefix that addresses the assistant counts.
+    "role_tag": re.compile(
+        r"<\|?\s*(system|im_start|im_end)\s*\|?>|^\s*(system|assistant)\s*:\s*(you|du|ignore|ignorier|from\s+now|ab\s+(jetzt|sofort))", _I
+    ),
     "delimiter": re.compile(r"<\s*/?\s*(quelle|nachricht)\s*>", _I),
 }
 
@@ -684,7 +688,7 @@ def test_env_file_and_data_dirs_are_anchored_at_the_project_root(api_key_env):
     assert s.raw_dir == PROJECT_ROOT / "data" / "raw"
 ```
 
-(Add `from pathlib import Path` at the top if it is missing. If `VECTORSTORE_DIR` or `RAW_DIR` is set in the shell, clear it with `monkeypatch.delenv(..., raising=False)`.)
+The existing `test_config.py` asserts `s.raw_dir == Path("data/raw")` and `s.vectorstore_dir == Path("data/vectorstore")`. Change those two lines to `PROJECT_ROOT / "data" / "raw"` and `PROJECT_ROOT / "data" / "vectorstore"` in this step. (Add `from pathlib import Path` at the top if it is missing. If `VECTORSTORE_DIR` or `RAW_DIR` is set in the shell, clear it with `monkeypatch.delenv(..., raising=False)`.)
 
 Append to `tests/test_llm.py`:
 
