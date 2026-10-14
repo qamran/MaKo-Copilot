@@ -27,7 +27,13 @@ uv run streamlit run app.py
 ```
 
 - **The PDFs are not in git** because of their licences (see [Sources and licences](#sources-and-licences)). The sources command fetches them from the publishers' URLs listed in [`data/raw/manifest.yaml`](data/raw/manifest.yaml).
-- **The ingest step** turns the PDFs into 7,268 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. <!-- measured in 7.4 --> Re-running it skips unchanged documents.
+- **The ingest step** turns the PDFs into 7,268 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
+- **How long it takes** (measured on a fresh clone, Windows laptop, CPU only):
+  - `uv sync`: 25 s;
+  - the PDF download: 82 s (40 MB);
+  - the ingest: about an hour (58 min), most of it embedding the large EDI@Energy guides.
+
+  The first run also downloads the e5 model (about 1.1 GB in the Hugging Face cache); that time is not included, because the model was already cached. The ingest prints its summary only at the end.
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
 - If you skip a step, the app tells you what is missing: a missing key, an empty knowledge base.
 
@@ -127,7 +133,7 @@ uv run pytest            # offline: fake models, a fixture knowledge base, AppTe
 uv run pytest -m live    # real OpenRouter calls (about $0.05), needs the built knowledge base
 ```
 
-<!-- measured in 7.4: test counts --> The live suites check:
+On the final check (a fresh clone of the submission repo, 2026-10-14), 277 offline tests and 51 live tests passed. The live suites check:
 - the agent picks the right tool and cites the expected source (`tests/live/test_agent_live.py`, `test_tools_live.py`);
 - the guard refuses every prompt in the adversarial list and passes the normal, follow-up and greeting lists (`test_guard_live.py`, lists in `tests/security_prompts.py`);
 - the helper and Jev behave as calibrated (`test_rag_models.py`).
