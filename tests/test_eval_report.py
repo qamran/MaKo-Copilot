@@ -46,3 +46,12 @@ def test_markdown_has_the_tables_and_no_passage_or_answer_text():
     assert "anthropic/claude-sonnet-5.5" in md and "$0.42" in md
     assert "licensed passage" not in md and "Antwort A" not in md
     assert "–" in md  # missing values are shown as a dash, not as 0
+
+
+def test_leak_check_stops_any_passage_or_answer_run_from_being_written():
+    from eval.report import assert_no_passage_text
+
+    samples = rows()
+    assert_no_passage_text("| a | de | 1.00 |", samples)  # scores only: fine
+    with pytest.raises(AssertionError, match="a:"):
+        assert_no_passage_text("note: " + PASSAGE[10:60], samples)

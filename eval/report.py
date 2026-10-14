@@ -4,6 +4,7 @@ covers it. Nothing here may write a question's answer or its passages: those can
 import math
 
 METRICS = ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
+LEAK_WINDOW = 40  # no run of this many passage or answer characters may appear in a committed file
 LABELS = {
     "faithfulness": "Faithfulness",
     "answer_relevancy": "Answer relevancy",
@@ -82,3 +83,13 @@ def render_markdown(rows: list[dict], meta: dict, summary: dict) -> str:
         lines.append(f"| {r['id']} | {r['language']} | " + " | ".join(_fmt(r[m]) for m in METRICS)
                      + f" | {'; '.join(notes)} |")
     return "\n".join(lines) + "\n"
+
+
+def assert_no_passage_text(written: str, samples: list[dict]) -> None:
+    """Committed files must not carry licensed passages or answers that quote them."""
+    for sample in samples:
+        for text in [*sample["retrieved_contexts"], sample["response"]]:
+            for start in range(0, max(len(text) - LEAK_WINDOW, 0) + 1, LEAK_WINDOW // 2):
+                window = text[start:start + LEAK_WINDOW]
+                if len(window) == LEAK_WINDOW and window in written:
+                    raise AssertionError(f"{sample['id']}: passage or answer text would be committed: {window!r}")
