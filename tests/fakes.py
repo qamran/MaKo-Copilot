@@ -58,7 +58,11 @@ class FakeClassifier:
 
     def invoke(self, request):
         self.requests.append(request)
-        return SimpleNamespace(scores={key: SimpleNamespace(score=value) for key, value in self.scores.items()})
+        return SimpleNamespace(
+            model="typesafe/jev-1.13",
+            usage=SimpleNamespace(input_tokens=50, output_tokens=1),
+            scores={key: SimpleNamespace(score=value) for key, value in self.scores.items()},
+        )
 
 
 from langchain_core.language_models import BaseChatModel

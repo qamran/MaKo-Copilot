@@ -90,3 +90,35 @@ def test_failed_tool_calls_carry_their_error(make_corpus):
     (result,) = [e for e in events if e.kind == "tool_result"]
     assert result.artifact is None and not result.ok
     assert "eeg.anmeldung" in result.content
+
+
+def test_turn_usage_collects_answer_helper_and_jev_grading(make_corpus):
+    """The callback must see the helper model run inside search_kb, and Jev usage must survive the tool thread."""
+    from dataclasses import replace
+
+    from src import observability as obs
+    from src.rag.grading import make_grader
+    from tests.fakes import FakeClassifier
+
+    def used(i, o, model):
+        return {"usage_metadata": {"input_tokens": i, "output_tokens": o, "total_tokens": i + o},
+                "response_metadata": {"model_name": model}}
+
+    # Non-streaming fake: GenericFakeChatModel drops usage_metadata when the graph makes nested models stream.
+    helper = ScriptedChatModel(responses=[AIMessage(content="APERAK Z29", **used(30, 5, "openai/helper"))], seen=[])
+    ctx = context(make_corpus)
+    ctx = replace(ctx, options=replace(ctx.options, multi_query=True, grade=True, min_grade=0.0),
+                  rewrite=lambda q: [helper.invoke(q).content], grade=make_grader(FakeClassifier({"p0": 2.5})))
+    model = ScriptedChatModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "APERAK Fehlercode"}, "id": "1"}],
+                  **used(100, 10, "openai/gpt-6-luna")),
+        AIMessage(content="Antwort [1].", **used(200, 20, "openai/gpt-6-luna")),
+    ], seen=[])
+
+    usage = obs.TurnUsage()
+    with obs.recording(usage):
+        list(stream_turn(build_agent(model), [], "Was ist Z29?", ctx, callbacks=[obs.UsageCallback(usage)]))
+
+    assert usage.by_model["openai/gpt-6-luna"] == [300, 30]
+    assert usage.by_model["openai/helper"] == [30, 5]
+    assert usage.by_model["typesafe/jev-1.13"] == [50, 1]

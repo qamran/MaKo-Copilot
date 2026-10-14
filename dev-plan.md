@@ -149,7 +149,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [ ] **5.2 Prompt-injection protection** (#29) *(medium optional)*: DE/EN heuristic patterns + Jev injection check (`Noul`, D11) per user message (EDIFACT pastes skip it); retrieved text treated as data
 - [ ] **5.3 Domain safety:** (#30) disclaimer (operational help, not legal advice); off-topic refusal driven by a Jev `Choice` in the same request as the injection check (D11)
 - [x] **5.4 Error handling:** (#31) OpenRouter errors, rate limits, timeouts, empty vector store → friendly `st.error`
-- [ ] **5.5 Token and cost display** (#32) *(medium optional)*: `usage_metadata` per turn, price table, sidebar metrics
+- [x] **5.5 Token and cost display** (#32) *(medium optional)*: `usage_metadata` per turn, price table, sidebar metrics
 - [ ] **5.6 Logging:** (#33) structured logs to `logs/`, no secrets
 - [ ] **5.7 Tool durations:** (#43) measure inside a `wrap_tool_call` middleware (Phase 4 review finding)
 

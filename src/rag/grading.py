@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 from langchain_typesafe import Score
 
+from src.observability import record_classifier
 from src.rag.retriever import ScoredChunk
 
 RUBRIC = [
@@ -27,6 +28,7 @@ def make_grader(classifier) -> Callable[[str, list[ScoredChunk]], list[float]]:
             for i, c in enumerate(chunks)
         }
         response = classifier.invoke({"state": f"User question: {question}", "questions": questions})
+        record_classifier(response)
         # Score.score is an expected value on the rubric index (0–3); compare against bands only.
         return [float(response.scores[f"p{i}"].score) for i in range(len(chunks))]
 

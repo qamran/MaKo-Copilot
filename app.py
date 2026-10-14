@@ -4,7 +4,7 @@ import streamlit as st
 from pydantic import ValidationError
 
 from src import agent as copilot
-from src import config, llm
+from src import config, llm, observability
 from src.errors import friendly_error
 from src.rag import bm25 as keyword
 from src.rag import grading, query_translation, store
@@ -60,6 +60,19 @@ def grader():
 def history_for_agent(messages) -> list[tuple[str, str]]:
     """Earlier turns for the agent: refused and failed turns are left out, so their text never reaches the model."""
     return [(m["role"], m["content"]) for m in messages if not m.get("skip_history")]
+
+
+def usage_text(usage) -> str:
+    cost = "cost n/a" if usage.cost is None else f"${usage.cost:.4f}"
+    return f"{usage.total_tokens:,} tokens · {cost}"
+
+
+def render_usage_box() -> None:
+    with usage_box:
+        st.subheader("Usage")
+        session = st.session_state.get("session_usage") or observability.TurnUsage()
+        st.metric("Session tokens", f"{session.total_tokens:,}")
+        st.metric("Session cost", "n/a" if session.cost is None else f"${session.cost:.4f}")
 
 
 def render_tool_cards(tools) -> None:
@@ -126,12 +139,15 @@ with st.sidebar:
     hybrid = st.toggle("Hybrid search (BM25 + vector)", value=True, key="hybrid")
     grade = st.toggle("Relevance grading (Jev)", value=True, key="grade")
     k = st.slider("Passages per search", min_value=3, max_value=12, value=6, key="k")
+    usage_box = st.container()
 
 st.title("MaKo Copilot")
 st.caption("Operational help for German market communication. Not legal advice.")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
+if "session_usage" not in st.session_state:
+    st.session_state.session_usage = observability.TurnUsage()
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
@@ -143,8 +159,19 @@ for message in st.session_state.messages:
             render_tool_cards(message.get("tools", []))
             render_rag_steps(message["results"])
             render_sources(message["results"])
+        if message.get("usage") is not None:
+            st.caption(usage_text(message["usage"]))
 
 def run_turn(question: str) -> None:
+    usage = observability.TurnUsage()
+    try:
+        with observability.recording(usage):
+            _run_turn(question, usage)
+    finally:
+        st.session_state.session_usage.merge(usage)
+
+
+def _run_turn(question: str, usage) -> None:
     history = history_for_agent(st.session_state.messages)
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
@@ -171,7 +198,7 @@ def run_turn(question: str) -> None:
         status = st.status("Thinking…", expanded=False)
 
         def text_stream():
-            for event in copilot.stream_turn(agent(), history, question, context):
+            for event in copilot.stream_turn(agent(), history, question, context, callbacks=[observability.UsageCallback(usage)]):
                 if event.kind == "tool_start":
                     status.update(label=f"Running {event.tool}…")
                 elif event.kind == "tool_result":
@@ -197,7 +224,8 @@ def run_turn(question: str) -> None:
         render_tool_cards(tools)
         render_rag_steps(results)
         render_sources(results)
-    st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools})
+        st.caption(usage_text(usage))
+    st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools, "usage": usage})
 
 
 if "limiter" not in st.session_state:
@@ -215,3 +243,5 @@ elif checked and checked.ok:
         st.warning(f"Too many messages: please wait {wait:.0f} seconds (limit: 20 per 5 minutes).")
     else:
         run_turn(checked.text)
+
+render_usage_box()

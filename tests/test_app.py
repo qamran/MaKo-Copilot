@@ -288,3 +288,23 @@ def test_failed_turn_shows_friendly_error_and_is_left_out_of_history(app_env, mo
     assert "Erste Frage?" not in sent
     assert "Zweite Frage?" in sent
     assert "RuntimeError" in at.chat_message[1].error[0].value  # the failed turn is redrawn as an error
+
+
+def test_answer_shows_tokens_and_the_sidebar_sums_the_session(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    meta = {"model_name": "openai/gpt-6-luna"}
+
+    def model(role, settings=None):
+        return ScriptedChatModel(responses=[
+            AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Frist"}, "id": "1"}],
+                      usage_metadata={"input_tokens": 1000, "output_tokens": 0, "total_tokens": 1000}, response_metadata=meta),
+            AIMessage(content="Antwort [1].", usage_metadata={"input_tokens": 1000, "output_tokens": 500, "total_tokens": 1500},
+                      response_metadata=meta),
+        ], seen=[])
+
+    monkeypatch.setattr(llm, "get_chat_model", model)
+    at = ask("Frist?")
+    captions = " ".join(c.value for c in at.chat_message[1].caption)
+    assert "2,500 tokens" in captions
+    metrics = {m.label: m.value for m in at.sidebar.metric}
+    assert metrics["Session tokens"] == "2,500"

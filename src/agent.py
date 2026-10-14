@@ -53,12 +53,14 @@ class TurnEvent:
     ok: bool = True
 
 
-def stream_turn(agent, history: list[tuple[str, str]], question: str, context: RagContext) -> Iterator[TurnEvent]:
+def stream_turn(
+    agent, history: list[tuple[str, str]], question: str, context: RagContext, callbacks: list | None = None
+) -> Iterator[TurnEvent]:
     messages = [*history, ("user", question)]
     started: dict[str, float] = {}
     try:
         for message, meta in agent.stream(
-            {"messages": messages}, context=context, stream_mode="messages", config={"recursion_limit": MAX_STEPS}
+            {"messages": messages}, context=context, stream_mode="messages", config={"recursion_limit": MAX_STEPS, "callbacks": callbacks or []}
         ):
             if isinstance(message, ToolMessage):
                 began = started.pop(message.tool_call_id, None)
