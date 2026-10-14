@@ -1,5 +1,8 @@
 """MaKo Copilot — Streamlit UI. UI only: logic lives in src/."""
 
+import time
+import uuid
+
 import streamlit as st
 from pydantic import ValidationError
 
@@ -169,16 +172,37 @@ for message in st.session_state.messages:
         if message.get("usage") is not None:
             st.caption(usage_text(message["usage"]))
 
-def run_turn(question: str) -> None:
+
+def log(outcome: str, started: float, **fields) -> None:
+    """One JSON line per turn: metadata only, never the message text. A failing log never breaks the answer."""
+    try:
+        observability.log_turn(
+            config.get_settings().log_dir, turn_id=uuid.uuid4().hex[:12], session_id=st.session_state.session_id,
+            outcome=outcome, latency_s=round(time.perf_counter() - started, 3), **fields,
+        )
+    except OSError:
+        pass
+
+
+def guard_fields(decision) -> dict:
+    return {"heuristics": decision.heuristics, "injection": decision.injection, "topic": decision.topic,
+            "off_topic": decision.off_topic, "error": bool(decision.error)}
+
+
+def run_turn(question: str, is_edifact: bool, started: float) -> None:
     usage = observability.TurnUsage()
+    fields = {"outcome": "error"}
     try:
         with observability.recording(usage):
-            _run_turn(question, usage)
+            fields = _run_turn(question, usage)
     finally:
         st.session_state.session_usage.merge(usage)
+        log(started=started, message_chars=len(question), is_edifact=is_edifact,
+            tokens=usage.by_model, cost_usd=usage.cost, **fields)
 
 
-def _run_turn(question: str, usage) -> None:
+def _run_turn(question: str, usage) -> dict:
+    """Runs one turn and returns its log fields (outcome, guard, tools, error type)."""
     history = history_for_agent(st.session_state.messages)
     previous = next((content for role, content in reversed(history) if role == "user"), None)
     st.session_state.messages.append({"role": "user", "content": question})
@@ -195,7 +219,7 @@ def _run_turn(question: str, usage) -> None:
             st.markdown(refusal)
             st.session_state.messages[-1]["skip_history"] = True
             st.session_state.messages.append({"role": "assistant", "content": refusal, "skip_history": True})
-            return
+            return {"outcome": f"refused_{decision.reason}", "guard": guard_fields(decision)}
         status.update(label="Thinking…")
         kb = knowledge_base()
         if store.is_empty(kb):
@@ -204,7 +228,7 @@ def _run_turn(question: str, usage) -> None:
             st.session_state.messages[-1]["skip_history"] = True  # unanswered: keep it out of the agent's history
             knowledge_base.clear()  # reopen the store on the next question, after ingest has run
             bm25_index.clear()
-            return
+            return {"outcome": "error", "error_type": "EmptyKnowledgeBase", "guard": guard_fields(decision)}
         settings = config.get_settings()
         options = RetrievalOptions(
             multi_query=multi_query, use_filters=use_filters, hybrid=hybrid, grade=grade, k=k,
@@ -238,7 +262,8 @@ def _run_turn(question: str, usage) -> None:
             st.error(text)
             st.session_state.messages[-1]["skip_history"] = True
             st.session_state.messages.append({"role": "assistant", "content": text, "skip_history": True, "error": True})
-            return
+            return {"outcome": "error", "error_type": type(error).__name__, "guard": guard_fields(decision),
+                    "tools": tool_log(tools)}
         # Parallel searches finish in any order; show them in citation order.
         results.sort(key=lambda r: r.first_citation)
         status.update(label=f"Done · {len(tools)} tool call{'' if len(tools) == 1 else 's'}", state="complete")
@@ -247,22 +272,32 @@ def _run_turn(question: str, usage) -> None:
         render_sources(results)
         st.caption(usage_text(usage))
     st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools, "usage": usage})
+    return {"outcome": "answered", "guard": guard_fields(decision), "tools": tool_log(tools)}
+
+
+def tool_log(tools) -> list[dict]:
+    return [{"tool": t["tool"], "duration_s": t["duration_s"], "ok": t["ok"]} for t in tools]
 
 
 if "limiter" not in st.session_state:
     st.session_state.limiter = validation.RateLimiter()
+if "session_id" not in st.session_state:
+    st.session_state.session_id = uuid.uuid4().hex[:12]
 
 raw = st.chat_input(
     "Ask about MaKo processes, deadlines or messages…", submit_mode="disable", max_chars=validation.MAX_EDIFACT_CHARS
 )
+started = time.perf_counter()
 checked = validation.check_input(raw) if raw else None
 if checked and not checked.ok and checked.reason != "empty":
     st.warning(checked.reason)
+    log("rejected_input", started, message_chars=len(checked.text), is_edifact=checked.is_edifact)
 elif checked and checked.ok:
     wait = st.session_state.limiter.allow()
     if wait is not None:
         st.warning(f"Too many messages: please wait {wait:.0f} seconds (limit: 20 per 5 minutes).")
+        log("rate_limited", started, message_chars=len(checked.text), is_edifact=checked.is_edifact)
     else:
-        run_turn(checked.text)
+        run_turn(checked.text, checked.is_edifact, started)
 
 render_usage_box()

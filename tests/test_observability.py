@@ -63,3 +63,33 @@ def test_callback_takes_the_model_from_the_call_not_the_merged_stream_metadata()
                         response_metadata={"model_name": "openai/gpt-6-lunaopenai/gpt-6-luna"})
     callback.on_llm_end(LLMResult(generations=[[ChatGeneration(message=message)]]), run_id=run_id)
     assert usage.by_model == {"openai/gpt-6-luna": [7, 3]}
+
+
+def test_log_turn_writes_one_json_line_per_turn(tmp_path):
+    import json
+
+    obs.log_turn(tmp_path, turn_id="t1", session_id="s1", outcome="answered", latency_s=1.234, message_chars=20,
+                 tools=[{"tool": "search_kb", "duration_s": 0.5, "ok": True}], tokens={"openai/gpt-6-luna": [10, 2]}, cost_usd=0.00001)
+    obs.log_turn(tmp_path, turn_id="t2", session_id="s1", outcome="refused_injection", guard={"heuristics": ["override"]})
+    lines = (tmp_path / "turns.jsonl").read_text(encoding="utf-8").splitlines()
+    first, second = (json.loads(line) for line in lines)
+    assert first["outcome"] == "answered" and first["tools"][0]["tool"] == "search_kb" and "ts" in first
+    assert second["guard"]["heuristics"] == ["override"]
+
+
+def test_log_turn_rejects_unknown_fields_so_bodies_cannot_slip_in(tmp_path):
+    with pytest.raises(ValueError, match="question"):
+        obs.log_turn(tmp_path, turn_id="t1", question="Was ist eine MaLo?")
+
+
+def test_log_never_contains_the_api_key(tmp_path, api_key_env):
+    from src.config import get_settings
+
+    obs.log_turn(tmp_path, turn_id="t1", outcome="error", error_type="AuthenticationError")
+    assert get_settings().openrouter_api_key.get_secret_value() not in (tmp_path / "turns.jsonl").read_text(encoding="utf-8")
+
+
+def test_log_dir_default_is_under_the_project(api_key_env):
+    from src.config import PROJECT_ROOT, Settings
+
+    assert Settings(_env_file=None).log_dir == PROJECT_ROOT / "logs"

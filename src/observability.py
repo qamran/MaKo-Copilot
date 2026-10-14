@@ -1,9 +1,13 @@
-"""Per-turn token usage and cost (spec §10)."""
+"""Per-turn token usage and cost, and structured turn logs (spec §10)."""
 
+import json
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
 
 from langchain_core.callbacks import BaseCallbackHandler
 
@@ -107,3 +111,22 @@ def record_classifier(response, fallback_model: str = "typesafe/jev") -> None:
     if usage is None or reported is None:
         return
     usage.add(getattr(response, "model", None) or fallback_model, reported.input_tokens or 0, reported.output_tokens or 0)
+
+
+# Only metadata: never message text, passages, tool output or secrets.
+LOG_FIELDS = {
+    "turn_id", "session_id", "outcome", "latency_s", "message_chars", "is_edifact",
+    "guard", "tools", "tokens", "cost_usd", "error_type",
+}
+_lock = threading.Lock()
+
+
+def log_turn(log_dir: Path, **fields) -> None:
+    """Append one JSON line to log_dir/turns.jsonl. Unknown fields raise, so a message body cannot slip in."""
+    unknown = set(fields) - LOG_FIELDS
+    if unknown:
+        raise ValueError(f"not a log field: {', '.join(sorted(unknown))}")
+    record = {"ts": datetime.now(UTC).isoformat(timespec="milliseconds"), **fields}
+    log_dir.mkdir(parents=True, exist_ok=True)
+    with _lock, (log_dir / "turns.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")

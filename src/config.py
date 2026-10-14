@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     embedding_model: str = "intfloat/multilingual-e5-base"
     raw_dir: Path = PROJECT_ROOT / "data" / "raw"
     vectorstore_dir: Path = PROJECT_ROOT / "data" / "vectorstore"
+    log_dir: Path = PROJECT_ROOT / "logs"
     retrieval_k: int = 6
     # Calibrated 2026-10-13 (dev-plan Decisions): e5 cosine is compressed (relevant 0.84-0.89, off-topic 0.75-0.83),
     # so it is only a noise floor; Jev grading is the relevance filter (unrelated ~0, on-topic >= 1).
