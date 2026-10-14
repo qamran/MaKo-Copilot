@@ -1,0 +1,171 @@
+# MaKo Copilot
+
+A chatbot for clerks (*MaKo-Sachbearbeiter*) at German metering point operators and network operators. It answers questions about electricity market communication from the official rules, with citations. It also has three deterministic tools:
+- a check-digit validator for market IDs;
+- a deadline calculator on the MaKo working-day calendar;
+- an explainer for pasted EDIFACT messages (UTILMD, MSCONS, APERAK).
+
+Built for Turing College Sprint 2 (RAG + tool calling) with LangChain, OpenRouter and Streamlit.
+
+![A German question answered with citations; the RAG steps show the rewritten queries, filters, hit counts and Jev grades](docs/screenshots/01-rag-answer.png)
+
+More screenshots:
+- [deadline tool card](docs/screenshots/02-tool-card.png)
+- [pasted APERAK explained](docs/screenshots/03-aperak-paste.png)
+- [refusals and session cost](docs/screenshots/04-refusal-and-usage.png)
+
+## Quick start
+
+You need Python 3.12, [uv](https://docs.astral.sh/uv/) and your own [OpenRouter](https://openrouter.ai/) API key.
+
+```bash
+uv sync
+cp .env.example .env          # then set OPENROUTER_API_KEY in .env
+uv run python -m src.rag.sources   # downloads the 12 source PDFs into data/raw/
+uv run python -m src.rag.ingest    # builds the knowledge base in data/vectorstore/
+uv run streamlit run app.py
+```
+
+- **The PDFs are not in git** because of their licences (see [Sources and licences](#sources-and-licences)). The sources command fetches them from the publishers' URLs listed in [`data/raw/manifest.yaml`](data/raw/manifest.yaml).
+- **The ingest step** turns the PDFs into 7,268 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. <!-- measured in 7.4 --> Re-running it skips unchanged documents.
+- **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
+- If you skip a step, the app tells you what is missing: a missing key, an empty knowledge base.
+
+Try the buttons under **Try an example** in the sidebar, or follow the [demo script](docs/demo-script.md).
+
+## Models
+
+All model calls go through OpenRouter, as the course requires. The decision model is included: its `base_url` is `https://openrouter.ai/api`.
+
+| Setting (`.env`) | Default | Used for |
+|---|---|---|
+| `ANSWER_MODEL` | `openai/gpt-6-luna` | the agent: tool choice and the answer |
+| `HELPER_MODEL` | `openai/gpt-6-luna` | query rewriting (multi-query) |
+| `DECISION_MODEL` | `typesafe/jev-1.13` | input guard (injection + topic) and relevance grading of passages |
+| `EMBEDDING_MODEL` | `intfloat/multilingual-e5-base` | local embeddings (sentence-transformers, no API call) |
+| `LOG_DIR` | `logs` | JSON turn logs |
+
+If your key's guardrail blocks a default model, the app says "OpenRouter refused this model". Set `ANSWER_MODEL`/`HELPER_MODEL` to an allowed model, for example `anthropic/claude-haiku-4.5` or `anthropic/claude-sonnet-5.5`, and restart.
+
+The Jev thresholds in `src/config.py` were calibrated for `typesafe/jev-1.13`. Re-calibrate them if you change the decision model (`uv run pytest -m live tests/live/test_guard_live.py -s` prints the table).
+
+**Cost:** `openai/gpt-6-luna` costs $0.10 / $0.50 per million input / output tokens; Jev about $0.04 per million input tokens. An answered question costs about $0.001. The sidebar shows tokens and cost per answer and per session.
+
+## How it works
+
+```mermaid
+flowchart TD
+    U[User message] --> V["Input checks<br/>length, control characters, rate limit"]
+    V --> G["Input guard<br/>DE/EN heuristics + Jev: injection and topic"]
+    G -- refused --> R[Friendly refusal]
+    G -- ok --> A["Agent (LangChain create_agent)<br/>answer model via OpenRouter"]
+    A --> S[search_kb]
+    A --> T1[validate_id]
+    A --> T2[calc_deadline]
+    A --> T3[explain_edifact]
+    S --> Q["Multi-query rewriting"] --> F["Metadata filters<br/>filled by the agent"] --> H["Hybrid: BM25 + vector<br/>fused with RRF"] --> J["Jev relevance grading"]
+    J --> KB[("Chroma + BM25<br/>12 documents, 7,268 chunks")]
+    A --> UI["Answer with [n] citations<br/>Tool calls · RAG steps · Fundstellen · usage"]
+```
+
+**RAG (`src/rag/`).**
+- **Ingest:** PDFs become Markdown (`pymupdf4llm`), are split at headings into chunks of at most 400 e5 tokens, get a "title › heading path" prefix, and carry document metadata (type, message type, format version).
+- **`search_kb`:**
+  1. The helper model rewrites the question into three German search queries for the German KB, so English questions work too and abbreviations are expanded. Together with the original, that makes up to four queries: query translation.
+  2. The agent fills `message_type`/`doc_type` filters (structured retrieval), with a retry without filters on zero hits.
+  3. BM25 and vector hits are fused with reciprocal rank fusion (hybrid search).
+  4. Jev grades every passage against the question and drops unrelated ones.
+
+  e5 cosine scores alone could not separate relevant from off-topic passages. The passages reach the model inside `<quelle>` delimiters as untrusted data, numbered for `[n]` citations.
+
+**Tools (`src/tools/`).** All tools are deterministic, need no network, and never raise. On bad input they return an error the agent can read.
+- `validate_id`: the BDEW check digit for MaLo-IDs (not Luhn) and the other 11-character IDs; length and charset for MeLo-IDs.
+- `calc_deadline`: 23 GPKE/WiM rules verified against the BNetzA PDFs, on the MaKo Werktag calendar (no weekends, 24.12/31.12, or holidays of any state). Unsupported cases are refused, never guessed.
+- `explain_edifact`: tokenizer, segment labels, structure checks (segment count, references, date formats, IDs) and APERAK error-code extraction. The agent then looks the code up with `search_kb`.
+
+**Security (`src/security/`).**
+- **Input validation:** at most 4,000 characters, or 20,000 for an EDIFACT paste; invisible characters stripped; 20 messages per 5 minutes per session.
+- **Input guard:** DE/EN pattern rules plus one Jev request that asks two things:
+  - is this an injection attempt (refused at ≥ 0.5)?
+  - is it on topic (off-topic refused at ≥ 0.7; greetings are allowed)?
+
+  Refused or failed turns never reach the agent's history. If Jev is down, the pattern rules decide alone, and the UI says so.
+- **Errors:** provider failures are shown as friendly messages (`src/errors.py`).
+- **Logs:** `logs/turns.jsonl` holds metadata only, never message text or keys.
+
+## Requirement map
+
+| Requirement | Where |
+|---|---|
+| Knowledge base, embeddings, chunking, similarity search | `src/rag/ingest.py`, `chunking.py`, `embeddings.py`, `store.py`, `retriever.py` |
+| Query translation | `src/rag/query_translation.py` (multi-query; sidebar toggle) |
+| Structured retrieval | `search_kb` filter arguments filled by the agent (`src/rag/search_tool.py`, `retriever.py`) |
+| ≥ 3 tool calls | `src/tools/ids.py`, `deadlines.py`, `edifact.py` (plus `search_kb`) |
+| Domain prompts and security | `src/agent.py` (system prompt), `src/security/` |
+| LangChain + OpenRouter | `src/llm.py`, `src/agent.py` |
+| Error handling, input validation | `src/errors.py`, `src/security/validation.py`, `app.py` |
+| UI: sources, tool results, progress | `app.py` (expanders under each answer, `st.status` while a turn runs) |
+| *Easy:* source citations; interactive help | `[n]` citations mapped to **Fundstellen**; sidebar example prompts (`src/examples.py`) |
+| *Easy:* visualisation of the RAG process | **RAG steps** expander |
+| *Medium:* prompt-injection protection | `src/security/injection.py` |
+| *Medium:* token usage and cost | `src/observability.py`, sidebar **Usage** |
+| *Medium:* logging | `src/observability.py` (`log_turn`) |
+| *Hard:* hybrid search | `src/rag/bm25.py`, `retriever.py` (RRF) |
+| *Hard:* multi-language | answers in the question's language (DE/EN) over a German KB |
+
+**Where to see sources and tool calls:** every answer has three expanders:
+- **Tool calls**: tool, input, result, duration;
+- **RAG steps**: queries, filters, hits per method, Jev grades;
+- **Fundstellen**: `[n]` → document, section, page, score, text.
+
+The sidebar shows the session's tokens and cost.
+
+## Tests
+
+```bash
+uv run pytest            # offline: fake models, a fixture knowledge base, AppTest UI tests
+uv run pytest -m live    # real OpenRouter calls (about $0.05), needs the built knowledge base
+```
+
+<!-- measured in 7.4: test counts --> The live suites check:
+- the agent picks the right tool and cites the expected source (`tests/live/test_agent_live.py`, `test_tools_live.py`);
+- the guard refuses every prompt in the adversarial list and passes the normal, follow-up and greeting lists (`test_guard_live.py`, lists in `tests/security_prompts.py`);
+- the helper and Jev behave as calibrated (`test_rag_models.py`).
+
+## Project layout
+
+```
+app.py                 Streamlit UI only
+src/config.py          settings from .env
+src/llm.py             OpenRouter clients (chat models and Jev)
+src/agent.py           agent, system prompt, tool registry, streaming
+src/examples.py        sidebar example prompts
+src/errors.py          friendly error texts
+src/observability.py   token usage, cost, JSON turn logs
+src/rag/               sources, ingest, chunking, store, BM25, retriever, grading, search_kb
+src/tools/             validate_id, calc_deadline (+ Werktag calendar), explain_edifact
+src/security/          input validation, injection and topic guard
+data/raw/              manifest.yaml and SOURCES.md (PDFs are downloaded, not tracked)
+data/demo/             our own demo EDIFACT messages (fictitious IDs)
+docs/                  demo script, reflection, spec, plans, research
+tests/                 offline tests; tests/live/ for real model calls
+```
+
+## Sources and licences
+
+The knowledge base uses public documents only; [`data/raw/SOURCES.md`](data/raw/SOURCES.md) lists URL, version and licence per file.
+- **BNetzA determinations** (GPKE, WiM, MaBiS, BK6-24-174): CC BY-ND 4.0 DE as claimed by BNetzA; cited and reproduced unaltered.
+- **MsbG:** a German statute, public domain (§ 5(1) UrhG).
+- **EDI@Energy documents** (UTILMD, MSCONS, APERAK AHB/MIG, Prüfidentifikatoren): © BDEW / Energie Codes und Services GmbH. No licence is granted, and bdew-mako.de forbids reuse in own products without permission. This project uses them **locally for the course only**: they are not in git, and every answer cites them. Written permission is needed before any commercial use.
+- **EDIFACT test fixtures** in `tests/fixtures/edifact/` come from [hupe1980/mako](https://github.com/hupe1980/mako) (MIT; see [its licence file](tests/fixtures/edifact/LICENSE-MIT)). The demo messages in `data/demo/` are our own, with fictitious IDs.
+- **PyMuPDF / pymupdf4llm** are AGPL: fine for this course project; revisit before any commercial use.
+
+## Known limitations
+
+See [docs/reflection.md](docs/reflection.md) for the full discussion. In short:
+- Jev thresholds are specific to `typesafe/jev-1.13`, and `langchain-typesafe` is an alpha library.
+- The rate limit is per browser session and resets on reload. Over-long messages are rejected before they count.
+- PDF extraction leaves `<br>` and `<mark>` tags in some passage texts.
+- The KB is German only: English questions get English answers built from German sources.
+- There is no automatic answer-quality evaluation yet (RAGAs is an optional stretch task).
+- Open review findings are tracked in [dev-plan.md](dev-plan.md#deferred-review-findings).
