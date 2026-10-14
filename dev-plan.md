@@ -7,9 +7,9 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. Phase 7 plan with `superpowers:writing-plans`: 7.1 README (setup, architecture, screenshots, licence notes, known limitations incl. the Phase 5 deferred minors), 7.2 reflection, 7.3 demo script using `data/demo/` and `tests/security_prompts.py`, 7.4 final check.
-2. Fold the open **Deferred review findings** into that plan (spec §6.2 wording, `.env` restart note, guard minors below).
-3. Phase 6 stretch items only if budget remains.
+1. User reviews the Phase 7 plan ([2026-10-14-phase7-polish-submission.md](docs/superpowers/plans/2026-10-14-phase7-polish-submission.md)): example prompts (spec §8 gap), demo script, dated spec amendments, screenshots, README, reflection, final check on a fresh clone of the `turing` repo; Task 8 (Phase 5 minors) is cuttable.
+2. Execute it inline from Task 0 (issues 7.5 and 7.6), with a final whole-project review in Task 7.
+3. Then schedule the project review (course brief `125.md` › Submission); Phase 6 stretch items only if budget remains.
 
 ---
 
