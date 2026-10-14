@@ -7,7 +7,8 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 - **Failure:** a fixed cosine threshold let off-topic passages through. "Wie backe ich Brot?" scored 0.80 against the KB, higher than one real English MaKo question.
 - **Why:** `multilingual-e5-base` compresses scores. Relevant passages scored 0.84–0.89 and off-topic ones 0.75–0.83, so no threshold separates them.
 - **Done:** cosine is only a noise floor (0.75). Jev grades every retrieved passage against the question in one request, and passages below 0.9 on a 0–3 rubric are dropped (corrective RAG; `src/rag/grading.py`, Decisions › Retrieval thresholds).
-- **Next:** measure instead of spot-checking. A RAGAs set of about 20 question/answer pairs (dev-plan 6.1) would show whether grading costs recall. A cross-encoder reranker is the obvious comparison.
+- **Measured** ([evaluation](evaluation.md)): on 15 golden questions, context recall is 0.97, so grading does not cost recall, but context precision is only 0.65. The useful passage is retrieved, yet often not ranked first.
+- **Next:** a cross-encoder reranker over the fused passages, measured with the same RAGAs set.
 
 ## 2. Chunking: silent truncation
 
@@ -40,7 +41,8 @@ Each item reads **failure → why → what was done → what I'd change next**. 
   - the system prompt requires `[n]` citations and an explicit "the passages don't answer this";
   - Jev grading removes unrelated passages, so the model is not handed misleading context;
   - deterministic facts (check digits, deadlines) come only from tools.
-- **Gap:** nothing checks automatically that each sentence is supported by its cited passage. A faithfulness metric (RAGAs) or a Jev "is this sentence supported" check per citation would close it.
+- **Measured** ([evaluation](evaluation.md)): faithfulness is 0.91. The judge caught small additions ("unverzüglich" where the passage gives only the deadline) and one **wrong answer**. For `gpke-lfa-schweigen`, retrieval missed the single table row with the rule, and the model asserted the opposite instead of saying the passages don't cover it.
+- **Next:** prompt rules against adding wording and against contradicting the sources, row-level chunks for process tables, then re-run the evaluation. At run time, a Jev "is this sentence supported by passage [n]" check per citation would catch such answers before the user sees them.
 
 ## 6. Deterministic tools instead of model arithmetic
 
@@ -78,7 +80,7 @@ Answers follow the question's language, but the knowledge base and the citations
 
 ## Improvements, ranked by value for a real clerk
 
-1. **Evaluation:** a RAGAs set from real clerk questions, run on every KB or prompt change.
+1. **Evaluation at scale:** the 15-question RAGAs set ([evaluation](evaluation.md)) grown with real clerk questions, including "not covered" ones, and run on every KB or prompt change.
 2. **AHB rule checks per Prüfidentifikator** in `explain_edifact`. The tool would say *which* field is missing, not only that APERAK Z29 means "missing" (D5 option b).
 3. **Automated KB updates** when a new format release is published, with a diff of changed rules.
 4. **More processes:** gas (GeLi Gas, WiM Gas) and EEG deadline variants.

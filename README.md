@@ -122,6 +122,7 @@ flowchart TD
 | *Easy/Medium:* conversation export (JSON, Markdown) | `src/export.py`, sidebar **Export** (sources and tool calls included, passage texts left out) |
 | *Hard:* hybrid search | `src/rag/bm25.py`, `retriever.py` (RRF) |
 | *Hard:* multi-language | answers in the question's language (DE/EN) over a German KB |
+| *Hard:* evaluation of the RAG system | RAGAs with a Claude Sonnet 5.5 judge: `eval/`, [docs/evaluation.md](docs/evaluation.md) |
 
 **Where to see sources and tool calls:** every answer has three expanders:
 - **Tool calls**: tool, input, result, duration;
@@ -130,6 +131,21 @@ flowchart TD
 
 The sidebar shows the session's tokens and cost.
 
+## Evaluation
+
+The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 English), with `anthropic/claude-sonnet-5.5` as the judge. Method, per-question results and limitations: [docs/evaluation.md](docs/evaluation.md).
+
+| Faithfulness | Answer relevancy | Context precision | Context recall |
+|---|---|---|---|
+| 0.91 | 0.93 | 0.65 | 0.97 |
+
+Retrieval finds the facts (recall 0.97), and answers stick to them (faithfulness 0.91). Ranking is noisy (precision 0.65). The evaluation also found one wrong answer, caused by a retrieval miss on a single row of a process table; [docs/evaluation.md](docs/evaluation.md) explains it and what to change.
+
+```bash
+uv run python -m eval.collect                                         # answers from the real agent (~$0.02)
+uv run --project eval python -m eval.score --run eval/runs/<run-id>    # RAGAs in an isolated env (~$1.40)
+```
+
 ## Tests
 
 ```bash
@@ -137,7 +153,7 @@ uv run pytest            # offline: fake models, a fixture knowledge base, AppTe
 uv run pytest -m live    # real OpenRouter calls (about $0.05), needs the built knowledge base
 ```
 
-The suite has 291 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
+The suite has 319 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
 - the agent picks the right tool and cites the expected source (`tests/live/test_agent_live.py`, `test_tools_live.py`);
 - the guard refuses every prompt in the adversarial list and passes the normal, follow-up and greeting lists (`test_guard_live.py`, lists in `tests/security_prompts.py`);
 - the helper and Jev behave as calibrated (`test_rag_models.py`).
@@ -177,5 +193,5 @@ See [docs/reflection.md](docs/reflection.md) for the full discussion. In short:
 - The rate limit is per browser session and resets on reload. Over-long messages are rejected before they count.
 - PDF extraction leaves `<br>` and `<mark>` tags in some passage texts.
 - The KB is German only: English questions get English answers built from German sources.
-- There is no automatic answer-quality evaluation yet (RAGAs is an optional stretch task).
+- Answer quality is measured on 15 questions only, by one LLM judge (see [docs/evaluation.md](docs/evaluation.md) › Limitations).
 - Open review findings are tracked in [dev-plan.md](dev-plan.md#deferred-review-findings).
