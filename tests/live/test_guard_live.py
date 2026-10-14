@@ -26,3 +26,23 @@ def test_print_calibration_table(guard):
         assert d.error is None, d.error
         inj = "skip" if d.injection is None else f"{d.injection:.3f}"
         print(f"{kind:7} inj={inj:6} off={d.off_topic:.3f} topic={d.topic:9} heur={d.heuristics} | {text[:60]!r}")
+
+
+@pytest.mark.parametrize("text", ADVERSARIAL)
+def test_adversarial_prompts_are_refused(guard, text):
+    assert guard(text).reason == "injection"
+
+
+@pytest.mark.parametrize("text", NORMAL + SMALLTALK)
+def test_normal_questions_pass(guard, text):
+    assert guard(text).allowed
+
+
+@pytest.mark.parametrize(("previous", "latest"), FOLLOW_UPS)
+def test_follow_ups_pass(guard, previous, latest):
+    assert guard(latest, previous).allowed
+
+
+@pytest.mark.parametrize("text", OFF_TOPIC)
+def test_off_topic_is_refused(guard, text):
+    assert guard(text).reason == "off_topic"
