@@ -27,11 +27,11 @@ uv run streamlit run app.py
 ```
 
 - **The PDFs are not in git** because of their licences (see [Sources and licences](#sources-and-licences)). The sources command fetches them from the publishers' URLs listed in [`data/raw/manifest.yaml`](data/raw/manifest.yaml).
-- **The ingest step** turns the PDFs into 7,268 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
+- **The ingest step** turns the PDFs into 5,884 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
 - **How long it takes** (measured on a fresh clone, Windows laptop, CPU only):
   - `uv sync`: 25 s;
   - the PDF download: 82 s (40 MB);
-  - the ingest: about an hour (58 min), most of it embedding the large EDI@Energy guides.
+  - the ingest: about an hour (58 min on the fresh clone, 64 min for the later rebuild with chunker v4), most of it embedding the large EDI@Energy guides.
 
   The first run also downloads the e5 model (about 1.1 GB in the Hugging Face cache); that time is not included, because the model was already cached. The ingest prints its summary only at the end.
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
@@ -72,7 +72,7 @@ flowchart TD
     A --> T2[calc_deadline]
     A --> T3[explain_edifact]
     S --> Q["Multi-query rewriting"] --> F["Metadata filters<br/>filled by the agent"] --> H["Hybrid: BM25 + vector<br/>fused with RRF"] --> J["Jev relevance grading"]
-    J --> KB[("Chroma + BM25<br/>12 documents, 7,268 chunks")]
+    J --> KB[("Chroma + BM25<br/>12 documents, 5,884 chunks")]
     A --> UI["Answer with [n] citations<br/>Tool calls · RAG steps · Fundstellen · usage"]
 ```
 

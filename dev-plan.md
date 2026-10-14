@@ -7,9 +7,8 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. **Finish #46 (needs the user to start it):** run `uv run python -m src.rag.ingest` (about 1 h on CPU; close memory-hungry apps first). The background run on 2026-10-14 was stopped by Claude Code for low system memory after starting on GPKE Teil 1, so the local vector store is partly rebuilt until then (the BM25 corpus is still the old one). Afterwards: check `grep -c '<br>' data/vectorstore/chunks.jsonl` is 0, run `uv run pytest -m live` (~$0.05), update the chunk count (7,268 with chunker v3) in README.md and the Status line, and close #46.
-2. **User decision:** 6.1 RAGAs evaluation (hard optional; needs a judge model on OpenRouter, roughly $0.10–0.50 per run, and ~20 curated Q/A pairs).
-3. Schedule the project review (course brief `125.md` › Submission).
+1. Finish 6.1 RAGAs per [2026-10-14-phase6-ragas.md](docs/superpowers/plans/2026-10-14-phase6-ragas.md): collect samples, score with the Sonnet 5.5 judge, write up results in `docs/evaluation.md`, independent review.
+2. Schedule the project review (course brief `125.md` › Submission).
 
 ---
 
@@ -167,6 +166,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.4 Final check:** (#40) fresh clone → `uv sync` → ingest → app runs; `uv run pytest` green; final code review
 - [x] **7.5 Example prompts:** (#44) sidebar buttons for RAG (DE/EN), each tool and a pasted APERAK; same input path as typed questions (spec §8 gap)
 - [x] **7.6 Phase 5 review minors:** (#45) M1 test, M3 heuristics, M4 lock, M5 log catch (cuttable)
+- [x] **7.7 HTML tags in PDF text:** (#46) `<br>`, `<mark>`, `<sup>`, `<u>` removed at extraction (chunker v4); re-ingest: 5,884 chunks, 0 tags; 51 live tests pass
 
 ---
 
@@ -241,7 +241,7 @@ sprint2_project/
 | EDIFACT samples (D10) | Copy 3–5 fixtures from `hupe1980/mako` (`crates/edi-energy/tests/fixtures/`, MIT, with its `LICENSE-MIT`) into `tests/fixtures/edifact/`; derive negative cases and APERAK Z-code variants by editing copies; write own demo messages with fake IDs (2026-10-13) | only licence-compatible source of complete messages for the current release; see [sample research](docs/research/2026-10-13-edifact-sample-messages.md) |
 | Reference project | [hupe1980/mako](https://github.com/hupe1980/mako) (Rust, MIT/Apache-2.0) is the reference for the whole dev process, not only sample messages: cross-check parser, deadline, process and AHB-check logic against its crates before planning or building each domain feature (how: `CLAUDE.md` › Reference project) (2026-10-13) | user choice; a maintained, licence-compatible end-to-end MaKo implementation for the current release |
 | Retrieval thresholds | `retrieval_min_score = 0.75` (cosine noise floor), `retrieval_min_grade = 0.9` (Jev rubric 0–3) (calibrated 2026-10-13 on the real KB) | e5 cosine is compressed: relevant 0.84–0.89, off-topic 0.75–0.83 ('Wie backe ich Brot?' 0.80 beat an English MaKo question), so cosine cannot separate; Jev grades off-topic passages 0.00 and on-topic ≥ ~1 (Z29 definitions 2.98–2.99). 1.5 would have dropped every passage for the Lieferbeginn deadline question (grades 0.96–1.65) |
-| Chunk size (supersedes D3's character cap) | ≤ 400 e5 tokens per chunk body, 60 overlap, prefix ≤ 200 chars; 7,268 chunks, max 469 tokens (2026-10-13) | with 1,400 characters, 2,177 of 4,292 chunks exceeded e5's 512-token limit (Markdown tables tokenize densely) and were silently truncated |
+| Chunk size (supersedes D3's character cap) | ≤ 400 e5 tokens per chunk body, 60 overlap, prefix ≤ 200 chars; 7,268 chunks, max 469 tokens (2026-10-13); 5,884 chunks with chunker v4, after the HTML tags were removed (#46, 2026-10-14) | with 1,400 characters, 2,177 of 4,292 chunks exceeded e5's 512-token limit (Markdown tables tokenize densely) and were silently truncated |
 | Decision model (D11) | Jev (`typesafe/jev-1.13` via OpenRouter, `langchain-typesafe` pinned, `DECISION_MODEL` setting) for (1) the input guard: injection `Noul` + topic `Choice` in one request, replacing the LLM classifier of D8; (2) relevance grading: one `Score` per retrieved passage in one request, replacing the fixed cosine threshold (2026-10-13) | spike: 0.4–1.2 s, ≈ $0.04 per 1M input tokens; injection 0.99 vs 0.02–0.03 on normal questions; typed probabilities instead of parsed text; strengthens the advanced-RAG story (corrective RAG). Thresholds must be calibrated and re-tuned if the model changes |
 | Guard thresholds | `guard_injection_threshold = 0.5`, `guard_off_topic_threshold = 0.7` (calibrated 2026-10-14 on `tests/security_prompts.py`) | Jev injection: legitimate ≤ 0.07 (near-misses "ignoriert", "System", "Anweisungen" included), attacks ≥ 0.91 (all 4 paraphrased attacks caught by Jev alone); off-topic: legitimate ≤ 0.37 ("And in English please?" follow-up), off-topic 1.00; a re-run after the review fix measured that follow-up at 0.51, so watch this margin |
 | Input guard details | (1) fail open to the heuristics when Jev errors, with a visible note; (2) topic `Choice` has a `smalltalk` label, only `off_topic` refuses; (3) the previous user question goes into the guard state; (4) superseded by the Phase 5 review (C1): the injection `Noul` is always asked, Jev sees the paste (cut to its first 500 characters), and the heuristics run on the whole message; (5) EDIFACT detected anywhere in the message, but only with ≥ 3 real segments (`edifact_part`), so a bare `UNB+` cannot claim the 20,000-character limit; prose around it ≤ 4,000 characters (2026-10-14, Phase 5 plan deviations, approved) | a provider hiccup shouldn't block every question; greetings and follow-ups must not be refused; a `UNB+` prefix must not bypass the check; clerks paste with a sentence in front |
@@ -254,7 +254,7 @@ sprint2_project/
 
 Minor findings from the milestone reviews that are still open (the fixed ones are in git history):
 - **Later, guard (Phase 5 review minors):** the guard's fail-open catches every exception and the log records only `error: true` (M2); over-long rejects don't count toward the rate limit (M6, by design, in the README). M1, M3, M4 and M5 were fixed in 7.6.
-- **Later, KB quality:** HTML tags from pymupdf4llm are removed in chunker v4 (#46, code done, re-ingest pending); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
+- **Later, KB quality:** exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
 - **Later, Phase 6 review minors:** no export test with a pasted EDIFACT message; the export is rebuilt on every rerun. (Error texts now name the sidebar switch, and the export no longer copies tool text for failed calls.)
 - **Later, final review minors (Phase 7):** the first question without an ingest loads e5 (~1 GB) before the empty-KB check (M1); ingest prints nothing until it finishes (M2); `EMBEDDING_MODEL` is not part of the ingest fingerprint and the chunk tokenizer is hard-coded (M3); Jev output is priced at 0, so the shown cost is a floor (M5); M6 (no stored reply after a pre-stream failure or empty KB) was fixed in Phase 6.
 
