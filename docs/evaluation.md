@@ -6,45 +6,67 @@ How good are the MaKo Copilot's answers, measured rather than spot-checked? This
 - the limits of the numbers;
 - how to reproduce them.
 
-## Results (run 20261014-131809)
+## Results
 
-15 golden questions, answer model `openai/gpt-6-luna` with the app's default retrieval settings, judge `anthropic/claude-sonnet-5.5`. Full tables: [`eval/results/20261014-131809.md`](../eval/results/20261014-131809.md) (scores per question) and [`.json`](../eval/results/20261014-131809.json).
+Two runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
+- **Baseline** (run `20261014-131809`): the agent prompt as built in Phases 3–5.
+- **After the prompt rules** (run `20261014-134745`): three answer-discipline rules added to the agent prompt because of the baseline's findings (see below; issue #47).
 
-| Metric | All (n=15) | German (n=11) | English (n=4) |
+Full tables: [baseline](../eval/results/20261014-131809.md) · [after](../eval/results/20261014-134745.md), each with a `.json` next to it.
+
+| Metric | Baseline | After the prompt rules | Change |
 |---|---|---|---|
-| **Faithfulness** | **0.91** | 0.95 | 0.81 |
-| **Answer relevancy** | **0.93** | 0.92 | 0.93 |
-| **Context precision** | **0.65** | 0.53 | 0.95 |
-| **Context recall** | **0.97** | 0.95 | 1.00 |
+| **Faithfulness** | 0.90 | **0.98** | +0.08 |
+| **Answer relevancy** | 0.93 | **0.93** | ±0 |
+| **Context precision** | 0.68 | **0.71** | +0.03 |
+| **Context recall** | 0.97 | **0.97** | ±0 |
+| Answers fully supported (faithfulness 1.00) | 11 of 15 | **14 of 15** | +3 |
 
-Cost of the run: $0.02 to collect the answers, plus **$1.39 for the judge**. That is 150 calls, 486k input and 42k output tokens, mostly context precision, which makes one judge call per retrieved passage.
+By language (after): faithfulness 0.97 German / 1.00 English; context precision 0.62 German / 0.95 English.
+
+**Cost.**
+- Collecting the answers costs about $0.02 per run.
+- The judge spent $1.56 on the baseline and $0.85 on the second run; the second run reused cached judgements for the parts that hadn't changed.
+- A **cold run with an empty cache costs about $1.90–2.00** for about 200 judge calls. Most of them come from context precision, which makes one call per retrieved passage.
+- The result files show the spend and this estimate.
 
 ### What the numbers say
 
 - **Retrieval finds the facts (recall 0.97).** For 14 of 15 questions, the passages contained everything the reference answer needs. Multi-query rewriting, metadata filters, hybrid search and Jev grading together do their job.
-- **The answers stick to the passages (faithfulness 0.91) and address the question (answer relevancy 0.93).** 11 of 15 answers are fully supported.
-- **Retrieval ranking is noisy (context precision 0.65, German 0.53).** The useful passage is usually among the six, but often not first; neighbouring steps of the same process table rank above it. This happens even with a single search (`wim-antwort-abmeldung` 0.33). Three German questions also led the agent to search two or three times (12–18 passages), which adds more noise. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
+- **The answers stick to the passages (faithfulness 0.98 after the rules) and address the question (answer relevancy 0.93).**
+- **Retrieval ranking is noisy (context precision 0.71; German 0.62).** The useful passage is usually among the six, but often not first, because neighbouring steps of the same process table rank above it. This happens with a single search too (`wim-nb-antwort` 0.20). Three or four German questions per run also led the agent to search two or three times, which adds more passages. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
 
-### The weak spots, and why
+### What the baseline found
 
-| Question | Score | What happened |
+| Question | Baseline score | What happened |
 |---|---|---|
-| `gpke-lfa-schweigen` | recall 0.50, faithfulness 0.80 | **A wrong answer.** The rule ("if the old supplier doesn't answer by 09:00, this counts as confirmation") is in the knowledge base, but in one chunk (GPKE Teil 2, p. 22) that none of the three searches returned. The model then claimed the opposite instead of saying the passages don't cover it. Two failures in a row: a retrieval miss on a single row of a large process table (known from the Phase 3 review), and the answer model not following its "say so plainly" rule. |
+| `gpke-lfa-schweigen` | recall 0.50, faithfulness 0.60 | **A wrong answer.** The rule ("if the old supplier doesn't answer by 09:00, this counts as confirmation") is in the knowledge base, but in one chunk (GPKE Teil 2, p. 22) that none of the agent's searches returned. The model then claimed the opposite, that silence is *not* consent, instead of saying the passages don't cover it. Two failures in a row: a retrieval miss on a single row of a large process table (known from the Phase 3 review), and the answer model not following its "say so plainly" rule. |
 | `wim-kuendigung-antwort` (EN) | faithfulness 0.50 | The deadline is right, but the model added "without undue delay", which the passage doesn't say for this step, and wrote "received" where the rule counts from the day of transmission. |
-| `wim-mitteilung-gesamtvorgang` | faithfulness 0.67 | Again an added "unverzüglich", plus a meta sentence ("for a calendar date I need the confirmed start"), which the judge counts as a claim. |
-| `wim-geraeteuebernahme-angebot` (EN question, German answer) | faithfulness 0.75 | It expanded the abbreviation ÜT wrongly ("Übertragungszeitpunkt" instead of Übermittlungstag) and added "unverzüglich". |
+| `wim-mitteilung-gesamtvorgang` | faithfulness 0.67 | An added "unverzüglich", plus a meta sentence ("for a calendar date I need the confirmed start"), which the judge counts as a claim. |
+| `wim-geraeteuebernahme-angebot` (EN) | faithfulness 0.75 | It expanded ÜT wrongly ("Übertragungszeitpunkt" instead of Übermittlungstag), added "unverzüglich", and answered an English question in German. |
 
-So the faithfulness metric caught real, if small, inaccuracies. The habit of adding "unverzüglich" comes from GPKE wording, where many steps do say it, and the model generalises it. One answer to an English question (`wim-geraeteuebernahme-angebot`) came back in German, which breaks the app's own language rule. Answer relevancy still scored it 0.88, because e5 is multilingual, so this metric does not catch the wrong language. A language check would.
+So the metrics caught real, if mostly small, inaccuracies. The habit of adding "unverzüglich" comes from GPKE wording, where many steps do say it, and the model generalises it.
+
+### What we changed, and what moved
+
+Three rules were added to the agent prompt (`src/agent.py`, test `test_prompt_has_the_answer_discipline_rules_from_the_ragas_run`):
+1. State deadlines with the passage's wording for that step: no added qualifiers such as "unverzüglich", and ÜT means Übermittlungstag.
+2. Never state the opposite of a passage. If no passage states the rule, say the passages don't cover it, even when a neighbouring rule seems to imply an answer.
+3. Answer in the question's language even when the passages are German.
+
+Results:
+- **Faithfulness 0.90 → 0.98; fully supported answers 11 → 14 of 15.**
+- **The English answers are now all faithful** (0.81 → 1.00). The device-takeover question is now answered in English with the right expansion of ÜT, and the termination answer counts from the day of transmission.
+- **`gpke-lfa-schweigen` no longer contradicts the source.** The answer now describes what the passages do say: the grid operator ends the old supplier's assignment, by 12:00. It no longer claims that silence is not consent. **But the retrieval miss remains** (recall 0.50): the passage with the rule still isn't found, so the answer is incomplete rather than wrong. That needs a retrieval fix, not a prompt fix.
+- **`wim-mitteilung-gesamtvorgang` did not move** (0.67). The model still adds "unverzüglich" and the meta sentence there, so rule 1 is not followed every time.
+- Answer relevancy and recall did not change, as expected: the rules don't touch retrieval or topic. The small precision change (0.68 → 0.71) is noise from different search queries, not an effect of the rules.
+- **A caveat on the comparison:** answers come from a model with some randomness, so a second run of the same prompt would also vary. With 15 questions, the clear signals are the ones tied to specific failures that disappeared: the contradicted source, the wrong language, the wrong ÜT. The faithfulness average on its own is weaker evidence.
 
 ### What we would change next
 
-1. **Retrieval of single table rows:** add a reranker over the fused passages, or a second, row-level chunking of process tables, so a rule like "silence counts as confirmation" is its own passage. Measure the effect with this set, by context recall on `gpke-lfa-schweigen` and context precision overall.
-2. **Fewer, better searches:** context precision suffers when the agent searches three times. Pass the first search's passages to the next query as negative examples, or cap the agent at two searches per question.
-3. **Answer discipline:**
-   - add to the agent prompt "state only the deadline wording the passage gives; do not add 'unverzüglich'";
-   - add "never contradict a passage; if no passage states the rule, say so";
-   - re-run this evaluation to see faithfulness move.
-4. **A larger and harder set:** 15 questions are enough to find failure modes, not to compare small changes. Add multi-hop and "not covered" questions (where the right answer is to decline), and questions for each message type.
+1. **Retrieval of single table rows:** a reranker over the fused passages, or row-level chunks for process tables, so a rule like "silence counts as confirmation" is its own passage. Success means context recall 1.00 on `gpke-lfa-schweigen` and higher context precision overall.
+2. **Fewer, better searches:** pass the first search's passages to the next query as negative examples, or cap the agent at two searches per question.
+3. **A larger and harder set:** 15 questions are enough to find failure modes, not to compare small changes. Add multi-hop questions, "not covered" questions (where the right answer is to decline), questions per message type, and repeated runs to measure answer variance.
 
 ## What is measured
 
@@ -117,7 +139,7 @@ Why two environments: adding `ragas` to the app's lockfile would downgrade `open
 ```bash
 uv run python -m eval.collect                                   # ~2 min, about $0.02 (answer, helper and Jev models)
 uv sync --project eval                                          # once: the isolated scorer environment
-uv run --project eval python -m eval.score --run eval/runs/<run-id>        # prints the report and the judge cost
+uv run --project eval python -m eval.score --run eval/runs/<run-id>        # prints the report; cold run ≈ $2, re-runs hit the cache
 uv run --project eval python -m eval.score --run eval/runs/<run-id> --limit 2   # smoke test on 2 questions
 ```
 
@@ -125,9 +147,10 @@ The knowledge base must be built first (`uv run python -m src.rag.ingest`), and 
 
 ## Limitations
 
-- **15 questions, one run, one judge.** The scores show failure modes and orders of magnitude, not small differences. An LLM judge is itself fallible; a second judge model would show how stable the scores are.
+- **15 questions, one run per prompt version, one judge.** The scores show failure modes and orders of magnitude, not small differences. An LLM judge is itself fallible; a second judge model would show how stable the scores are.
 - **Answer relevancy is compressed.** It uses e5 cosine similarity, which sits in a narrow high band for any on-topic text (dev-plan › Retrieval thresholds). Use it to compare runs of this setup, not against published RAGAs numbers, which use OpenAI embeddings.
 - **The disclaimer is removed before judging.** Every answer ends with "operational help, not legal advice; the cited PDF is binding". The judge would count it as claims the passages don't support (a correct answer scored 0.33 in the smoke run), so faithfulness and answer relevancy judge the answer without that sentence (`eval/report.py` `strip_disclaimer`, tested on all 15 answers).
-- **Tool results are not contexts.** Three answers also called `calc_deadline`. Its output isn't a passage, so a statement taken from it can count as unsupported. These rows are flagged "also used calc_deadline" in the result table. The deterministic tools are covered by their own unit tests and live tests.
+- **Tool results are not contexts.** Three answers per run also called `calc_deadline`. Its output isn't a passage, so a statement taken from it can count as unsupported. These rows are flagged "also used calc_deadline" in the result table. The deterministic tools are covered by their own unit tests and live tests.
 - **German prompt adaptation** translates RAGAs' few-shot examples, not its instructions. Its effect on the scores was not measured separately.
+- **Passages repeated across searches count once.** When the agent searches several times, the passages of all searches form one list in citation order, so context precision partly judges the order of the searches, not only the ranking within one.
 - **Licensed sources:** the questions and references are our own paraphrases of verified facts. The committed results hold scores only.

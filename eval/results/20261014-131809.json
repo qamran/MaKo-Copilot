@@ -26,18 +26,20 @@
     },
     "collect_cost_usd": 0.02000944,
     "judge_model": "anthropic/claude-sonnet-5.5",
-    "judge_calls": 150,
-    "judge_input_tokens": 485631,
-    "judge_output_tokens": 41686,
-    "judge_cost_usd": 1.388122,
+    "judge_calls": 158,
+    "judge_cost_usd": 1.558,
+    "judge_calls_this_invocation": 0,
+    "judge_cost_this_invocation_usd": 0.0,
     "scored": 15,
-    "score_seconds": 162.4,
-    "ragas_prompt_language": "german (few-shot)"
+    "score_seconds": 1.7,
+    "ragas_prompt_language": "german (few-shot examples)",
+    "judge_calls_expected_cold": 201,
+    "judge_cost_cold_estimate_usd": 1.98
   },
   "summary": {
     "all": {
       "faithfulness": {
-        "mean": 0.9144444444444445,
+        "mean": 0.9011111111111111,
         "n": 15,
         "missing": 0
       },
@@ -47,7 +49,7 @@
         "missing": 0
       },
       "context_precision": {
-        "mean": 0.6463148147688058,
+        "mean": 0.6829682539157255,
         "n": 15,
         "missing": 0
       },
@@ -59,7 +61,7 @@
     },
     "de": {
       "faithfulness": {
-        "mean": 0.9515151515151515,
+        "mean": 0.9333333333333332,
         "n": 11,
         "missing": 0
       },
@@ -69,7 +71,7 @@
         "missing": 0
       },
       "context_precision": {
-        "mean": 0.5349747474407534,
+        "mean": 0.5849567099138258,
         "n": 11,
         "missing": 0
       },
@@ -108,10 +110,11 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9063621925429161,
-      "context_precision": 0.1249999999875,
+      "context_precision": 0.16666666665,
       "context_recall": 1.0,
       "errors": {}
     },
@@ -120,6 +123,7 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [
         "calc_deadline"
       ],
@@ -134,6 +138,7 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9282886122318287,
@@ -146,6 +151,7 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9424476479679345,
@@ -158,6 +164,7 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9451063129655709,
@@ -170,6 +177,7 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9714615977501501,
@@ -182,10 +190,11 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.8580158975732144,
-      "context_precision": 0.2666666666577778,
+      "context_precision": 0.26785714284375,
       "context_recall": 1.0,
       "errors": {}
     },
@@ -194,12 +203,13 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [
         "calc_deadline"
       ],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9339202141545414,
-      "context_precision": 0.3472222222106481,
+      "context_precision": 0.33333333331666665,
       "context_recall": 1.0,
       "errors": {}
     },
@@ -208,10 +218,11 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
-      "faithfulness": 0.8,
+      "faithfulness": 0.6,
       "answer_relevancy": 0.8830904832620434,
-      "context_precision": 0.47916666665069446,
+      "context_precision": 0.9999999999,
       "context_recall": 0.5,
       "errors": {}
     },
@@ -220,6 +231,7 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.920117399102396,
@@ -232,6 +244,7 @@
       "language": "de",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [
         "calc_deadline"
       ],
@@ -246,6 +259,7 @@
       "language": "en",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 0.5,
       "answer_relevancy": 0.9243676792869747,
@@ -258,6 +272,7 @@
       "language": "en",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 0.75,
       "answer_relevancy": 0.878123971405978,
@@ -270,6 +285,7 @@
       "language": "en",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9371241787092099,
@@ -282,6 +298,7 @@
       "language": "en",
       "searched": true,
       "is_refusal": false,
+      "no_passages": false,
       "extra_tools": [],
       "faithfulness": 1.0,
       "answer_relevancy": 0.9839589630347577,

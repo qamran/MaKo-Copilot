@@ -157,15 +157,21 @@ async def main(run_dir: Path, limit: int | None) -> None:
     gate = asyncio.Semaphore(CONCURRENCY)
     rows = await asyncio.gather(*(score_sample(x, faith, relevancy, precision, recall, gate) for x in samples))
 
-    meta = {**meta, "judge_model": JUDGE, "judge_calls": meter.calls, "judge_input_tokens": meter.input_tokens,
-            "judge_output_tokens": meter.output_tokens, "judge_cost_usd": meter.cost, "scored": len(rows),
+    # Spend accumulates across invocations for the same run: a re-score that hits the cache costs nothing new.
+    suffix = f"-first{limit}" if limit else ""
+    previous_path = RESULTS / f"{meta['run_id']}{suffix}.json"
+    previous = json.loads(previous_path.read_text(encoding="utf-8"))["meta"] if previous_path.exists() else {}
+    calls = previous.get("judge_calls", 0) + meter.calls
+    cost = (previous.get("judge_cost_usd") or 0) + (meter.cost or 0)
+    meta = {**meta, "judge_model": JUDGE, "judge_calls": calls, "judge_cost_usd": round(cost, 4),
+            "judge_calls_this_invocation": meter.calls, "judge_cost_this_invocation_usd": meter.cost, "scored": len(rows),
             "score_seconds": round(time.perf_counter() - started, 1), "ragas_prompt_language": prompt_language}
     # The meter only sees calls that missed the judge cache; a cold run makes about expected_judge_calls (review I1).
     expected = expected_judge_calls(samples)
     meta["judge_calls_expected_cold"] = expected
-    meta["judge_cost_cold_estimate_usd"] = (
-        round(meter.cost * expected / meter.calls, 2) if meter.cost and meter.calls else None
-    )
+    # Extrapolate only from a fair share of uncached calls: a few long calls would overstate it.
+    reliable = cost and calls >= expected / 4
+    meta["judge_cost_cold_estimate_usd"] = round(cost * expected / calls, 2) if reliable else None
     summary = aggregate(rows)
     payload = json.dumps({"meta": meta, "summary": summary, "rows": public_rows(rows)}, ensure_ascii=False, indent=2)
     report = render_markdown(rows, meta, summary)
@@ -173,7 +179,6 @@ async def main(run_dir: Path, limit: int | None) -> None:
     assert_no_passage_text(report, samples)
 
     RESULTS.mkdir(parents=True, exist_ok=True)
-    suffix = f"-first{limit}" if limit else ""
     (RESULTS / f"{meta['run_id']}{suffix}.json").write_text(payload, encoding="utf-8")
     (RESULTS / f"{meta['run_id']}{suffix}.md").write_text(report, encoding="utf-8")
     print(report)
@@ -182,6 +187,9 @@ async def main(run_dir: Path, limit: int | None) -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the Windows console (cp1252) cannot print "≈"
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run", type=Path, required=True, help="eval/runs/<run-id> written by eval.collect")
     parser.add_argument("--limit", type=int, default=None, help="score only the first N samples (smoke test)")

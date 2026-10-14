@@ -3,12 +3,12 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-14):** All phases done: 0–5, 7, and the stretch items 6.1 (RAGAs evaluation), 6.2 (conversation export) and 6.3 (answer-model switcher), each with an independent review. Knowledge base rebuilt with chunker v4 (5,884 chunks, no HTML tags). Final check on a fresh clone of the `turing` repo passed; RAGAs on 15 golden questions: faithfulness 0.91, answer relevancy 0.93, context precision 0.65, context recall 0.97. Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
+> **Status (2026-10-14):** All phases done: 0–5, 7, and the stretch items 6.1–6.4 (RAGAs evaluation, conversation export, answer-model switcher, prompt rules from the evaluation), each with an independent review. Knowledge base rebuilt with chunker v4 (5,884 chunks, no HTML tags). Final check on a fresh clone of the `turing` repo passed. RAGAs on 15 golden questions after the prompt rules: faithfulness 0.98, answer relevancy 0.93, context precision 0.71, context recall 0.97 (baseline 0.90 / 0.93 / 0.68 / 0.97). Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
 
 ## Next steps
 
-1. **User decision:** act on the evaluation findings before the review? Options in `docs/evaluation.md` › What we would change next: prompt rules against added wording and against contradicting sources (cheap, then re-run RAGAs ≈ $1.40), row-level chunks or a reranker for process tables (more effort).
-2. Schedule the project review (course brief `125.md` › Submission).
+1. Schedule the project review (course brief `125.md` › Submission). The project is complete; everything below is optional.
+2. Optional, if time remains: fix the remaining retrieval miss (row-level chunks or a reranker for process tables; success = context recall 1.00 on `gpke-lfa-schweigen` in a RAGAs re-run, ≈ $2) — see `docs/evaluation.md` › What we would change next.
 
 ---
 
@@ -157,6 +157,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **6.1 RAGAs evaluation:** (#34) ~20 Q/A pairs in `eval/` (hard optional)
 - [x] **6.2 Conversation export:** (#35) JSON/MD via `st.download_button` (easy optional)
 - [x] **6.3 Model switcher:** (#36) sidebar choice of answer model (medium optional)
+- [x] **6.4 Answer-discipline prompt rules:** (#47) from the RAGAs findings: deadline wording as in the passage, never contradict or fill gaps, answer language; re-run: faithfulness 0.90 → 0.98; 51 live tests pass
 
 ## Phase 7: Polish and submission (~4 h)
 
@@ -246,7 +247,7 @@ sprint2_project/
 | Guard thresholds | `guard_injection_threshold = 0.5`, `guard_off_topic_threshold = 0.7` (calibrated 2026-10-14 on `tests/security_prompts.py`) | Jev injection: legitimate ≤ 0.07 (near-misses "ignoriert", "System", "Anweisungen" included), attacks ≥ 0.91 (all 4 paraphrased attacks caught by Jev alone); off-topic: legitimate ≤ 0.37 ("And in English please?" follow-up), off-topic 1.00; a re-run after the review fix measured that follow-up at 0.51, so watch this margin |
 | Input guard details | (1) fail open to the heuristics when Jev errors, with a visible note; (2) topic `Choice` has a `smalltalk` label, only `off_topic` refuses; (3) the previous user question goes into the guard state; (4) superseded by the Phase 5 review (C1): the injection `Noul` is always asked, Jev sees the paste (cut to its first 500 characters), and the heuristics run on the whole message; (5) EDIFACT detected anywhere in the message, but only with ≥ 3 real segments (`edifact_part`), so a bare `UNB+` cannot claim the 20,000-character limit; prose around it ≤ 4,000 characters (2026-10-14, Phase 5 plan deviations, approved) | a provider hiccup shouldn't block every question; greetings and follow-ups must not be refused; a `UNB+` prefix must not bypass the check; clerks paste with a sentence in front |
 | RAGAs setup (6.1) | Two steps: `eval/collect.py` in the app env (real agent, gitignored samples) and `eval/score.py` in an isolated uv project (`eval/pyproject.toml`); ragas 0.4.3 collections API; German few-shot adaptation; the disclaimer is removed before judging; refusals skip answer relevancy; no-search samples skip context metrics (2026-10-14) | ragas would downgrade `openai` 3.29 → 3.3 in the app lock; licensed passages must not be committed; the disclaimer scored a correct answer 0.33 |
-| RAGAs results (6.1) | Faithfulness 0.91, answer relevancy 0.93, context precision 0.65, context recall 0.97 on 15 questions; judge cost $1.39 (2026-10-14) | found one wrong answer (retrieval miss on a GPKE table row + model contradicted the source) and the habit of adding "unverzüglich"; see `docs/evaluation.md` |
+| RAGAs results (6.1, 6.4) | Baseline: faithfulness 0.90, answer relevancy 0.93, context precision 0.68, context recall 0.97. After three answer-discipline prompt rules (#47): 0.98 / 0.93 / 0.71 / 0.97, fully supported answers 11 → 14 of 15. Cold run ≈ $2 judge cost (2026-10-14) | baseline found a wrong answer (retrieval miss on a GPKE table row + model contradicted the source), added "unverzüglich", wrong ÜT, wrong answer language; the rules removed the contradiction and the language error; the retrieval miss remains; see `docs/evaluation.md` |
 | RAGAs judge (6.1) | `anthropic/claude-sonnet-5.5` via OpenRouter as the judge; local e5 for answer-relevancy embeddings (2026-10-14, user approved) | a different model family from the answer model (`gpt-6-luna`), so no self-preference bias; strong at claim-by-claim checks of German regulatory text; already verified with the course key; ~$0.30–0.60 per run. Rejected: Opus 4.7 (advanced tier only, ~5× cost), Gemini Flash (weaker), GPT models (same family) |
 | Model switcher (6.3) | Sidebar switch for the answer model only: `openai/gpt-6-luna` (default), `anthropic/claude-haiku-4.5`, `anthropic/claude-sonnet-5.5`; helper and Jev stay fixed (2026-10-14) | their prompts and thresholds were tuned for them; live check: all three answer with the right tool, $0.0005 / $0.0088 / $0.0226 per ID-check question |
 | Vector store | Chroma (persistent, local) | simple and supports metadata filtering |
