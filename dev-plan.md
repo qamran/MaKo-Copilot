@@ -145,7 +145,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 
 **Done when:** an adversarial prompt list in `tests/` is handled correctly, and token/cost per turn shows in the sidebar.
 
-- [ ] **5.1 Input validation:** (#28) empty guard, max length (4k / 20k for EDIFACT), control-char stripping, per-session rate limit
+- [x] **5.1 Input validation:** (#28) empty guard, max length (4k / 20k for EDIFACT), control-char stripping, per-session rate limit
 - [ ] **5.2 Prompt-injection protection** (#29) *(medium optional)*: DE/EN heuristic patterns + Jev injection check (`Noul`, D11) per user message (EDIFACT pastes skip it); retrieved text treated as data
 - [ ] **5.3 Domain safety:** (#30) disclaimer (operational help, not legal advice); off-topic refusal driven by a Jev `Choice` in the same request as the injection check (D11)
 - [ ] **5.4 Error handling:** (#31) OpenRouter errors, rate limits, timeouts, empty vector store → friendly `st.error`

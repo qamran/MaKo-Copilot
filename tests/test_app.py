@@ -243,3 +243,21 @@ def test_failed_tool_call_card_shows_the_error(app_env, monkeypatch):
     text = " ".join(m.value for m in expander(at, "Tool calls").markdown)
     assert "failed" in text and "calc_deadline" in text
     assert "passages" not in text
+
+
+def test_too_long_question_shows_a_warning_and_no_turn(app_env):
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.chat_input[0].set_value("a" * 4001).run()
+    assert not at.exception
+    assert "4,000" in at.warning[0].value
+    assert len(at.chat_message) == 0
+
+
+def test_rate_limit_stops_the_21st_message(app_env, monkeypatch):
+    from src.security import validation
+
+    monkeypatch.setattr(validation.RateLimiter, "allow", lambda self: 42.0)
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.chat_input[0].set_value("Frist?").run()
+    assert "42" in at.warning[0].value
+    assert len(at.chat_message) == 0

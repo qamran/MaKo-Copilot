@@ -9,6 +9,7 @@ from src.rag import bm25 as keyword
 from src.rag import grading, query_translation, store
 from src.rag.retriever import RetrievalOptions, RetrievalResult
 from src.rag.search_tool import RagContext
+from src.security import validation
 from src.tools.common import ToolRecord
 
 st.set_page_config(page_title="MaKo Copilot", page_icon="⚡")
@@ -134,9 +135,7 @@ for message in st.session_state.messages:
             render_rag_steps(message["results"])
             render_sources(message["results"])
 
-question = st.chat_input("Ask about MaKo processes, deadlines or messages…", submit_mode="disable")
-if question and question.strip():
-    question = question.strip()
+def run_turn(question: str) -> None:
     history = [(m["role"], m["content"]) for m in st.session_state.messages]
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
@@ -147,7 +146,7 @@ if question and question.strip():
             st.error("The knowledge base is empty. Build it first with `uv run python -m src.rag.ingest`.")
             knowledge_base.clear()  # reopen the store on the next question, after ingest has run
             bm25_index.clear()
-            st.stop()
+            return
         settings = config.get_settings()
         options = RetrievalOptions(
             multi_query=multi_query, use_filters=use_filters, hybrid=hybrid, grade=grade, k=k,
@@ -182,3 +181,20 @@ if question and question.strip():
         render_rag_steps(results)
         render_sources(results)
     st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools})
+
+
+if "limiter" not in st.session_state:
+    st.session_state.limiter = validation.RateLimiter()
+
+raw = st.chat_input(
+    "Ask about MaKo processes, deadlines or messages…", submit_mode="disable", max_chars=validation.MAX_EDIFACT_CHARS
+)
+checked = validation.check_input(raw) if raw else None
+if checked and not checked.ok and checked.reason != "empty":
+    st.warning(checked.reason)
+elif checked and checked.ok:
+    wait = st.session_state.limiter.allow()
+    if wait is not None:
+        st.warning(f"Too many messages: please wait {wait:.0f} seconds (limit: 20 per 5 minutes).")
+    else:
+        run_turn(checked.text)
