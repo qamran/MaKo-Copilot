@@ -7,7 +7,7 @@ import streamlit as st
 from pydantic import ValidationError
 
 from src import agent as copilot
-from src import config, llm, observability
+from src import config, examples, llm, observability
 from src.errors import friendly_error
 from src.rag import bm25 as keyword
 from src.rag import grading, query_translation, store
@@ -143,6 +143,10 @@ def render_sources(results) -> None:
 
 with st.sidebar:
     st.info("Operational help, not legal advice. The cited PDF is binding.")
+    st.subheader("Try an example")
+    for i, (label, _) in enumerate(examples.EXAMPLES):
+        if st.button(label, key=f"example_{i}", width="stretch"):
+            st.session_state.pending_example = examples.example_prompt(i)
     st.subheader("Retrieval")
     multi_query = st.toggle("Query rewriting (multi-query)", value=True, key="multi_query")
     use_filters = st.toggle("Metadata filters", value=True, key="use_filters")
@@ -291,7 +295,7 @@ if "session_id" not in st.session_state:
 
 raw = st.chat_input(
     "Ask about MaKo processes, deadlines or messages…", submit_mode="disable", max_chars=validation.MAX_EDIFACT_CHARS
-)
+) or st.session_state.pop("pending_example", None)  # a sidebar example takes the same path as typed input
 started = time.perf_counter()
 checked = validation.check_input(raw) if raw else None
 if checked and not checked.ok and checked.reason != "empty":

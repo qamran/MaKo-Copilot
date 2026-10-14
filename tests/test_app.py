@@ -417,3 +417,32 @@ def test_failure_before_the_stream_is_friendly_logged_and_left_out_of_history(ap
     assert at.session_state.messages[0].get("skip_history")
     _, (record,) = read_log(tmp_path)
     assert record["outcome"] == "error" and record["error_type"] == "RuntimeError"
+
+
+def test_example_button_runs_a_turn_like_typed_input(app_env):
+    from src.examples import example_prompt
+
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.sidebar.button(key="example_0").click().run()
+    assert not at.exception
+    assert at.session_state.messages[0]["content"] == example_prompt(0)
+    assert len(at.chat_message) == 2
+
+
+def test_example_button_respects_the_rate_limit(app_env, monkeypatch):
+    from src.security import validation
+
+    monkeypatch.setattr(validation.RateLimiter, "allow", lambda self: 42.0)
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.sidebar.button(key="example_1").click().run()
+    assert "42" in at.warning[0].value
+    assert len(at.chat_message) == 0
+
+
+def test_example_click_is_used_once(app_env):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.sidebar.button(key="example_0").click().run()
+    at.run()  # a plain rerun (e.g. a toggle) must not ask the example again
+    assert len([m for m in at.session_state.messages if m["role"] == "user"]) == 1
