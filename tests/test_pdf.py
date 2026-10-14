@@ -65,4 +65,4 @@ def test_comparison_signs_in_text_survive_the_cleanup():
 def test_chunker_version_changed_so_old_chunks_are_reindexed():
     from src.rag.chunking import CHUNKER_VERSION
 
-    assert CHUNKER_VERSION == "4"
+    assert int(CHUNKER_VERSION) >= 4

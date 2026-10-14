@@ -99,3 +99,115 @@ def test_overlong_heading_prefix_is_shortened():
 def test_table_of_contents_heading_is_not_part_of_the_path():
     pages = [Page(1, "# Inhaltsverzeichnis\n1 Einleitung ..... 3\n## 2.1 Ortsangabe des AHB-Fehlers\nText")]
     assert [s.path for s in split_sections(pages)] == [(), ("2.1 Ortsangabe des AHB-Fehlers",)]
+
+
+# A GPKE process table as pymupdf4llm extracts it: row Nr. 4 continues over a page break, the header is repeated
+# in the middle of the row, and continuation lines (empty first cell) carry text in their own columns.
+PROCESS_TABLE_PAGES = [
+    Page(
+        20,
+        "## 2.1.2 SD: Lieferbeginn\n"
+        "Einleitender Satz vor der Tabelle.\n\n"
+        "|**Nr.**|**Aktion**|**Frist**|**Hinweis/Bemerkung**|\n"
+        "|---|---|---|---|\n"
+        "|3|Anfrage zur Beendigung der Zuordnung|Parallel zu Nr. 2.|Der NB teilt dem LFA mit, dass eine Anmeldung vorliegt.|\n"
+        "||||Hinweis: Die Anfrage ist auch dann zu versenden.|\n"
+        "|4|Antwort auf Anfrage zur Beendigung der|Unverzüglich, jedoch spätester ÜZ ist|Die Anfrage dient der Behebung eines|\n"
+        "|**Nr.**|**Aktion**|**Frist**|**Hinweis/Bemerkung**|\n"
+        "|---|---|---|---|\n"
+        "||Zuordnung des LFA|09:00 Uhr des 1. WT nach dem ÜT von Nr. 1.|Abmeldeversäumnisses des LFA.|\n",
+    ),
+    Page(
+        21,
+        "|**Nr.**| **Aktion**|**Frist**|**Hinweis/Bemerkung**|\n"
+        "|---|---|---|---|\n"
+        "||||Hinweis: Verstreicht die Frist, ohne dass eine Antwort beim NB eingeht, gilt dies als Bestätigung nach Fall a).|\n"
+        "|5|Zuordnung des LFN|Unverzüglich, jedoch spätester ÜZ ist 11:00 Uhr des 1. WT nach dem ÜT von Nr. 1.|Der NB stimmt der Anmeldung zu.|\n"
+        "\nText nach der Tabelle.\n",
+    ),
+]
+
+
+def _chunk_with(chunks, text):
+    (chunk,) = [c for c in chunks if text in c.page_content]
+    return chunk
+
+
+def test_process_table_row_is_reassembled_into_one_chunk():
+    chunks = chunk_document(DOC, PROCESS_TABLE_PAGES, count_tokens=words)
+    row4 = _chunk_with(chunks, "gilt dies als Bestätigung")
+    assert "Nr. 4 · Antwort auf Anfrage zur Beendigung der Zuordnung des LFA" in row4.page_content
+    assert "Frist: Unverzüglich, jedoch spätester ÜZ ist 09:00 Uhr des 1. WT nach dem ÜT von Nr. 1." in row4.page_content
+    assert "Die Anfrage dient der Behebung eines Abmeldeversäumnisses des LFA." in row4.page_content
+    assert "11:00" not in row4.page_content  # Nr. 5 is its own chunk
+    assert "**Nr.**" not in row4.page_content  # repeated headers are dropped
+
+
+def test_each_process_row_is_its_own_chunk_with_the_page_of_its_first_line():
+    chunks = chunk_document(DOC, PROCESS_TABLE_PAGES, count_tokens=words)
+    row3 = _chunk_with(chunks, "Nr. 3 ·")
+    assert "Hinweis: Die Anfrage ist auch dann zu versenden." in row3.page_content
+    assert row3.metadata["page"] == 20
+    assert _chunk_with(chunks, "Nr. 4 ·").metadata["page"] == 20
+    assert _chunk_with(chunks, "Nr. 5 ·").metadata["page"] == 21
+    assert all(c.page_content.startswith("GPKE Teil 2 › 2.1.2 SD: Lieferbeginn\n\n") for c in chunks)
+    assert [c.metadata["chunk_id"] for c in chunks] == [f"gpke-teil2.pdf:{n:05d}" for n in range(len(chunks))]
+
+
+def test_prose_around_a_process_table_is_kept():
+    chunks = chunk_document(DOC, PROCESS_TABLE_PAGES, count_tokens=words)
+    assert _chunk_with(chunks, "Einleitender Satz vor der Tabelle.").metadata["page"] == 20
+    assert _chunk_with(chunks, "Text nach der Tabelle.").metadata["page"] == 21
+
+
+def test_process_header_with_an_empty_cell_still_maps_the_columns():
+    page = Page(
+        5,
+        "# Sperren\n|Nr.|Aktion||Frist|Hinweis/Bemerkung|\n|---|---|---|---|---|\n"
+        "|1|Sperrauftrag||12. WT vor dem Sperrtermin.|Der LF beauftragt den NB.|\n",
+    )
+    (c,) = chunk_document(DOC, [page], count_tokens=words)
+    assert "Nr. 1 · Sperrauftrag · Frist: 12. WT vor dem Sperrtermin." in c.page_content
+    assert c.page_content.rstrip().endswith("Der LF beauftragt den NB.")
+
+
+def test_long_process_row_repeats_the_row_prefix_in_every_piece():
+    hinweis = "Der LFA prüft den Sachverhalt sorgfältig. " * 150
+    page = Page(
+        1,
+        "# Tabelle\n|Nr.|Aktion|Frist|Hinweis/Bemerkung|\n|---|---|---|---|\n"
+        f"|4|Antwort|09:00 Uhr|{hinweis}|\n||||Verstreicht die Frist, gilt dies als Bestätigung.|\n",
+    )
+    chunks = chunk_document(DOC, [page], count_tokens=words)
+    assert len(chunks) > 1
+    assert all("Nr. 4 · Antwort · Frist: 09:00 Uhr" in c.page_content for c in chunks)
+    assert all(words(c.page_content.split("\n\n", 1)[1]) <= CHUNK_TOKENS for c in chunks)
+    assert "gilt dies als Bestätigung" in chunks[-1].page_content
+
+
+def test_non_process_tables_are_chunked_as_before():
+    text = "# 8.5 Segmente\n|Zähler|Nr|Bez|Name|\n|---|---|---|---|\n|0010|1|UNH|Nachrichtenkopf|\n||||Fortsetzung|\n"
+    (c,) = chunk_document(DOC, [Page(1, text)], count_tokens=words)
+    assert "|Zähler|Nr|Bez|Name|" in c.page_content
+    assert "||||Fortsetzung|" in c.page_content
+
+
+def test_separator_after_a_row_does_not_end_the_process_table():
+    """MaBiS: pymupdf4llm puts a |---| line after an ordinary row at page breaks."""
+    page = Page(
+        29,
+        "# Abmeldung BG\n|**Nr.**|**Aktion**|**Frist**|**Hinweis/Bemerkung**|\n|---|---|---|---|\n"
+        "|1|Abmeldung eines BG|4 Monate|Der NB meldet ein BG ab.|\n"
+        "||||Die messtechnischen Voraussetzungen sind vereinbart.|\n|---|---|---|---|\n"
+        "|2|Bestätigung|3 Monate|Der BIKO antwortet.|\n",
+    )
+    chunks = chunk_document(DOC, [page], count_tokens=words)
+    assert len(chunks) == 2
+    assert "Die messtechnischen Voraussetzungen sind vereinbart." in _chunk_with(chunks, "Nr. 1 ·").page_content
+    assert "Der BIKO antwortet." in _chunk_with(chunks, "Nr. 2 ·").page_content
+
+
+def test_chunker_version_changed_so_process_tables_are_reindexed():
+    from src.rag.chunking import CHUNKER_VERSION
+
+    assert CHUNKER_VERSION == "5"

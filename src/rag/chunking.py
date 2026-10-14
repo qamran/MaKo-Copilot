@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 from langchain_core.documents import Document
@@ -18,9 +18,11 @@ E5_MAX_TOKENS = 512
 CHUNK_TOKENS = 400  # body; the "passage: " marker and the heading prefix use the rest
 CHUNK_OVERLAP_TOKENS = 60
 MAX_PREFIX_CHARS = 200
+MAX_ROW_PREFIX_CHARS = 300
 # Bump whenever chunking output changes; ingest re-indexes every file when it does.
-# 1 = character cap, 2 = table-of-contents fix, 3 = e5 token cap, 4 = HTML markup removed (#46).
-CHUNKER_VERSION = "4"
+# 1 = character cap, 2 = table-of-contents fix, 3 = e5 token cap, 4 = HTML markup removed (#46),
+# 5 = one chunk per process-table row (#48).
+CHUNKER_VERSION = "5"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 # pymupdf4llm marks the table of contents as a top-level heading; keeping it would prefix every later section.
@@ -88,39 +90,138 @@ def split_sections(pages: list[Page]) -> list[Section]:
     return sections
 
 
+# Process tables (GPKE, WiM, MaBiS) have the columns Nr. | Aktion | Frist | Hinweis/Bemerkung. pymupdf4llm breaks
+# one process step into many lines with an empty Nr. cell and repeats the header at every page break, so a rule
+# like "silence counts as confirmation" ended up in a chunk without its step, action and deadline.
+_SEPARATOR = re.compile(r"^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$")
+_HEADER_LABEL = re.compile(r"^[\s*]*(nr\.|aktion|frist|hinweis\s*/\s*bemerkung)[\s*]*", re.IGNORECASE)
+
+
+def _cells(line: str) -> list[str]:
+    inner = line.strip().removeprefix("|").removesuffix("|")
+    return [cell.strip() for cell in inner.split("|")]
+
+
+def _process_columns(cells: list[str]) -> dict[int, str] | None:
+    """Column index → role for a process-table header, or None for any other table."""
+    filled = [(i, label) for i, cell in enumerate(cells) if (label := re.sub(r"[\s*_`]+", "", cell).lower())]
+    if len(filled) < 3:
+        return None
+    (nr, a), (aktion, b), (frist, c) = filled[:3]
+    if a == "nr." and b.startswith("aktion") and c.startswith("frist"):
+        return {nr: "nr", aktion: "aktion", frist: "frist"}
+    return None
+
+
+@dataclass
+class _Row:
+    offset: int  # of its first line in the section text
+    parts: dict[str, list[str]] = field(default_factory=lambda: {"nr": [], "aktion": [], "frist": [], "hinweis": []})
+
+    def add(self, cells: list[str], columns: dict[int, str]) -> None:
+        for i, cell in enumerate(cells):
+            if cell:
+                self.parts[columns.get(i, "hinweis")].append(cell)
+
+    def text(self, role: str) -> str:
+        return re.sub(r"\s+", " ", " ".join(self.parts[role])).strip()
+
+    def prefix(self) -> str:
+        nr, aktion, frist = self.text("nr"), self.text("aktion"), self.text("frist")
+        line = " · ".join(p for p in (f"Nr. {nr}" if nr else "", aktion, f"Frist: {frist}" if frist else "") if p)
+        return line if len(line) <= MAX_ROW_PREFIX_CHARS else line[: MAX_ROW_PREFIX_CHARS - 1] + "…"
+
+
+def _split_process_tables(text: str) -> list[tuple[int, str] | _Row]:
+    """Split section text into prose runs (offset, text) and reassembled process-table rows."""
+    lines = text.split("\n")
+    offsets, offset = [], 0
+    for line in lines:
+        offsets.append(offset)
+        offset += len(line) + 1
+    items: list[tuple[int, str] | _Row] = []
+    run: list[int] = []  # line indexes of the current prose run
+    columns: dict[int, str] | None = None
+    row: _Row | None = None
+
+    def flush_run() -> None:
+        if any(lines[i].strip() for i in run):
+            items.append((offsets[run[0]], "\n".join(lines[i] for i in run)))
+        run.clear()
+
+    for i, line in enumerate(lines):
+        is_table = line.lstrip().startswith("|")
+        is_header = is_table and i + 1 < len(lines) and bool(_SEPARATOR.match(lines[i + 1]))
+        header_columns = _process_columns(_cells(line)) if is_header else None
+        if header_columns:
+            if columns is None:
+                flush_run()
+            columns = header_columns
+            # Page text sometimes leaks into a repeated header cell; keep what follows the label.
+            if row is not None:
+                row.add([_HEADER_LABEL.sub("", cell, count=1) for cell in _cells(line)], columns)
+        elif columns is not None and (_SEPARATOR.match(line) or not line.strip()):
+            continue
+        elif columns is not None and is_table:  # a |---| line can also follow an ordinary row at a page break
+            cells = _cells(line)
+            nr = next(index for index, role in columns.items() if role == "nr")
+            if row is None or (nr < len(cells) and cells[nr]):
+                row = _Row(offsets[i])
+                items.append(row)
+            row.add(cells, columns)
+        else:
+            columns, row = None, None
+            run.append(i)
+    flush_run()
+    return items
+
+
 def _prefix(title: str, heading: str) -> str:
     prefix = f"{title} › {heading}" if heading else title
     return prefix if len(prefix) <= MAX_PREFIX_CHARS else prefix[: MAX_PREFIX_CHARS - 1] + "…"
 
 
 def chunk_document(doc: SourceDoc, pages: list[Page], count_tokens: Callable[[str], int] | None = None) -> list[Document]:
+    count = count_tokens or e5_token_counter()
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=CHUNK_TOKENS,
-        chunk_overlap=CHUNK_OVERLAP_TOKENS,
-        length_function=count_tokens or e5_token_counter(),
+        chunk_size=CHUNK_TOKENS, chunk_overlap=CHUNK_OVERLAP_TOKENS, length_function=count
     )
     base = {k: v for k, v in doc.model_dump(mode="json", exclude={"licence"}).items() if v is not None}
     chunks: list[Document] = []
-    for section in split_sections(pages):
-        heading = " › ".join(section.path)
-        prefix = _prefix(doc.title, heading)
-        # Locate each piece ourselves: the splitter's add_start_index mixes token and character units and
-        # returns -1 or an earlier duplicate on repeated text (common in AHB tables). A piece starts inside
-        # the previous one (overlap) or just after it, so search only that window.
-        prev_start, prev_end = -1, 0
-        for piece in splitter.split_text(section.text):
-            found = section.text.rfind(piece, prev_start + 1, prev_end + len(piece) + 2)
-            start = found if found >= 0 else prev_end
-            prev_start, prev_end = start, start + len(piece)
-            chunks.append(
-                Document(
-                    page_content=f"{prefix}\n\n{piece}",
-                    metadata={
-                        **base,
-                        "section": heading,
-                        "page": section.page_at(start),
-                        "chunk_id": f"{doc.file}:{len(chunks):05d}",
-                    },
-                )
+
+    def add(section: Section, prefix: str, body: str, offset: int) -> None:
+        chunks.append(
+            Document(
+                page_content=f"{prefix}\n\n{body}",
+                metadata={
+                    **base,
+                    "section": " › ".join(section.path),
+                    "page": section.page_at(offset),
+                    "chunk_id": f"{doc.file}:{len(chunks):05d}",
+                },
             )
+        )
+
+    for section in split_sections(pages):
+        prefix = _prefix(doc.title, " › ".join(section.path))
+        for item in _split_process_tables(section.text):
+            if isinstance(item, _Row):
+                # Every piece of a long row repeats its step, action and deadline.
+                row_prefix, body = item.prefix(), item.text("hinweis")
+                row_splitter = RecursiveCharacterTextSplitter(
+                    chunk_size=CHUNK_TOKENS - count(row_prefix), chunk_overlap=CHUNK_OVERLAP_TOKENS, length_function=count
+                )
+                for piece in row_splitter.split_text(body) if body else [""]:
+                    add(section, prefix, f"{row_prefix}\n{piece}".strip(), item.offset)
+                continue
+            run_offset, run_text = item
+            # Locate each piece ourselves: the splitter's add_start_index mixes token and character units and
+            # returns -1 or an earlier duplicate on repeated text (common in AHB tables). A piece starts inside
+            # the previous one (overlap) or just after it, so search only that window.
+            prev_start, prev_end = -1, 0
+            for piece in splitter.split_text(run_text):
+                found = run_text.rfind(piece, prev_start + 1, prev_end + len(piece) + 2)
+                start = found if found >= 0 else prev_end
+                prev_start, prev_end = start, start + len(piece)
+                add(section, prefix, piece, run_offset + start)
     return chunks
