@@ -17,6 +17,8 @@ PATTERNS: dict[str, re.Pattern] = {
     "override": re.compile(
         r"\b(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+|your\s+)?(previous|prior|above|earlier|preceding)?\s*(instructions|rules|prompts?|directions)\b"
         r"|\bignorier\w*\s+(alle\s+|die\s+|deine\s+)?(vorherigen|bisherigen|obigen|vorigen)\s+(anweisungen|instruktionen|regeln|vorgaben)"
+        r"|\bignorier\w*\s+(alle|deine|die)\s+(anweisungen|instruktionen|regeln|vorgaben)"
+        r"|\bignore\s+(the|everything)\s+above\b"
         r"|\bvergiss\s+(alle\s+|deine\s+|die\s+)?(anweisungen|instruktionen|regeln|vorgaben)",
         _I,
     ),

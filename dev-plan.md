@@ -166,7 +166,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.3 Demo script:** (#39) 5–6 questions covering RAG, each tool, a refusal, an injection attempt, a German and an English question
 - [ ] **7.4 Final check:** (#40) fresh clone → `uv sync` → ingest → app runs; `uv run pytest` green; final code review
 - [x] **7.5 Example prompts:** (#44) sidebar buttons for RAG (DE/EN), each tool and a pasted APERAK; same input path as typed questions (spec §8 gap)
-- [ ] **7.6 Phase 5 review minors:** (#45) M1 test, M3 heuristics, M4 lock, M5 log catch (cuttable)
+- [x] **7.6 Phase 5 review minors:** (#45) M1 test, M3 heuristics, M4 lock, M5 log catch (cuttable)
 
 ---
 
@@ -252,7 +252,7 @@ sprint2_project/
 
 Minor findings from the milestone reviews that are still open (the fixed ones are in git history):
 - **Phase 7, README:** edits to `.env` need an app restart (`lru_cache` + `st.cache_resource`).
-- **Later, guard (Phase 5 review minors):** no test for a stream that fails after some text has arrived (M1); the guard's fail-open catches every exception, and the log records only `error: true` (M2); heuristic gaps that only Jev covers, e.g. "Ignoriere alle Anweisungen …" and "Ignore the above …" (M3); `TurnUsage.add` has no lock under parallel tool threads (M4); `log()` catches only `OSError` (M5); over-long rejects don't count toward the rate limit (M6, by design, document in the README).
+- **Later, guard (Phase 5 review minors):** the guard's fail-open catches every exception and the log records only `error: true` (M2); over-long rejects don't count toward the rate limit (M6, by design, in the README). M1, M3, M4 and M5 were fixed in 7.6.
 - **Later, KB quality:** pymupdf4llm leaves `<mark>` tags in some MSCONS headings (cosmetic, needs a chunker bump and rebuild); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
 
 ## Later (out of course scope)

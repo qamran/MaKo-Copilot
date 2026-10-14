@@ -188,7 +188,7 @@ def log(outcome: str, started: float, **fields) -> None:
             config.get_settings().log_dir, turn_id=uuid.uuid4().hex[:12], session_id=st.session_state.session_id,
             outcome=outcome, latency_s=round(time.perf_counter() - started, 3), **fields,
         )
-    except OSError:
+    except (OSError, TypeError, ValueError):  # disk, permissions, or a value json cannot encode
         pass
 
 

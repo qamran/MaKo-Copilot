@@ -471,3 +471,47 @@ def test_an_earlier_paste_stays_delimited_in_the_history(app_env, monkeypatch):
     at.chat_input[0].set_value("Und was heißt BGM?").run()
     earlier = [m.content for m in model.seen[-1] if "UNH+" in str(m.content)]
     assert earlier and all("<nachricht>" in c for c in earlier)
+
+
+def test_a_logging_error_never_breaks_the_answer(app_env, monkeypatch):
+    """Phase 5 review M5: log() caught only OSError."""
+    from src import observability
+
+    def broken(*args, **kwargs):
+        raise TypeError("Object of type X is not JSON serializable")
+
+    monkeypatch.setattr(observability, "log_turn", broken)
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = ask("Frist für die Anmeldung?")
+    assert not at.exception
+    assert "Die Anmeldung muss rechtzeitig eingehen [1]." in at.chat_message[1].markdown[0].value
+
+
+class FailsMidStream(ScriptedChatModel):
+    """Streams the start of an answer, then the provider drops the connection."""
+
+    def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+        from langchain_core.messages import AIMessageChunk
+        from langchain_core.outputs import ChatGenerationChunk
+
+        self.seen.append(list(messages))
+        if self.responses:
+            yield ChatGenerationChunk(message=AIMessageChunk(content=self.responses.pop(0).content))
+            return
+        yield ChatGenerationChunk(message=AIMessageChunk(content="Die Anmeldung muss "))
+        raise RuntimeError("connection reset")
+
+
+def test_failure_after_some_text_is_friendly_and_left_out_of_history(app_env, monkeypatch):
+    """Phase 5 review M1: the earlier test failed before any text had streamed."""
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = FailsMidStream(responses=[], seen=[])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    at = ask("Erste Frage?")
+    assert not at.exception
+    assert "RuntimeError" in at.error[0].value
+
+    model.responses.append(AIMessage(content="Antwort."))
+    at.chat_input[0].set_value("Zweite Frage?").run()
+    sent = [m.content for m in model.seen[-1]]
+    assert "Erste Frage?" not in sent and "Die Anmeldung muss " not in sent

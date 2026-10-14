@@ -32,11 +32,14 @@ def price_for(model: str) -> tuple[float, float] | None:
 @dataclass
 class TurnUsage:
     by_model: dict[str, list[int]] = field(default_factory=dict)  # model -> [input tokens, output tokens]
+    # Parallel search_kb calls add usage from LangGraph worker threads.
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def add(self, model: str, input_tokens: int, output_tokens: int) -> None:
-        counts = self.by_model.setdefault(model, [0, 0])
-        counts[0] += input_tokens
-        counts[1] += output_tokens
+        with self._lock:
+            counts = self.by_model.setdefault(model, [0, 0])
+            counts[0] += input_tokens
+            counts[1] += output_tokens
 
     def merge(self, other: "TurnUsage") -> None:
         for model, (i, o) in other.by_model.items():

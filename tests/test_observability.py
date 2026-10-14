@@ -93,3 +93,19 @@ def test_log_dir_default_is_under_the_project(api_key_env):
     from src.config import PROJECT_ROOT, Settings
 
     assert Settings(_env_file=None).log_dir == PROJECT_ROOT / "logs"
+
+
+def test_turn_usage_is_safe_under_parallel_tool_threads():
+    """Phase 5 review M4: parallel search_kb calls add usage from LangGraph worker threads."""
+    import sys
+    from concurrent.futures import ThreadPoolExecutor
+
+    old = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)  # switch threads as often as possible to expose a lost update
+    try:
+        usage = obs.TurnUsage()
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(lambda _: usage.add("m", 1, 1), range(50000)))
+    finally:
+        sys.setswitchinterval(old)
+    assert usage.by_model["m"] == [50000, 50000]
