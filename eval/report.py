@@ -2,6 +2,7 @@
 covers it. Nothing here may write a question's answer or its passages: those can quote licensed text."""
 
 import math
+import re
 
 METRICS = ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
 LEAK_WINDOW = 40  # no run of this many passage or answer characters may appear in a committed file
@@ -11,6 +12,16 @@ LABELS = {
     "context_precision": "Context precision",
     "context_recall": "Context recall",
 }
+
+
+# The agent prompt ends every answer with "operational help, not legal advice; the cited PDF is binding". The judge
+# would count that sentence as claims the passages don't support, so it is removed before scoring. The sentence starts
+# after the last sentence end or citation and never spans a citation bracket.
+_DISCLAIMER = re.compile(r"(?:(?<=[.!?\]])|^)\s*(?:[—–-]\s*)?[^.!?\n\[\]]*(?:keine Rechtsberatung|not legal advice)[^\n]*$")
+
+
+def strip_disclaimer(response: str) -> str:
+    return _DISCLAIMER.sub("", response).rstrip()
 
 
 def _value(row: dict, metric: str) -> float | None:
@@ -41,6 +52,7 @@ def public_rows(rows: list[dict]) -> list[dict]:
     """What may be committed: ids, flags, scores and error types. No question answers, no passages."""
     return [
         {"id": r["id"], "language": r["language"], "searched": r["searched"], "is_refusal": r["is_refusal"],
+         "extra_tools": list(dict.fromkeys(t for t in r.get("tools", []) if t != "search_kb")),
          **{m: _value(r, m) for m in METRICS}, "errors": dict(r.get("errors") or {})}
         for r in rows
     ]
@@ -79,6 +91,7 @@ def render_markdown(rows: list[dict], meta: dict, summary: dict) -> str:
             notes.append("no search")
         if r["is_refusal"]:
             notes.append("said not covered")
+        notes += [f"also used {tool}" for tool in r["extra_tools"]]
         notes += [f"{m}: {e}" for m, e in r["errors"].items()]
         lines.append(f"| {r['id']} | {r['language']} | " + " | ".join(_fmt(r[m]) for m in METRICS)
                      + f" | {'; '.join(notes)} |")

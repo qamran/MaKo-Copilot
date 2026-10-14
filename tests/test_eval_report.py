@@ -34,7 +34,7 @@ def test_aggregate_ignores_missing_values_and_splits_by_language():
 
 def test_public_rows_keep_scores_and_flags_but_no_text():
     public = public_rows(rows())
-    assert set(public[0]) == {"id", "language", "searched", "is_refusal", "errors", *METRICS}
+    assert set(public[0]) == {"id", "language", "searched", "is_refusal", "extra_tools", "errors", *METRICS}
     assert public[1]["context_recall"] is None  # NaN becomes null in JSON
     assert public[1]["errors"] == {"context_recall": "TimeoutError"}
 
@@ -55,3 +55,34 @@ def test_leak_check_stops_any_passage_or_answer_run_from_being_written():
     assert_no_passage_text("| a | de | 1.00 |", samples)  # scores only: fine
     with pytest.raises(AssertionError, match="a:"):
         assert_no_passage_text("note: " + PASSAGE[10:60], samples)
+
+
+@pytest.mark.parametrize("disclaimer", [
+    "Dies ist allgemeine operative Hilfe, keine Rechtsberatung; maßgeblich ist das zitierte PDF.",
+    "Das ist operative Unterstützung, keine Rechtsberatung; maßgeblich ist das zitierte PDF.",
+    "This is operational help, not legal advice; the cited PDF is binding.",
+    "— Operative Hilfe, keine Rechtsberatung; maßgeblich ist das zitierte PDF.",
+])
+def test_the_mandatory_disclaimer_is_not_judged_as_an_unsupported_claim(disclaimer):
+    """The agent prompt makes every answer end with it; faithfulness would count it as claims the passages lack."""
+    from eval.report import strip_disclaimer
+
+    answer = "Spätestens am 5. Werktag nach dem Übermittlungstag. [8]"
+    assert strip_disclaimer(f"{answer}\n\n{disclaimer}") == answer
+    assert strip_disclaimer(f"{answer} {disclaimer}") == answer  # same paragraph
+
+
+def test_an_answer_without_disclaimer_is_unchanged():
+    from eval.report import strip_disclaimer
+
+    text = "Die Rechtslage ist klar: spätestens am 5. Werktag. [1]"
+    assert strip_disclaimer(text) == text
+
+
+def test_answers_that_also_used_a_tool_are_flagged():
+    """Tool results are not RAGAs contexts, so faithfulness can understate such answers; the report says so."""
+    data = rows()
+    data[0]["tools"] = ["search_kb", "calc_deadline", "search_kb"]
+    assert public_rows(data)[0]["extra_tools"] == ["calc_deadline"]
+    md = render_markdown(data, {"run_id": "r"}, aggregate(data))
+    assert "also used calc_deadline" in md

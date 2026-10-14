@@ -29,7 +29,7 @@ from ragas.metrics.collections import (  # noqa: E402
     Faithfulness,
 )
 
-from eval.report import aggregate, assert_no_passage_text, public_rows, render_markdown  # noqa: E402
+from eval.report import aggregate, assert_no_passage_text, public_rows, render_markdown, strip_disclaimer  # noqa: E402
 from src.config import get_settings  # noqa: E402
 from src.observability import price_for  # noqa: E402
 from src.rag.embeddings import E5Embeddings  # noqa: E402
@@ -93,12 +93,13 @@ async def score_sample(sample: dict, faith, relevancy, precision, recall, gate: 
     """One sample, all four metrics. A failing metric is recorded as missing with its error type; the run goes on."""
     row = {**sample, "errors": {}}
     contexts = sample["retrieved_contexts"]
+    response = strip_disclaimer(sample["response"])  # the mandatory disclaimer is not a claim about the passages
     jobs = {
         # No passages (no search): faithfulness has nothing to check against, and the context metrics are undefined.
-        "faithfulness": (lambda: faith.ascore(user_input=sample["user_input"], response=sample["response"],
+        "faithfulness": (lambda: faith.ascore(user_input=sample["user_input"], response=response,
                                               retrieved_contexts=contexts)) if contexts else None,
         # "Not covered" answers score 0 here by design (ragas treats them as noncommittal), so they are left out.
-        "answer_relevancy": (lambda: relevancy.ascore(user_input=sample["user_input"], response=sample["response"]))
+        "answer_relevancy": (lambda: relevancy.ascore(user_input=sample["user_input"], response=response))
         if not sample["is_refusal"] else None,
         "context_precision": (lambda: precision.ascore(user_input=sample["user_input"], reference=sample["reference"],
                                                        retrieved_contexts=contexts)) if contexts else None,
