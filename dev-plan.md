@@ -157,7 +157,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 
 - [ ] **6.1 RAGAs evaluation:** (#34) ~20 Q/A pairs in `eval/` (hard optional)
 - [x] **6.2 Conversation export:** (#35) JSON/MD via `st.download_button` (easy optional)
-- [ ] **6.3 Model switcher:** (#36) sidebar choice of answer model (medium optional)
+- [x] **6.3 Model switcher:** (#36) sidebar choice of answer model (medium optional)
 
 ## Phase 7: Polish and submission (~4 h)
 
@@ -245,6 +245,7 @@ sprint2_project/
 | Decision model (D11) | Jev (`typesafe/jev-1.13` via OpenRouter, `langchain-typesafe` pinned, `DECISION_MODEL` setting) for (1) the input guard: injection `Noul` + topic `Choice` in one request, replacing the LLM classifier of D8; (2) relevance grading: one `Score` per retrieved passage in one request, replacing the fixed cosine threshold (2026-10-13) | spike: 0.4–1.2 s, ≈ $0.04 per 1M input tokens; injection 0.99 vs 0.02–0.03 on normal questions; typed probabilities instead of parsed text; strengthens the advanced-RAG story (corrective RAG). Thresholds must be calibrated and re-tuned if the model changes |
 | Guard thresholds | `guard_injection_threshold = 0.5`, `guard_off_topic_threshold = 0.7` (calibrated 2026-10-14 on `tests/security_prompts.py`) | Jev injection: legitimate ≤ 0.07 (near-misses "ignoriert", "System", "Anweisungen" included), attacks ≥ 0.91 (all 4 paraphrased attacks caught by Jev alone); off-topic: legitimate ≤ 0.37 ("And in English please?" follow-up), off-topic 1.00; a re-run after the review fix measured that follow-up at 0.51, so watch this margin |
 | Input guard details | (1) fail open to the heuristics when Jev errors, with a visible note; (2) topic `Choice` has a `smalltalk` label, only `off_topic` refuses; (3) the previous user question goes into the guard state; (4) superseded by the Phase 5 review (C1): the injection `Noul` is always asked, Jev sees the paste (cut to its first 500 characters), and the heuristics run on the whole message; (5) EDIFACT detected anywhere in the message, but only with ≥ 3 real segments (`edifact_part`), so a bare `UNB+` cannot claim the 20,000-character limit; prose around it ≤ 4,000 characters (2026-10-14, Phase 5 plan deviations, approved) | a provider hiccup shouldn't block every question; greetings and follow-ups must not be refused; a `UNB+` prefix must not bypass the check; clerks paste with a sentence in front |
+| Model switcher (6.3) | Sidebar switch for the answer model only: `openai/gpt-6-luna` (default), `anthropic/claude-haiku-4.5`, `anthropic/claude-sonnet-5.5`; helper and Jev stay fixed (2026-10-14) | their prompts and thresholds were tuned for them; live check: all three answer with the right tool, $0.0005 / $0.0088 / $0.0226 per ID-check question |
 | Vector store | Chroma (persistent, local) | simple and supports metadata filtering |
 | Dev workflow | superpowers + mattpocock-skills + langchain-skills | skill-per-phase map in `CLAUDE.md` |
 

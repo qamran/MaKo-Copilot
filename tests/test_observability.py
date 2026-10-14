@@ -109,3 +109,10 @@ def test_turn_usage_is_safe_under_parallel_tool_threads():
     finally:
         sys.setswitchinterval(old)
     assert usage.by_model["m"] == [50000, 50000]
+
+
+def test_every_selectable_answer_model_has_a_price(api_key_env):
+    from src.config import Settings, answer_model_choices
+
+    for model in answer_model_choices(Settings(_env_file=None)):
+        assert obs.price_for(model) is not None, model

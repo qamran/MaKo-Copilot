@@ -51,6 +51,8 @@ All model calls go through OpenRouter, as the course requires. The decision mode
 | `EMBEDDING_MODEL` | `intfloat/multilingual-e5-base` | local embeddings (sentence-transformers, no API call) |
 | `LOG_DIR` | `logs` | JSON turn logs |
 
+**Switching the answer model:** the sidebar's **Answer model** box switches between `openai/gpt-6-luna`, `anthropic/claude-haiku-4.5` and `anthropic/claude-sonnet-5.5` at runtime; the conversation continues with the new model. Measured cost of one ID-check question: $0.0005 / $0.0088 / $0.0226. The helper model and Jev stay fixed, because their prompts and thresholds were tuned for them.
+
 If your key's guardrail blocks a default model, the app says "OpenRouter refused this model". Set `ANSWER_MODEL`/`HELPER_MODEL` to an allowed model, for example `anthropic/claude-haiku-4.5` or `anthropic/claude-sonnet-5.5`, and restart.
 
 The Jev thresholds in `src/config.py` were calibrated for `typesafe/jev-1.13`. Re-calibrate them if you change the decision model (`uv run pytest -m live tests/live/test_guard_live.py -s` prints the table).
@@ -116,6 +118,7 @@ flowchart TD
 | *Medium:* prompt-injection protection | `src/security/injection.py` |
 | *Medium:* token usage and cost | `src/observability.py`, sidebar **Usage** |
 | *Medium:* logging | `src/observability.py` (`log_turn`) |
+| *Medium:* multi-model support | sidebar **Answer model** (`src/config.py` `ANSWER_MODELS`, `src/llm.py`) |
 | *Easy/Medium:* conversation export (JSON, Markdown) | `src/export.py`, sidebar **Export** (sources and tool calls included, passage texts left out) |
 | *Hard:* hybrid search | `src/rag/bm25.py`, `retriever.py` (RRF) |
 | *Hard:* multi-language | answers in the question's language (DE/EN) over a German KB |

@@ -46,8 +46,9 @@ def current_bm25():
 
 
 @st.cache_resource
-def agent():
-    return copilot.build_agent(llm.get_chat_model("answer"))
+def agent(model_name: str):
+    """One agent per answer model; the sidebar picks which one answers."""
+    return copilot.build_agent(llm.get_chat_model("answer", model=model_name))
 
 
 @st.cache_resource
@@ -158,6 +159,8 @@ with st.sidebar:
     for i, (label, _) in enumerate(examples.EXAMPLES):
         if st.button(label, key=f"example_{i}", width="stretch"):
             st.session_state.pending_example = examples.example_prompt(i)
+    st.subheader("Model")
+    answer_model = st.selectbox("Answer model", config.answer_model_choices(config.get_settings()), key="answer_model")
     st.subheader("Retrieval")
     multi_query = st.toggle("Query rewriting (multi-query)", value=True, key="multi_query")
     use_filters = st.toggle("Metadata filters", value=True, key="use_filters")
@@ -264,7 +267,7 @@ def _run_turn(question: str, usage) -> dict:
 
         def text_stream():
             for event in copilot.stream_turn(
-                agent(), history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
+                agent(answer_model), history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
             ):
                 if event.kind == "tool_start":
                     status.update(label=f"Running {event.tool}…")

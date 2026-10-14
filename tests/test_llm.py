@@ -57,3 +57,13 @@ def test_decision_model_does_not_print_the_beta_warning():
     )
     assert run.returncode == 0, run.stderr
     assert "beta" not in run.stderr.lower()
+
+
+def test_answer_model_can_be_overridden_per_call(settings):
+    assert llm.get_chat_model("answer", settings, model="anthropic/claude-haiku-4.5").model_name == "anthropic/claude-haiku-4.5"
+    assert llm.get_chat_model("answer", settings).model_name == "openai/answer-y"
+
+
+def test_helper_model_cannot_be_overridden(settings):
+    with pytest.raises(ValueError, match="answer"):
+        llm.get_chat_model("helper", settings, model="anthropic/claude-haiku-4.5")

@@ -38,6 +38,16 @@ class Settings(BaseSettings):
         return value
 
 
+# Answer models selectable in the sidebar (dev-plan D2): the course key allows these on OpenRouter. Each needs a price
+# in src/observability.py. The helper model and Jev stay fixed: their prompts and thresholds were tuned for them.
+ANSWER_MODELS: tuple[str, ...] = ("openai/gpt-6-luna", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.5")
+
+
+def answer_model_choices(settings: Settings) -> list[str]:
+    """The configured answer model first, then the other selectable ones, each once."""
+    return list(dict.fromkeys([settings.answer_model, *ANSWER_MODELS]))
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

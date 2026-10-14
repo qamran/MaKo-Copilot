@@ -47,3 +47,12 @@ def test_min_grade_default(api_key_env):
 def test_env_file_is_anchored_at_the_project_root():
     assert (PROJECT_ROOT / "pyproject.toml").exists()
     assert Path(Settings.model_config["env_file"]) == PROJECT_ROOT / ".env"
+
+
+def test_answer_model_choices_put_the_configured_model_first_once(api_key_env, monkeypatch):
+    from src.config import ANSWER_MODELS, answer_model_choices
+
+    monkeypatch.setenv("ANSWER_MODEL", "anthropic/claude-sonnet-5.5")
+    choices = answer_model_choices(Settings(_env_file=None))
+    assert choices[0] == "anthropic/claude-sonnet-5.5"
+    assert sorted(choices) == sorted(set(ANSWER_MODELS))

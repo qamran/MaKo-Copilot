@@ -16,9 +16,12 @@ OPENROUTER_DECISIONS_BASE_URL = "https://openrouter.ai/api"
 Role = Literal["helper", "answer"]
 
 
-def get_chat_model(role: Role, settings: Settings | None = None) -> ChatOpenAI:
+def get_chat_model(role: Role, settings: Settings | None = None, model: str | None = None) -> ChatOpenAI:
+    """model overrides the answer model (sidebar switcher); the helper stays fixed."""
     s = settings or get_settings()
-    models = {"helper": s.helper_model, "answer": s.answer_model}
+    if model and role != "answer":
+        raise ValueError("only the answer model can be overridden")
+    models = {"helper": s.helper_model, "answer": model or s.answer_model}
     if role not in models:
         raise ValueError(f"unknown role {role!r}; expected 'helper' or 'answer'")
     return ChatOpenAI(

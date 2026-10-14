@@ -28,7 +28,7 @@ def app_env(api_key_env, monkeypatch, tmp_path):
     st.cache_resource.clear()
     kb = store.open_store(embeddings=KeywordEmbeddings(), persist_dir=tmp_path / "kb")
     monkeypatch.setattr(store, "open_store", lambda settings=None, embeddings=None, persist_dir=None: kb)
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: search_then_answer())
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, model=None: search_then_answer())
     monkeypatch.setattr(llm, "get_decision_model", lambda settings=None: object())
     monkeypatch.setattr(query_translation, "make_rewriter", lambda model: (lambda q: ["Anmeldung Frist Werktag"]))
     monkeypatch.setattr(grading, "make_grader", lambda classifier: (lambda q, chunks: [2.8] * len(chunks)))
@@ -136,7 +136,7 @@ def test_two_searches_number_fundstellen_like_the_tool(app_env, monkeypatch):
             AIMessage(content="Beide Fristen [1] [2]."),
         ]
     )
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: two_searches)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, model=None: two_searches)
     at = AppTest.from_file("../app.py", default_timeout=30).run()
     at.sidebar.slider(key="k").set_value(3).run()
     at.chat_input[0].set_value("Fristen für Lieferbeginn und MSB-Wechsel?").run()
@@ -181,7 +181,7 @@ def test_bm25_only_hits_are_labelled(app_env, tmp_path, monkeypatch):
             AIMessage(content="Z29 [1]."),
         ]
     )
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: code_search)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, model=None: code_search)
     at = ask("Was ist Z29?")
 
     assert "BM25 only" in expander(at, "Fundstellen").markdown[0].value
@@ -202,7 +202,7 @@ def test_parallel_searches_keep_the_tools_citation_numbers(app_env, monkeypatch)
             AIMessage(content="Fristen [1] [4]."),
         ]
     )
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: parallel)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, model=None: parallel)
     at = AppTest.from_file("../app.py", default_timeout=30).run()
     at.sidebar.slider(key="k").set_value(3).run()
     at.chat_input[0].set_value("Fristen?").run()
@@ -222,7 +222,7 @@ def test_tool_card_shows_name_input_result_and_duration(app_env, monkeypatch):
             AIMessage(content="Die Prüfziffer ist falsch, erwartet ist 1."),
         ]
     )
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
     at = ask("Ist 41373559242 eine gültige MaLo-ID?")
 
     cards = expander(at, "Tool calls")
@@ -242,7 +242,7 @@ def test_failed_tool_call_card_shows_the_error(app_env, monkeypatch):
         AIMessage(content="", tool_calls=[{"name": "calc_deadline", "args": {"rule": "eeg.anmeldung", "anchor_date": "2026-12-01"}, "id": "c1"}]),
         AIMessage(content="Diese Frist deckt das Tool nicht ab."),
     ])
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
     at = ask("Welche Frist gilt für EEG-Anlagen?")
 
     text = " ".join(m.value for m in expander(at, "Tool calls").markdown)
@@ -279,7 +279,7 @@ class ExplodingModel(ScriptedChatModel):
 def test_failed_turn_shows_friendly_error_and_is_left_out_of_history(app_env, monkeypatch):
     app_env.add_documents([CHUNK], ids=["g:00000"])
     model = ExplodingModel(responses=[], seen=[])
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
     at = AppTest.from_file("../app.py", default_timeout=30).run()
     at.chat_input[0].set_value("Erste Frage?").run()
 
@@ -299,7 +299,7 @@ def test_answer_shows_tokens_and_the_sidebar_sums_the_session(app_env, monkeypat
     app_env.add_documents([CHUNK], ids=["g:00000"])
     meta = {"model_name": "openai/gpt-6-luna"}
 
-    def model(role, settings=None):
+    def model(role, settings=None, model=None):
         return ScriptedChatModel(responses=[
             AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Frist"}, "id": "1"}],
                       usage_metadata={"input_tokens": 1000, "output_tokens": 0, "total_tokens": 1000}, response_metadata=meta),
@@ -453,7 +453,7 @@ def test_pasted_message_reaches_the_model_delimited(app_env, monkeypatch):
 
     app_env.add_documents([CHUNK], ids=["g:00000"])
     model = ScriptedChatModel(responses=[AIMessage(content="Erklärt.")], seen=[])
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
     paste = (Path(__file__).parent / "fixtures" / "edifact" / "utilmd_55001_lieferbeginn.edi").read_text(encoding="utf-8")
     ask("Bitte erklären:\n" + paste)
     sent = model.seen[-1][-1].content
@@ -465,7 +465,7 @@ def test_an_earlier_paste_stays_delimited_in_the_history(app_env, monkeypatch):
 
     app_env.add_documents([CHUNK], ids=["g:00000"])
     model = ScriptedChatModel(responses=[AIMessage(content="Erklärt."), AIMessage(content="Gern.")], seen=[])
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
     paste = (Path(__file__).parent / "fixtures" / "edifact" / "utilmd_55001_lieferbeginn.edi").read_text(encoding="utf-8")
     at = ask("Bitte erklären:\n" + paste)
     at.chat_input[0].set_value("Und was heißt BGM?").run()
@@ -506,7 +506,7 @@ def test_failure_after_some_text_is_friendly_and_left_out_of_history(app_env, mo
     """Phase 5 review M1: the earlier test failed before any text had streamed."""
     app_env.add_documents([CHUNK], ids=["g:00000"])
     model = FailsMidStream(responses=[], seen=[])
-    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None: model)
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
     at = ask("Erste Frage?")
     assert not at.exception
     assert "RuntimeError" in at.error[0].value
@@ -525,3 +525,23 @@ def test_sidebar_offers_the_conversation_as_json_and_markdown(app_env):
     at.chat_input[0].set_value("Frist für die Anmeldung?").run()
     keys = {b.key for b in at.sidebar.download_button}
     assert keys == {"export_json", "export_md"}
+
+
+def test_selected_answer_model_builds_the_agent(app_env, monkeypatch):
+    from src.config import answer_model_choices, get_settings
+
+    requested = []
+
+    def model(role, settings=None, model=None):
+        requested.append((role, model))
+        return search_then_answer()
+
+    monkeypatch.setattr(llm, "get_chat_model", model)
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    choices = answer_model_choices(get_settings())
+    assert at.sidebar.selectbox(key="answer_model").options == choices
+    at.sidebar.selectbox(key="answer_model").set_value(choices[1]).run()
+    at.chat_input[0].set_value("Frist?").run()
+    assert not at.exception
+    assert ("answer", choices[1]) in requested
