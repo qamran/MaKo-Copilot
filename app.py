@@ -76,9 +76,12 @@ def history_for_agent(messages) -> list[tuple[str, str]]:
     ]
 
 
+EMPTY_KB = "The knowledge base is empty. Build it first with `uv run python -m src.rag.sources`, then `uv run python -m src.rag.ingest`."
+
+
 def usage_text(usage) -> str:
     cost = "cost n/a" if usage.cost is None else f"${usage.cost:.4f}"
-    return f"{usage.total_tokens:,} tokens · {cost}"
+    return f"{usage.total_tokens:,} tokens · {cost} · " + ", ".join(usage.by_model)
 
 
 def render_usage_box() -> None:
@@ -216,7 +219,10 @@ def run_turn(question: str, is_edifact: bool, started: float) -> None:
     except Exception as error:  # a failure before the stream (guard, store, index): friendly, never a traceback
         st.error(friendly_error(error))
         if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
-            st.session_state.messages[-1]["skip_history"] = True
+            st.session_state.messages[-1].update(skip_history=True, status="error")
+        st.session_state.messages.append(
+            {"role": "assistant", "content": friendly_error(error), "skip_history": True, "error": True, "status": "error"}
+        )
         fields = {"outcome": "error", "error_type": type(error).__name__}
     finally:
         st.session_state.session_usage.merge(usage)
@@ -240,15 +246,17 @@ def _run_turn(question: str, usage) -> dict:
             status.update(label="Refused", state="complete")
             refusal = injection.REFUSALS[decision.reason]
             st.markdown(refusal)
-            st.session_state.messages[-1]["skip_history"] = True
-            st.session_state.messages.append({"role": "assistant", "content": refusal, "skip_history": True})
+            st.session_state.messages[-1].update(skip_history=True, status="refused")
+            st.session_state.messages.append({"role": "assistant", "content": refusal, "skip_history": True, "status": "refused"})
             return {"outcome": f"refused_{decision.reason}", "guard": guard_fields(decision)}
         status.update(label="Thinking…")
         kb = knowledge_base()
         if store.is_empty(kb):
             status.update(label="Knowledge base empty", state="error")
-            st.error("The knowledge base is empty. Build it first with `uv run python -m src.rag.ingest`.")
-            st.session_state.messages[-1]["skip_history"] = True  # unanswered: keep it out of the agent's history
+            st.error(EMPTY_KB)
+            st.session_state.messages[-1].update(skip_history=True, status="error")  # keep it out of the agent's history
+            st.session_state.messages.append({"role": "assistant", "content": EMPTY_KB, "skip_history": True, "error": True,
+                                              "status": "error"})
             knowledge_base.clear()  # reopen the store on the next question, after ingest has run
             bm25_index.clear()
             return {"outcome": "error", "error_type": "EmptyKnowledgeBase", "guard": guard_fields(decision)}
@@ -285,8 +293,9 @@ def _run_turn(question: str, usage) -> dict:
             status.update(label="Failed", state="error")
             text = friendly_error(error)
             st.error(text)
-            st.session_state.messages[-1]["skip_history"] = True
-            st.session_state.messages.append({"role": "assistant", "content": text, "skip_history": True, "error": True})
+            st.session_state.messages[-1].update(skip_history=True, status="error")
+            st.session_state.messages.append({"role": "assistant", "content": text, "skip_history": True, "error": True,
+                                              "status": "error"})
             return {"outcome": "error", "error_type": type(error).__name__, "guard": guard_fields(decision),
                     "tools": tool_log(tools)}
         # Parallel searches finish in any order; show them in citation order.

@@ -34,10 +34,9 @@ def export_records(messages: list[dict]) -> list[dict]:
     records = []
     for m in messages:
         record = {"role": m["role"], "content": m["content"]}
-        if m.get("error"):
-            record["status"] = "error"
-        elif m.get("skip_history"):
-            record["status"] = "refused"
+        status = m.get("status") or ("error" if m.get("error") else None)  # set by app.py: "refused" or "error"
+        if status:
+            record["status"] = status
         if m.get("results") is not None:
             record["sources"] = _sources(m["results"])
             record["tools"] = _tools(m.get("tools", []))

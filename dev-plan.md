@@ -3,13 +3,13 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-14):** Phases 0–5 and 7 done, each with an independent review and its Critical/Important findings fixed. The project is submission-ready: README, demo script, reflection, screenshots, dated spec amendments. Final check on a fresh clone of the `turing` repo: `uv sync` 25 s, PDF download 82 s, ingest 58 min (12 documents, 7,268 chunks), 277 offline + 51 live tests pass, the app answers in the browser. Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
+> **Status (2026-10-14):** Phases 0–5 and 7 done, plus the stretch items 6.2 (conversation export) and 6.3 (answer-model switcher), each with an independent review and its Critical/Important findings fixed. The project is submission-ready: README, demo script, reflection, screenshots, dated spec amendments. Final check on a fresh clone of the `turing` repo: `uv sync` 25 s, PDF download 82 s, ingest 58 min (12 documents, 7,268 chunks), 277 offline + 51 live tests pass, the app answers in the browser; now 291 offline tests after Phase 6. Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
 
 ## Next steps
 
-1. Phase 6 stretch per [2026-10-14-phase6-stretch.md](docs/superpowers/plans/2026-10-14-phase6-stretch.md): 6.2 conversation export, then 6.3 answer-model switcher, then a small review.
-2. 6.1 RAGAs evaluation needs the user's decision (judge-model cost on OpenRouter, curated Q/A set).
-3. Schedule the project review (course brief `125.md` › Submission). Optional before that: fix the `<br>`/`<mark>` tags in passage texts (chunker bump + ~1 h re-ingest).
+1. **User decision:** 6.1 RAGAs evaluation (hard optional; needs a judge model on OpenRouter, roughly $0.10–0.50 per run, and ~20 curated Q/A pairs). Everything else in the plan is done.
+2. Optional polish before the review: remove the `<br>`/`<mark>` tags from passage texts (chunker bump + ~1 h re-ingest); the deferred minors below.
+3. Schedule the project review (course brief `125.md` › Submission).
 
 ---
 
@@ -254,7 +254,8 @@ sprint2_project/
 Minor findings from the milestone reviews that are still open (the fixed ones are in git history):
 - **Later, guard (Phase 5 review minors):** the guard's fail-open catches every exception and the log records only `error: true` (M2); over-long rejects don't count toward the rate limit (M6, by design, in the README). M1, M3, M4 and M5 were fixed in 7.6.
 - **Later, KB quality:** pymupdf4llm leaves `<mark>` tags in some MSCONS headings (cosmetic, needs a chunker bump and rebuild); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
-- **Later, final review minors (Phase 7):** the first question without an ingest loads e5 (~1 GB) before the empty-KB check (M1); ingest prints nothing until it finishes (M2); `EMBEDDING_MODEL` is not part of the ingest fingerprint and the chunk tokenizer is hard-coded (M3); rewrite/grading errors show raw exception text in RAG steps (M4); Jev output is priced at 0, so the shown cost is a floor (M5); a pre-stream failure or empty-KB turn shows the question without a stored reply after a rerun (M6).
+- **Later, Phase 6 review minors:** error texts for blocked models point at `.env` but not at the sidebar switcher; no export test with a pasted EDIFACT message; the export is rebuilt on every rerun; the export's fallback for a tool card without an artifact exports up to 500 characters of the tool's content.
+- **Later, final review minors (Phase 7):** the first question without an ingest loads e5 (~1 GB) before the empty-KB check (M1); ingest prints nothing until it finishes (M2); `EMBEDDING_MODEL` is not part of the ingest fingerprint and the chunk tokenizer is hard-coded (M3); rewrite/grading errors show raw exception text in RAG steps (M4); Jev output is priced at 0, so the shown cost is a floor (M5); M6 (no stored reply after a pre-stream failure or empty KB) was fixed in Phase 6.
 
 ## Later (out of course scope)
 
