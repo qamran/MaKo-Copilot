@@ -1,0 +1,126 @@
+# Golden question set for the RAGAs evaluation (dev-plan 6.1).
+#
+# Each reference answer is written in our own words from a fact that was verified against the source PDF
+# (see `verified_in`); no licensed EDI@Energy text is quoted. `source` names the passage a good answer cites.
+# Questions are answerable from the knowledge base alone; none needs a tool result.
+
+- id: wim-nb-antwort
+  language: de
+  question: Bis wann muss der Netzbetreiber im WiM-Prozess auf die Anmeldung des neuen Messstellenbetreibers antworten?
+  reference: Der Netzbetreiber muss spätestens am 5. Werktag nach dem Übermittlungstag der Anmeldung antworten.
+  source: WiM Teil 1, Kap. 2.3.2 Nr. 2, S. 24
+  verified_in: docs/research/2026-10-13-deadline-verification.md#2-wim-nb-answer-to-the-anmeldung-5th-wt-after-the-üt
+
+- id: wim-anmeldung-vorlauf
+  language: de
+  question: Mit welchem Vorlauf muss der neue Messstellenbetreiber die Anmeldung beim Netzbetreiber übermitteln?
+  reference: >-
+    Spätester Übermittlungstag ist der 15. Werktag vor dem gewünschten Zuordnungsbeginn; bei einer erstmaligen
+    Einrichtung des Messstellenbetriebs ist es der 7. Werktag davor.
+  source: WiM Teil 1, Kap. 2.3.2 Nr. 1, S. 23–24
+  verified_in: docs/research/2026-10-13-deadline-verification.md#1-wim-anmeldung-msbn--nb-15th--7th-wt-before
+
+- id: wim-korridor
+  language: de
+  question: Was ist der Realisierungskorridor beim Wechsel des Messstellenbetreibers?
+  reference: >-
+    Der gewünschte Übernahme- bzw. Wechseltermin liegt zwischen dem 9. Werktag vor und dem 9. Werktag nach dem
+    vom Netzbetreiber bestätigten Zuordnungsbeginn.
+  source: WiM Teil 1, Kap. 2.3.2 Nr. 5/6, S. 26–27
+  verified_in: docs/research/2026-10-13-deadline-verification.md#3-wim-realisierungskorridor-9-wt
+
+- id: wim-abmeldung
+  language: de
+  question: Bis wann muss ein Messstellenbetreiber die Abmeldung beim Netzbetreiber einreichen?
+  reference: >-
+    Spätester Übermittlungstag ist der 20. Werktag vor dem gewünschten Zuordnungsende. Bei Außerbetriebnahme
+    (Stilllegung) der Messlokation erfolgt die Abmeldung unverzüglich nach der Außerbetriebnahme.
+  source: WiM Teil 1, Kap. 2.4.2 Nr. 1, S. 31–32
+  verified_in: docs/research/2026-10-13-deadline-verification.md#4-other-wim-deadlines-kap-222-232-242-252-322
+
+- id: wim-antwort-abmeldung
+  language: de
+  question: Wie viel Zeit hat der Netzbetreiber, um auf die Abmeldung eines Messstellenbetreibers zu antworten?
+  reference: Spätester Übermittlungstag der Antwort ist der 7. Werktag nach dem Übermittlungstag der Abmeldung.
+  source: WiM Teil 1, Kap. 2.4.2 Nr. 2, S. 32
+  verified_in: docs/research/2026-10-13-deadline-verification.md#4-other-wim-deadlines-kap-222-232-242-252-322
+
+- id: gpke-lieferende-bestaetigung
+  language: de
+  question: Bis wann muss der Netzbetreiber beim Lieferende die Abmeldung des Lieferanten bestätigen oder ablehnen?
+  reference: Spätester Übermittlungszeitpunkt ist 06:00 Uhr am 1. Werktag nach dem Übermittlungstag der Abmeldung.
+  source: GPKE Teil 2, Kap. 2.5.1.2 Nr. 2/3, S. 56
+  verified_in: docs/research/2026-10-13-deadline-verification.md#5-gpke-lieferende-lf--nb-0600-on-the-1st-wt
+
+- id: gpke-anmeldung-frist
+  language: de
+  question: Bis wann muss die Anmeldung zum Lieferbeginn beim Netzbetreiber eingehen?
+  reference: >-
+    Spätester Übermittlungstag ist der Tag vor dem letzten Werktag vor dem gewünschten Zuordnungsbeginn
+    (für nicht EEG-geförderte Marktlokationen).
+  source: GPKE Teil 2, Kap. 2.1.2 Nr. 1, S. 18
+  verified_in: docs/research/2026-10-13-deadline-verification.md#6-gpke-lieferbeginn-anmeldung-lead-time-and-reply-times
+
+- id: gpke-zuordnung-lfn
+  language: de
+  question: Bis wann muss der Netzbetreiber den neuen Lieferanten zuordnen oder dessen Anmeldung ablehnen?
+  reference: Unverzüglich, spätestens um 11:00 Uhr des 1. Werktags nach dem Übermittlungstag der Anmeldung.
+  source: GPKE Teil 2, Kap. 2.1.2 Nr. 5/6, S. 22
+  verified_in: docs/research/2026-10-13-deadline-verification.md#6-gpke-lieferbeginn-anmeldung-lead-time-and-reply-times
+
+- id: gpke-lfa-schweigen
+  language: de
+  question: Was gilt, wenn der bisherige Lieferant bis 09:00 Uhr nicht auf die Anfrage zur Beendigung seiner Zuordnung antwortet?
+  reference: >-
+    Er muss spätestens um 09:00 Uhr des 1. Werktags nach der Anmeldung antworten; verstreicht diese Frist ohne
+    Antwort, gilt dies als Bestätigung der Beendigung.
+  source: GPKE Teil 2, Kap. 2.1.2 Nr. 4 (Hinweis), S. 20–22
+  verified_in: docs/research/2026-10-13-deadline-verification.md#6-gpke-lieferbeginn-anmeldung-lead-time-and-reply-times
+
+- id: werktag-definition
+  language: de
+  question: Was gilt in der Marktkommunikation als Werktag?
+  reference: >-
+    Ein Werktag ist jeder Tag außer Samstag, Sonntag und gesetzlichen Feiertagen; ein Feiertag in irgendeinem
+    Bundesland gilt bundesweit, und der 24.12. und 31.12. werden wie Feiertage behandelt.
+  source: GPKE Teil 1, Kap. 7, S. 27; WiM Teil 1, Glossar, S. 11
+  verified_in: docs/research/2026-10-13-deadline-verification.md#7-werktag-definition
+
+- id: wim-mitteilung-gesamtvorgang
+  language: de
+  question: Bis wann muss der neue Messstellenbetreiber dem Netzbetreiber die Mitteilung über den Gesamtvorgang senden?
+  reference: Spätester Übermittlungstag ist der 10. Werktag nach dem vom Netzbetreiber bestätigten Zuordnungsbeginn.
+  source: WiM Teil 1, Kap. 2.3.2 Nr. 7, S. 28
+  verified_in: docs/research/2026-10-13-deadline-verification.md#4-other-wim-deadlines-kap-222-232-242-252-322
+
+- id: wim-kuendigung-antwort
+  language: en
+  question: How long does the current metering point operator have to answer a termination (Kündigung) sent by the new one?
+  reference: The answer must be sent at the latest on the 3rd working day after the day the termination was transmitted.
+  source: WiM Teil 1, Kap. 2.2.2 Nr. 2, S. 20
+  verified_in: docs/research/2026-10-13-deadline-verification.md#4-other-wim-deadlines-kap-222-232-242-252-322
+
+- id: wim-geraeteuebernahme-angebot
+  language: en
+  question: By when must the previous metering point operator send its device takeover offer (Geräteübernahmeangebot)?
+  reference: At the latest on the 4th working day after the day the request for the offer was transmitted.
+  source: WiM Teil 1, Kap. 3.2.2 Nr. 2, S. 50
+  verified_in: docs/research/2026-10-13-deadline-verification.md#4-other-wim-deadlines-kap-222-232-242-252-322
+
+- id: wim-verpflichtungsanfrage
+  language: en
+  question: In which time window does the grid operator send the obligation request (Verpflichtungsanfrage) to the default metering point operator?
+  reference: >-
+    Between the 8th working day (earliest) and the 5th working day (latest) before the provisionally confirmed
+    end of the assignment (Zuordnungsende).
+  source: WiM Teil 1, Kap. 2.4.2 Nr. 3, S. 34
+  verified_in: docs/research/2026-10-13-deadline-verification.md#4-other-wim-deadlines-kap-222-232-242-252-322
+
+- id: aperak-fehlercodes
+  language: en
+  question: Where are the APERAK error codes defined, and in which segment of the APERAK are they transmitted?
+  reference: >-
+    They are defined in the APERAK Anwendungshandbuch 1.1, chapter 4.3, and transmitted in data element 9321
+    of the ERC segment.
+  source: APERAK AHB 1.1, Kap. 4.3
+  verified_in: docs/research/2026-10-13-mako-facts-and-licences.md#7-aperak-error-codes-and-prüfidentifikatoren

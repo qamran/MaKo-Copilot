@@ -6,21 +6,34 @@ from langchain_typesafe.client import (
     TypeSafeAPIError,
     TypeSafeAPITimeoutError,
     TypeSafeAuthenticationError,
+    TypeSafeError,
     TypeSafePermissionDeniedError,
     TypeSafeRateLimitError,
 )
 
 KEY = "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in .env and restart the app."
-DENIED = "OpenRouter refused this model for your key (guardrail or account setting). Check the model settings in .env."
+DENIED = (
+    "OpenRouter refused this model for your key (guardrail or account setting). Pick another answer model in the sidebar, "
+    "or change the model settings in .env and restart the app."
+)
 UNAVAILABLE = (
     "The configured model is not available for your OpenRouter key (blocked, unknown or without endpoint). "
-    "Check ANSWER_MODEL, HELPER_MODEL and DECISION_MODEL in .env and restart the app."
+    "Pick another answer model in the sidebar, or check ANSWER_MODEL, HELPER_MODEL and DECISION_MODEL in .env "
+    "and restart the app."
 )
-RATE ="OpenRouter's rate limit was reached. Wait a minute and try again."
+RATE = "OpenRouter's rate limit was reached. Wait a minute and try again."
 CREDITS = "The OpenRouter credits are used up. Top up the key or use another one."
 TIMEOUT = "The model did not answer in time. Please try again."
 OFFLINE = "Cannot reach OpenRouter. Check your internet connection and try again."
 SERVER = "OpenRouter had a server error. Please try again in a moment."
+
+
+def describe_error(error: BaseException) -> str:
+    """For diagnostics shown in the UI (RAG steps): provider errors become friendly text, because their messages can
+    carry request data; our own exceptions keep type and message, which is what makes them useful."""
+    if isinstance(error, (openai.APIError, TypeSafeError)):
+        return friendly_error(error)
+    return f"{type(error).__name__}: {error}"
 
 
 def friendly_error(error: BaseException) -> str:

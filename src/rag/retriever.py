@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 
 from langchain_core.vectorstores import VectorStore
 
+from src.errors import describe_error
 from src.rag.bm25 import BM25Index
 
 MAX_QUERIES = 4
@@ -132,7 +133,7 @@ def search(
         try:
             extra = rewrite(question)
         except Exception as error:  # model calls fail soft; the step is recorded
-            steps.rewrite_error = f"{type(error).__name__}: {error}"
+            steps.rewrite_error = describe_error(error)
             extra = []
         for query in (q.strip() for q in extra):
             if query and query not in steps.queries and len(steps.queries) < MAX_QUERIES:
@@ -154,6 +155,6 @@ def search(
             steps.dropped_by_grade = len(graded) - len(kept)
             chunks = kept
         except Exception as error:  # Jev unavailable: keep the fused passages
-            steps.grading_error = f"{type(error).__name__}: {error}"
+            steps.grading_error = describe_error(error)
 
     return RetrievalResult(chunks, steps)

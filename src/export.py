@@ -24,8 +24,8 @@ def _tools(cards) -> list[dict]:
         elif isinstance(artifact, RetrievalResult):
             entry = {"input": {"queries": artifact.steps.queries, "filters": artifact.steps.filters},
                      "output": f"{len(artifact.chunks)} passages", "ok": True}
-        else:  # the call was rejected before the tool ran
-            entry = {"input": None, "output": (card.get("content") or "")[:500], "ok": False}
+        else:  # the call was rejected before the tool ran; its text is not exported (it could carry passages)
+            entry = {"input": None, "output": "failed before the tool ran", "ok": False}
         out.append({"tool": card["tool"], **entry, "duration_s": card.get("duration_s")})
     return out
 

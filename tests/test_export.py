@@ -77,3 +77,12 @@ def test_failed_and_empty_kb_turns_are_errors_not_refusals():
         {"role": "user", "content": "Frage bei Timeout?", "skip_history": True, "status": "error"},
     ]
     assert [r.get("status") for r in export_records(messages)] == ["refused", "refused", "error", "error", "error"]
+
+
+def test_a_tool_card_without_an_artifact_exports_no_tool_text():
+    """Phase 6 review minor: the fallback exported up to 500 characters of the tool's content (could be passages)."""
+    card = {"tool": "search_kb", "artifact": None, "duration_s": 0.1, "content": PASSAGE * 5, "ok": False}
+    messages = [{"role": "assistant", "content": "Fehler.", "results": [], "tools": [card]}]
+    (tool,) = export_records(messages)[0]["tools"]
+    assert tool == {"tool": "search_kb", "input": None, "output": "failed before the tool ran", "ok": False, "duration_s": 0.1}
+    assert "LICENSED" not in to_json(messages)

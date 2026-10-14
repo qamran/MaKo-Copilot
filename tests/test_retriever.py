@@ -147,3 +147,21 @@ def test_steps_remember_whether_hybrid_was_on(make_corpus):
     kb, bm25 = make_corpus(("MaLo Anmeldung", {}))
     assert search("MaLo", kb, bm25, Filters(), PLAIN).steps.hybrid is True
     assert search("MaLo", kb, bm25, Filters(), replace(PLAIN, hybrid=False)).steps.hybrid is False
+
+
+def test_provider_errors_in_rag_steps_are_friendly_not_raw(make_corpus):
+    """Final review minor M4: the RAG-steps panel showed the provider's raw error message."""
+    import httpx
+    import openai
+
+    from src.errors import KEY
+
+    kb, bm25 = make_corpus(("MaLo Anmeldung", {}))
+    request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+
+    def boom(q):
+        raise openai.AuthenticationError(message="invalid key sk-or-v1-secret", response=httpx.Response(401, request=request), body=None)
+
+    result = search("MaLo Anmeldung", kb, bm25, Filters(), replace(PLAIN, multi_query=True), rewrite=boom)
+    assert result.steps.rewrite_error == KEY
+    assert "sk-or" not in result.steps.rewrite_error

@@ -55,3 +55,11 @@ def test_unavailable_or_invalid_models_name_the_model_settings(error):
 def test_other_bad_requests_stay_generic():
     error = openai.BadRequestError(message="context length exceeded", response=httpx.Response(400, request=REQUEST), body=None)
     assert "ANSWER_MODEL" not in friendly_error(error)
+
+
+def test_model_errors_point_at_the_sidebar_switch_too():
+    """Phase 6 review minor: with the switcher, the fix may be picking another model in the sidebar."""
+    from src.errors import DENIED, UNAVAILABLE
+
+    for text in (DENIED, UNAVAILABLE):
+        assert "sidebar" in text and ".env" in text

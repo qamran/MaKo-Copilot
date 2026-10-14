@@ -53,7 +53,7 @@ All model calls go through OpenRouter, as the course requires. The decision mode
 
 **Switching the answer model:** the sidebar's **Answer model** box switches between `openai/gpt-6-luna`, `anthropic/claude-haiku-4.5` and `anthropic/claude-sonnet-5.5` at runtime; the conversation continues with the new model. Measured cost of one ID-check question: $0.0005 / $0.0088 / $0.0226. The helper model and Jev stay fixed, because their prompts and thresholds were tuned for them.
 
-If your key's guardrail blocks a default model, the app says "OpenRouter refused this model". Set `ANSWER_MODEL`/`HELPER_MODEL` to an allowed model, for example `anthropic/claude-haiku-4.5` or `anthropic/claude-sonnet-5.5`, and restart.
+If your key cannot use a model (guardrail, unknown id or no endpoint), the app says the model "is not available for your OpenRouter key" or "OpenRouter refused this model". For the answer model, pick another one in the sidebar. For the helper or decision model, set `HELPER_MODEL`/`DECISION_MODEL` in `.env` and restart.
 
 The Jev thresholds in `src/config.py` were calibrated for `typesafe/jev-1.13`. Re-calibrate them if you change the decision model (`uv run pytest -m live tests/live/test_guard_live.py -s` prints the table).
 
