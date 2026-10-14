@@ -1,0 +1,19 @@
+# Isolated environment for the RAGAs scorer (eval/score.py). Kept apart from the app because ragas 0.4.3 pulls
+# openai 3.29 -> 3.3 (via instructor) into any lock it joins; see docs/research/2026-10-14-ragas-api.md, section 4.
+# Run from the repository root:  uv run --project eval python -m eval.score --run eval/runs/<run-id>
+[project]
+name = "mako-copilot-eval"
+version = "0.1.0"
+description = "RAGAs evaluation of the MaKo Copilot (scoring step only)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "ragas==0.4.3",
+    "langchain-community>=0.4,<0.4.2",  # 0.4.2 removed chat_models.vertexai, which `import ragas` needs
+    "sentence-transformers>=6.1.0",     # local multilingual-e5 for answer relevancy, as in the app
+    "pydantic-settings>=2.0",           # src.config reads the OpenRouter key from .env
+    "openai>=1.0",
+    "pyyaml>=6.0",
+]
+
+[tool.uv]
+package = false

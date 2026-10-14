@@ -43,3 +43,8 @@ __pycache__/
 data/raw/*.pdf
 data/raw/*.part
 data/vectorstore/
+
+# RAGAs evaluation: samples quote licensed passages; venv and judge cache are local
+eval/runs/
+eval/.venv/
+data/eval_cache/
