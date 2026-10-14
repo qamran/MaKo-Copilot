@@ -7,8 +7,8 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. **User decision:** 6.1 RAGAs evaluation (hard optional; needs a judge model on OpenRouter, roughly $0.10–0.50 per run, and ~20 curated Q/A pairs). Everything else in the plan is done.
-2. Optional polish before the review: remove the `<br>`/`<mark>` tags from passage texts (chunker bump + ~1 h re-ingest); the deferred minors below.
+1. **Finish #46 (needs the user to start it):** run `uv run python -m src.rag.ingest` (about 1 h on CPU; close memory-hungry apps first). The background run on 2026-10-14 was stopped by Claude Code for low system memory after starting on GPKE Teil 1, so the local vector store is partly rebuilt until then (the BM25 corpus is still the old one). Afterwards: check `grep -c '<br>' data/vectorstore/chunks.jsonl` is 0, run `uv run pytest -m live` (~$0.05), update the chunk count (7,268 with chunker v3) in README.md and the Status line, and close #46.
+2. **User decision:** 6.1 RAGAs evaluation (hard optional; needs a judge model on OpenRouter, roughly $0.10–0.50 per run, and ~20 curated Q/A pairs).
 3. Schedule the project review (course brief `125.md` › Submission).
 
 ---
@@ -253,7 +253,7 @@ sprint2_project/
 
 Minor findings from the milestone reviews that are still open (the fixed ones are in git history):
 - **Later, guard (Phase 5 review minors):** the guard's fail-open catches every exception and the log records only `error: true` (M2); over-long rejects don't count toward the rate limit (M6, by design, in the README). M1, M3, M4 and M5 were fixed in 7.6.
-- **Later, KB quality:** pymupdf4llm leaves `<mark>` tags in some MSCONS headings (cosmetic, needs a chunker bump and rebuild); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
+- **Later, KB quality:** HTML tags from pymupdf4llm are removed in chunker v4 (#46, code done, re-ingest pending); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
 - **Later, Phase 6 review minors:** error texts for blocked models point at `.env` but not at the sidebar switcher; no export test with a pasted EDIFACT message; the export is rebuilt on every rerun; the export's fallback for a tool card without an artifact exports up to 500 characters of the tool's content.
 - **Later, final review minors (Phase 7):** the first question without an ingest loads e5 (~1 GB) before the empty-KB check (M1); ingest prints nothing until it finishes (M2); `EMBEDDING_MODEL` is not part of the ingest fingerprint and the chunk tokenizer is hard-coded (M3); rewrite/grading errors show raw exception text in RAG steps (M4); Jev output is priced at 0, so the shown cost is a floor (M5); M6 (no stored reply after a pre-stream failure or empty KB) was fixed in Phase 6.
 
