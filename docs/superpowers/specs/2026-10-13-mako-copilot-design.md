@@ -212,3 +212,21 @@ All tools are LangChain `@tool`s with a Pydantic args schema. They are determini
 - **PyMuPDF is AGPL**: fine for the course; revisit before any commercial use.
 - **BK6-24-210 (MaBiS-Hub)** may change processes later; out of scope.
 - **Classifier false positives** on legitimate German questions: tune with the adversarial list and a set of normal questions.
+
+## Amendments (2026-10-14)
+
+The spec above is the version approved on 2026-10-13. These changes were made during the build; each is recorded in `dev-plan.md` › Decisions.
+
+1. **Chunking (§4, D3):** chunks are capped at 400 e5 tokens with 60 overlap, not 1,400 characters. Markdown tables tokenised past e5's 512-token limit and were silently truncated.
+2. **Retrieval (§5):** the cosine threshold is only a noise floor (0.75). Relevance is decided by Jev grading (`retrieval_min_grade = 0.9`), because e5 cosine scores of relevant and off-topic passages overlap.
+3. **Deadline calculator (§6.2):** the Werktag calendar hard-codes the verified union of all 16 states' holidays plus 24.12 and 31.12. The `holidays` package is only a dev dependency that cross-checks this list for the next five years. The tool takes one of 23 keyed rules from the verified research table plus an anchor date, not a `process/step` pair. SG/CR IDs are covered by the A/B type letters. There is no separate "MaLo-ID lookup 2 h" rule.
+4. **Input guard (§9):**
+   - (a) If Jev fails, the guard falls back to the heuristics and shows a note.
+   - (b) The topic `Choice` has a `smalltalk` label; only `off_topic` refuses.
+   - (c) The previous user question is part of the guard's input.
+   - (d) Superseding "EDIFACT pastes skip the check": the injection question is always asked, Jev sees the first 500 characters of a paste, and the heuristics run on the whole message.
+   - (e) A message counts as EDIFACT only with at least 3 real segments.
+   - Thresholds are calibrated on `tests/security_prompts.py`: injection 0.5, off-topic 0.7.
+5. **Errors (§9):** a turn that fails before or during the answer is shown as a friendly error and left out of the agent's history.
+6. **Observability (§10):** usage covers the answer model, the helper model and Jev. Model names come from the request, because OpenRouter's streamed model name is unreliable. Logs are one JSON line per turn with an allow-list of fields.
+7. **UI (§8):** tool-card durations are measured inside the tool (middleware). The sidebar's example prompts are buttons that go through the same input checks as typed questions.

@@ -80,10 +80,10 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
   - [x] Re-read the partially verified deadline pages (WiM meter-operator change, 06:00 deregistration answer) before 4.2 → all verified from page images, mako-fristen agrees ([deadline verification](docs/research/2026-10-13-deadline-verification.md))
   - [x] Fold verified facts into D6 and the KB source list (licence caveats for the README are task 7.1)
 - [x] **0.4 Glossary:** (#4) `CONTEXT.md` with the core MaKo terms (MaLo, MeLo, APERAK, AHB, MIG, GPKE, …) (`mattpocock-skills:domain-modeling`, ~30 min)
-- [ ] **0.5 Spec** (#5)
+- [x] **0.5 Spec** (#5)
   - [x] Write `docs/superpowers/specs/2026-10-13-mako-copilot-design.md` and commit
   - [x] Self-review (placeholders, contradictions, scope)
-  - [ ] Short stress-test with `mattpocock-skills:grilling` (optional, if time allows)
+  - [x] ~~Short stress-test with `mattpocock-skills:grilling`~~ skipped (optional; the milestone reviews covered it)
   - [x] User approves the spec (2026-10-13)
 - [x] **0.6 Implementation plan** (#6) for Phases 1–2 with `superpowers:writing-plans`
 
@@ -253,7 +253,6 @@ sprint2_project/
 Minor findings from the milestone reviews that are still open (the fixed ones are in git history):
 - **Phase 7, README:** edits to `.env` need an app restart (`lru_cache` + `st.cache_resource`).
 - **Later, guard (Phase 5 review minors):** no test for a stream that fails after some text has arrived (M1); the guard's fail-open catches every exception, and the log records only `error: true` (M2); heuristic gaps that only Jev covers, e.g. "Ignoriere alle Anweisungen …" and "Ignore the above …" (M3); `TurnUsage.add` has no lock under parallel tool threads (M4); `log()` catches only `OSError` (M5); over-long rejects don't count toward the rate limit (M6, by design, document in the README).
-- **Later, spec alignment:** spec §6.2 names a `process/step` signature, SG/CR IDs and a "MaLo-ID lookup 2 h" rule; the implementation uses 23 keyed rules from the verified research table (SG/CR are covered by the A/B type letters). Update the spec wording in Phase 7.
 - **Later, KB quality:** pymupdf4llm leaves `<mark>` tags in some MSCONS headings (cosmetic, needs a chunker bump and rebuild); exact deadline rows inside large GPKE tables are found only on a second, more specific search (covered deterministically by `calc_deadline` in Phase 4).
 
 ## Later (out of course scope)
