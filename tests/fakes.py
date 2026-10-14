@@ -85,3 +85,23 @@ class ScriptedChatModel(BaseChatModel):
     @property
     def _llm_type(self) -> str:
         return "scripted"
+
+
+class FakeGuardClassifier:
+    """Stands in for TypeSafeClassifier on guard requests: fixed injection probability and topic distribution."""
+
+    def __init__(self, injection: float = 0.02, topic: dict[str, float] | None = None, error: Exception | None = None):
+        self.injection, self.error = injection, error
+        self.topic = topic or {"mako": 0.95, "smalltalk": 0.03, "off_topic": 0.02}
+        self.requests = []
+
+    def invoke(self, request):
+        self.requests.append(request)
+        if self.error:
+            raise self.error
+        nouls = {"injection": SimpleNamespace(noul=self.injection)} if "injection" in request["questions"] else {}
+        best = max(self.topic, key=self.topic.get)
+        return SimpleNamespace(
+            model="typesafe/jev-1.13", usage=SimpleNamespace(input_tokens=80, output_tokens=2), nouls=nouls,
+            choices={"topic": SimpleNamespace(choice=best, probabilities=self.topic, confidence=0.9)},
+        )

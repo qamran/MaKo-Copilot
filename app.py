@@ -10,7 +10,7 @@ from src.rag import bm25 as keyword
 from src.rag import grading, query_translation, store
 from src.rag.retriever import RetrievalOptions, RetrievalResult
 from src.rag.search_tool import RagContext
-from src.security import validation
+from src.security import injection, validation
 from src.tools.common import ToolRecord
 
 st.set_page_config(page_title="MaKo Copilot", page_icon="⚡")
@@ -55,6 +55,12 @@ def rewriter():
 @st.cache_resource
 def grader():
     return grading.make_grader(llm.get_decision_model())
+
+
+@st.cache_resource
+def input_guard():
+    s = config.get_settings()
+    return injection.make_guard(llm.get_decision_model(), s.guard_injection_threshold, s.guard_off_topic_threshold)
 
 
 def history_for_agent(messages) -> list[tuple[str, str]]:
@@ -133,6 +139,7 @@ def render_sources(results) -> None:
 
 
 with st.sidebar:
+    st.info("Operational help, not legal advice. The cited PDF is binding.")
     st.subheader("Retrieval")
     multi_query = st.toggle("Query rewriting (multi-query)", value=True, key="multi_query")
     use_filters = st.toggle("Metadata filters", value=True, key="use_filters")
@@ -173,13 +180,28 @@ def run_turn(question: str) -> None:
 
 def _run_turn(question: str, usage) -> None:
     history = history_for_agent(st.session_state.messages)
+    previous = next((content for role, content in reversed(history) if role == "user"), None)
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
     with st.chat_message("assistant"):
+        status = st.status("Checking input…", expanded=False)
+        decision = input_guard()(question, previous)
+        if decision.error:
+            st.caption(f"⚠️ Input check limited to pattern rules: {decision.error}")
+        if not decision.allowed:
+            status.update(label="Refused", state="complete")
+            refusal = injection.REFUSALS[decision.reason]
+            st.markdown(refusal)
+            st.session_state.messages[-1]["skip_history"] = True
+            st.session_state.messages.append({"role": "assistant", "content": refusal, "skip_history": True})
+            return
+        status.update(label="Thinking…")
         kb = knowledge_base()
         if store.is_empty(kb):
+            status.update(label="Knowledge base empty", state="error")
             st.error("The knowledge base is empty. Build it first with `uv run python -m src.rag.ingest`.")
+            st.session_state.messages[-1]["skip_history"] = True  # unanswered: keep it out of the agent's history
             knowledge_base.clear()  # reopen the store on the next question, after ingest has run
             bm25_index.clear()
             return
@@ -195,7 +217,6 @@ def _run_turn(question: str, usage) -> None:
         )
         results = []
         tools = []
-        status = st.status("Thinking…", expanded=False)
 
         def text_stream():
             for event in copilot.stream_turn(agent(), history, question, context, callbacks=[observability.UsageCallback(usage)]):

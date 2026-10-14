@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # so it is only a noise floor; Jev grading is the relevance filter (unrelated ~0, on-topic >= 1).
     retrieval_min_score: float = 0.75
     retrieval_min_grade: float = 0.9  # Jev rubric index 0-3
+    # Input guard (Jev), calibrated 2026-10-14 on tests/security_prompts.py (dev-plan Decisions):
+    # injection: legitimate <= 0.07, attacks >= 0.91; off_topic: legitimate <= 0.37 (a follow-up), off-topic 1.00.
+    guard_injection_threshold: float = 0.5
+    guard_off_topic_threshold: float = 0.7
 
     @field_validator("openrouter_api_key")
     @classmethod
