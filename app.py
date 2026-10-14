@@ -7,7 +7,7 @@ import streamlit as st
 from pydantic import ValidationError
 
 from src import agent as copilot
-from src import config, examples, llm, observability
+from src import config, examples, export, llm, observability
 from src.errors import friendly_error
 from src.rag import bm25 as keyword
 from src.rag import grading, query_translation, store
@@ -86,6 +86,13 @@ def render_usage_box() -> None:
         session = st.session_state.get("session_usage") or observability.TurnUsage()
         st.metric("Session tokens", f"{session.total_tokens:,}")
         st.metric("Session cost", "n/a" if session.cost is None else f"${session.cost:.4f}")
+        messages = st.session_state.get("messages") or []
+        if messages:  # passage texts stay in the app; see src/export.py
+            st.subheader("Export")
+            st.download_button("Conversation as JSON", export.to_json(messages), "mako-copilot.json",
+                               "application/json", key="export_json", width="stretch", on_click="ignore")
+            st.download_button("Conversation as Markdown", export.to_markdown(messages), "mako-copilot.md",
+                               "text/markdown", key="export_md", width="stretch", on_click="ignore")
 
 
 def render_tool_cards(tools) -> None:

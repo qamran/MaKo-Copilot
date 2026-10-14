@@ -515,3 +515,13 @@ def test_failure_after_some_text_is_friendly_and_left_out_of_history(app_env, mo
     at.chat_input[0].set_value("Zweite Frage?").run()
     sent = [m.content for m in model.seen[-1]]
     assert "Erste Frage?" not in sent and "Die Anmeldung muss " not in sent
+
+
+def test_sidebar_offers_the_conversation_as_json_and_markdown(app_env):
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    assert len(at.sidebar.download_button) == 0  # nothing to export yet
+
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at.chat_input[0].set_value("Frist für die Anmeldung?").run()
+    keys = {b.key for b in at.sidebar.download_button}
+    assert keys == {"export_json", "export_md"}

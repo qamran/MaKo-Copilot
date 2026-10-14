@@ -116,6 +116,7 @@ flowchart TD
 | *Medium:* prompt-injection protection | `src/security/injection.py` |
 | *Medium:* token usage and cost | `src/observability.py`, sidebar **Usage** |
 | *Medium:* logging | `src/observability.py` (`log_turn`) |
+| *Easy/Medium:* conversation export (JSON, Markdown) | `src/export.py`, sidebar **Export** (sources and tool calls included, passage texts left out) |
 | *Hard:* hybrid search | `src/rag/bm25.py`, `retriever.py` (RRF) |
 | *Hard:* multi-language | answers in the question's language (DE/EN) over a German KB |
 

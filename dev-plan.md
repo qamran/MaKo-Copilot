@@ -156,7 +156,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 ## Phase 6: Stretch (only if ahead of schedule)
 
 - [ ] **6.1 RAGAs evaluation:** (#34) ~20 Q/A pairs in `eval/` (hard optional)
-- [ ] **6.2 Conversation export:** (#35) JSON/MD via `st.download_button` (easy optional)
+- [x] **6.2 Conversation export:** (#35) JSON/MD via `st.download_button` (easy optional)
 - [ ] **6.3 Model switcher:** (#36) sidebar choice of answer model (medium optional)
 
 ## Phase 7: Polish and submission (~4 h)
