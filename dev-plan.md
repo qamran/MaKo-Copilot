@@ -151,7 +151,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **5.4 Error handling:** (#31) OpenRouter errors, rate limits, timeouts, empty vector store → friendly `st.error`
 - [x] **5.5 Token and cost display** (#32) *(medium optional)*: `usage_metadata` per turn, price table, sidebar metrics
 - [x] **5.6 Logging:** (#33) structured logs to `logs/`, no secrets
-- [ ] **5.7 Tool durations:** (#43) measure inside a `wrap_tool_call` middleware (Phase 4 review finding)
+- [x] **5.7 Tool durations:** (#43) measure inside a `wrap_tool_call` middleware (Phase 4 review finding)
 
 ## Phase 6: Stretch (only if ahead of schedule)
 

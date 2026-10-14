@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import wrap_tool_call
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langgraph.errors import GraphRecursionError
 
@@ -37,8 +38,20 @@ How to answer:
 - End with one short line saying this is operational help, not legal advice, and the cited PDF is binding."""
 
 
+@wrap_tool_call
+def time_tools(request, handler):
+    """Measure each tool where it runs, so cards show the tool's own time, not the model's argument streaming."""
+    began = time.perf_counter()
+    result = handler(request)
+    if isinstance(result, ToolMessage):
+        result.additional_kwargs["duration_s"] = round(time.perf_counter() - began, 3)
+    return result
+
+
 def build_agent(model, tools: list | None = None):
-    return create_agent(model=model, tools=tools or TOOLS, system_prompt=AGENT_PROMPT, context_schema=RagContext)
+    return create_agent(
+        model=model, tools=tools or TOOLS, system_prompt=AGENT_PROMPT, context_schema=RagContext, middleware=[time_tools]
+    )
 
 
 @dataclass
@@ -64,7 +77,9 @@ def stream_turn(
         ):
             if isinstance(message, ToolMessage):
                 began = started.pop(message.tool_call_id, None)
-                duration = round(time.perf_counter() - began, 3) if began is not None else None
+                measured = (message.additional_kwargs or {}).get("duration_s")  # set by time_tools
+                fallback = round(time.perf_counter() - began, 3) if began is not None else None
+                duration = measured if measured is not None else fallback
                 content = message.content if isinstance(message.content, str) else str(message.content)
                 yield TurnEvent(
                     "tool_result", tool=message.name or "", artifact=message.artifact,

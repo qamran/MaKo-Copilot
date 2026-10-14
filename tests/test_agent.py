@@ -122,3 +122,36 @@ def test_turn_usage_collects_answer_helper_and_jev_grading(make_corpus):
     assert usage.by_model["openai/gpt-6-luna"] == [300, 30]
     assert usage.by_model["openai/helper"] == [30, 5]
     assert usage.by_model["typesafe/jev-1.13"] == [50, 1]
+
+
+def test_tool_duration_excludes_the_models_argument_streaming(make_corpus):
+    """Phase 4 review finding: measured from the first streamed tool-call chunk, the card included the model's typing."""
+    import time
+
+    from langchain.tools import tool
+    from langchain_core.messages import AIMessageChunk
+    from langchain_core.outputs import ChatGenerationChunk
+
+    @tool
+    def fast(x: str) -> str:
+        """Returns at once."""
+        return "done"
+
+    class SlowStreamingModel(ScriptedChatModel):
+        def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+            if self.responses[0].tool_calls:
+                self.responses.pop(0)
+                yield ChatGenerationChunk(message=AIMessageChunk(content="", tool_call_chunks=[
+                    {"name": "fast", "args": "", "id": "f", "index": 0}]))
+                time.sleep(0.3)  # the model is still streaming the arguments
+                yield ChatGenerationChunk(message=AIMessageChunk(content="", tool_call_chunks=[
+                    {"name": None, "args": '{"x": "a"}', "id": None, "index": 0}]))
+            else:
+                yield ChatGenerationChunk(message=AIMessageChunk(content=self.responses.pop(0).content))
+
+    model = SlowStreamingModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": "fast", "args": {"x": "a"}, "id": "f"}]), AIMessage(content="fertig"),
+    ], seen=[])
+    events = list(stream_turn(build_agent(model, tools=[fast]), [], "?", context(make_corpus)))
+    (result,) = [e for e in events if e.kind == "tool_result"]
+    assert result.duration_s < 0.1
