@@ -3,7 +3,7 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-14):** Phases 0–5 done, each with an independent milestone review and its findings fixed: design, setup, knowledge base (12 documents, 7,268 chunks), advanced RAG (multi-query, filters, hybrid BM25 + vector, RRF, Jev grading), the agent, the domain tools `validate_id`, `calc_deadline` (23 verified rules) and `explain_edifact` with tool cards, and security/observability (input validation and rate limit, heuristic + Jev input guard, friendly errors, token/cost display, JSON turn logs). 253 offline + 49 live tests pass. Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
+> **Status (2026-10-14):** Phases 0–5 done, each with an independent milestone review and its findings fixed: design, setup, knowledge base (12 documents, 7,268 chunks), advanced RAG (multi-query, filters, hybrid BM25 + vector, RRF, Jev grading), the agent, the domain tools `validate_id`, `calc_deadline` (23 verified rules) and `explain_edifact` with tool cards, and security/observability (input validation and rate limit, heuristic + Jev input guard, friendly errors, token/cost display, JSON turn logs). 251 offline + 49 live tests pass. Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
 
 ## Next steps
 
