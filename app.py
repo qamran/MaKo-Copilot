@@ -135,7 +135,14 @@ def render_rag_steps(results) -> None:
                 f"vector hits: {s.vector_hits} · BM25: {s.bm25_hits if s.hybrid else 'off'}",
             ]
             if s.grades:
-                lines.append(f"Jev grades: {', '.join(f'{g:.2f}' for g in s.grades.values())} · dropped: {s.dropped_by_grade}")
+                lines.append(
+                    f"Jev graded {s.candidates} candidates · below threshold: {s.dropped_by_grade}"
+                    f" · per-step cap: {s.capped_by_step} · kept by grade: "
+                    + ", ".join(f"{c.grade:.2f}" for c in result.chunks if c.grade is not None)
+                    + f" · RRF ranks: {', '.join(map(str, s.rrf_ranks))}"
+                )
+            elif s.capped_by_step:
+                lines.append(f"per-step cap: {s.capped_by_step}")
             for label, error in (("query rewriting", s.rewrite_error), ("grading", s.grading_error)):
                 if error:
                     lines.append(f"⚠️ {label} skipped: {error}")

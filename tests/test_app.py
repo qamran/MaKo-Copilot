@@ -605,3 +605,12 @@ def test_unavailable_model_shows_the_friendly_message(app_env, monkeypatch):
     at = ask("Frist?")
     assert not at.exception
     assert at.error[0].value == UNAVAILABLE
+
+
+def test_rag_steps_show_candidates_and_rrf_order(app_env):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = ask("Frist für die Anmeldung zum Lieferbeginn?")
+
+    steps = " ".join(m.value for m in expander(at, "RAG steps").markdown)
+    assert "Jev graded 1 candidates" in steps
+    assert "RRF ranks: 1" in steps

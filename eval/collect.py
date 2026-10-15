@@ -99,6 +99,7 @@ def main() -> None:
         "answer_model": s.answer_model, "helper_model": s.helper_model, "decision_model": s.decision_model,
         "embedding_model": s.embedding_model, "k": options.k, "multi_query": True, "filters": True, "hybrid": True,
         "grading": True, "min_score": options.min_score, "min_grade": options.min_grade,
+        "pool": options.pool, "per_step": options.per_step,
         "questions": len(samples), "collect_seconds": round(time.perf_counter() - started, 1),
         "collect_tokens": usage.by_model, "collect_cost_usd": usage.cost,
     }
