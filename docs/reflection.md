@@ -7,8 +7,10 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 - **Failure:** a fixed cosine threshold let off-topic passages through. "Wie backe ich Brot?" scored 0.80 against the KB, higher than one real English MaKo question.
 - **Why:** `multilingual-e5-base` compresses scores. Relevant passages scored 0.84–0.89 and off-topic ones 0.75–0.83, so no threshold separates them.
 - **Done:** cosine is only a noise floor (0.75). Jev grades every retrieved passage against the question in one request, and passages below 0.9 on a 0–3 rubric are dropped (corrective RAG; `src/rag/grading.py`, Decisions › Retrieval thresholds).
-- **Measured** ([evaluation](evaluation.md)): on 15 golden questions, context recall is 0.97–1.00, so grading does not cost recall, but context precision is only 0.65–0.71. The useful passage is retrieved, yet often not ranked first.
-- **Next:** a cross-encoder reranker over the fused passages, measured with the same RAGAs set.
+- **Measured** ([evaluation](evaluation.md)): on 15 golden questions, context recall is 0.97–1.00, so grading does not cost recall, but context precision was only 0.65–0.71. The useful passage was retrieved, yet often not ranked first.
+- **Done:** Jev now reranks: it grades the top 15 fused candidates and the best six are kept by grade, with at most two pieces of one process step (#49). Context precision 0.65 → 0.83.
+- **The trade-off:** recall fell to 0.93. For one English question, the passage with the rule never reached the 15 candidates (vector rank 30–35, outvoted in the fusion by broad rewritten queries), and Jev promoted a neighbouring step with a similar-sounding rule. The answer gave a wrong deadline. Before, that question was answered correctly. A reranker can only choose among the candidates it is given, and a confident wrong neighbour is worse than a lower-ranked right passage.
+- **Next:** keep the top three of each retrieval list in the candidate pool, so a passage only BM25 finds still reaches Jev; a cross-encoder stays an option if memory allows.
 
 ## 2. Chunking: silent truncation
 
@@ -17,7 +19,8 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 - **Done:** chunks are capped at 400 e5 tokens, measured with the model's own tokenizer. A fingerprint re-indexes a document when the chunker changes (`src/rag/chunking.py`, `ingest.py`).
 - **Second failure:** a single row of a large GPKE process table could not be found. PDF extraction breaks one process step into many lines and repeats the table header at page breaks, so the rule "silence counts as confirmation" sat in a chunk without its step and deadline (RAGAs recall 0.50 on `gpke-lfa-schweigen`).
 - **Done:** process tables are reassembled row by row; each step is one chunk headed by "Nr. · Aktion · Frist" (chunker v6, #48). Recall rose to 1.00 on all 15 questions. On the way, the live tests caught a bug of my own: the first version cut that head line at 300 characters and dropped the rest of 28 deadline cells. A cap that cuts text is the same mistake as the first one, so v6 never cuts a deadline cell (only an action name over 300 characters would be shortened; none is). HTML tags left by the PDF extraction are removed too (chunker v4, #46).
-- **Still open:** neighbouring steps of one table now look alike, so the step a question names often isn't ranked first (context precision 0.71 → 0.65).
+- **Third failure:** a word broken inside a table cell came out as "Geräteübernahme- angebot" (the PDF converter writes `-<br>`, and the cleanup turned `<br>` into a space). About 2,600 words were split like this, so neither BM25 nor e5 matched "Geräteübernahmeangebot".
+- **Done:** chunker v7 joins them; real compounds keep their hyphen, and "Ein- und Ausspeisung" stays (#50). Neighbouring steps that looked alike after v6 are now ordered by the reranker (section 1).
 
 ## 3. A security exception became a bypass
 

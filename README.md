@@ -27,11 +27,11 @@ uv run streamlit run app.py
 ```
 
 - **The PDFs are not in git** because of their licences (see [Sources and licences](#sources-and-licences)). The sources command fetches them from the publishers' URLs listed in [`data/raw/manifest.yaml`](data/raw/manifest.yaml).
-- **The ingest step** turns the PDFs into 6,303 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
+- **The ingest step** turns the PDFs into 6,294 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
 - **How long it takes** (measured on a fresh clone, Windows laptop, CPU only):
   - `uv sync`: 25 s;
   - the PDF download: 82 s (40 MB);
-  - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6), most of it embedding the large EDI@Energy guides.
+  - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6, 60 min with chunker v7), most of it embedding the large EDI@Energy guides.
 
   The first run also downloads the e5 model (about 1.1 GB in the Hugging Face cache); that time is not included, because the model was already cached. The ingest prints its summary only at the end.
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
@@ -71,18 +71,18 @@ flowchart TD
     A --> T1[validate_id]
     A --> T2[calc_deadline]
     A --> T3[explain_edifact]
-    S --> Q["Multi-query rewriting"] --> F["Metadata filters<br/>filled by the agent"] --> H["Hybrid: BM25 + vector<br/>fused with RRF"] --> J["Jev relevance grading"]
-    J --> KB[("Chroma + BM25<br/>12 documents, 6,303 chunks")]
+    S --> Q["Multi-query rewriting"] --> F["Metadata filters<br/>filled by the agent"] --> H["Hybrid: BM25 + vector<br/>fused with RRF"] --> J["Jev grading and reranking<br/>max. 2 pieces per process step"]
+    J --> KB[("Chroma + BM25<br/>12 documents, 6,294 chunks")]
     A --> UI["Answer with [n] citations<br/>Tool calls · RAG steps · Fundstellen · usage"]
 ```
 
 **RAG (`src/rag/`).**
-- **Ingest:** PDFs become Markdown (`pymupdf4llm`), are split at headings into chunks of at most 400 e5 tokens, get a "title › heading path" prefix, and carry document metadata (type, message type, format version). Process tables (GPKE, WiM, MaBiS) are reassembled row by row across page breaks: each process step is its own chunk, headed by "Nr. · Aktion · Frist".
+- **Ingest:** PDFs become Markdown (`pymupdf4llm`), are split at headings into chunks of at most 400 e5 tokens, get a "title › heading path" prefix, and carry document metadata (type, message type, format version). Process tables (GPKE, WiM, MaBiS) are reassembled row by row across page breaks: each process step is its own chunk, headed by "Nr. · Aktion · Frist". Words that the PDF split at a table-cell line break are joined again.
 - **`search_kb`:**
   1. The helper model rewrites the question into three German search queries for the German KB, so English questions work too and abbreviations are expanded. Together with the original, that makes up to four queries: query translation.
   2. The agent fills `message_type`/`doc_type` filters (structured retrieval), with a retry without filters on zero hits.
   3. BM25 and vector hits are fused with reciprocal rank fusion (hybrid search).
-  4. Jev grades every passage against the question and drops unrelated ones.
+  4. Jev grades the top 15 fused candidates against the question, drops unrelated ones and keeps the best six, sorted by grade, with at most two pieces of one process step. Without Jev, the fusion order is kept.
 
   e5 cosine scores alone could not separate relevant from off-topic passages. The passages reach the model inside `<quelle>` delimiters as untrusted data, numbered for `[n]` citations.
 
@@ -126,7 +126,7 @@ flowchart TD
 
 **Where to see sources and tool calls:** every answer has three expanders:
 - **Tool calls**: tool, input, result, duration;
-- **RAG steps**: queries, filters, hits per method, Jev grades;
+- **RAG steps**: queries, filters, hits per method, Jev grades, the per-step cap and the fusion rank of every kept passage;
 - **Fundstellen**: `[n]` → document, section, page, score, text.
 
 The sidebar shows the session's tokens and cost.
@@ -140,12 +140,14 @@ The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 Engl
 | Baseline | 0.90 | 0.93 | 0.68 | 0.97 |
 | After the prompt rules it led to | 0.98 | 0.93 | **0.71** | 0.97 |
 | After row-level chunks for process tables | **1.00** | **0.94** | 0.65 | **1.00** |
+| After reranking and the split-word fix | 0.92 | **0.94** | **0.83** | 0.93 |
 
-- **Retrieval finds the facts:** recall 1.00 after row-level chunks (0.97 before).
-- **Ranking is noisy:** precision 0.65–0.71. With one chunk per process step, neighbouring steps of the same table often rank above the one the question names.
+- **Retrieval finds the facts:** recall 1.00 after row-level chunks (0.97 before), 0.93 after reranking because of one English question (see below).
+- **Reranking fixed most of the ranking:** precision 0.65 → 0.83. With one chunk per process step, neighbouring steps of the same table used to rank above the one the question names; Jev now orders them, and ten of eleven German questions score 1.00.
 - **The baseline found one wrong answer:** a retrieval miss on a single row of a process table, after which the model contradicted the source. It also found smaller slips: added "unverzüglich", a wrong abbreviation, an English question answered in German.
 - **Three prompt rules fixed most of it:** fully supported answers rose from 11 to 14 of 15.
-- **Row-level chunks fixed the retrieval miss:** the step was split over three pages; now it is one chunk with its deadline, and all 15 answers are fully supported. Ranking is the next weak spot. [docs/evaluation.md](docs/evaluation.md) has the details.
+- **Row-level chunks fixed the retrieval miss:** the step was split over three pages; now it is one chunk with its deadline, and all 15 answers are fully supported. Ranking was the next weak spot.
+- **Reranking cost one answer:** for the device-takeover question, the passage with the rule is ranked 30th–35th by vector search and falls out of the candidates when the rewriter adds broad queries. Jev then promoted a neighbouring step's rule ("4th working day *before*" instead of "*after*"). The split-word fix ("Geräteübernahme- angebot" → "Geräteübernahmeangebot") made the passage findable by BM25 but did not bring recall back. [docs/evaluation.md](docs/evaluation.md) has the details.
 
 ```bash
 uv run python -m eval.collect                                         # answers from the real agent (~$0.02)
@@ -159,7 +161,7 @@ uv run pytest            # offline: fake models, a fixture knowledge base, AppTe
 uv run pytest -m live    # real OpenRouter calls (about $0.05), needs the built knowledge base
 ```
 
-The suite has 326 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
+The suite has 352 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
 - the agent picks the right tool and cites the expected source (`tests/live/test_agent_live.py`, `test_tools_live.py`);
 - the guard refuses every prompt in the adversarial list and passes the normal, follow-up and greeting lists (`test_guard_live.py`, lists in `tests/security_prompts.py`);
 - the helper and Jev behave as calibrated (`test_rag_models.py`).

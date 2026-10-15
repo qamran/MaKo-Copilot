@@ -8,34 +8,37 @@ How good are the MaKo Copilot's answers, measured rather than spot-checked? This
 
 ## Results
 
-Three runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
+Five runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
 - **Baseline** (run `20261014-131809`): the agent prompt as built in Phases 3–5.
 - **After the prompt rules** (run `20261014-134745`): three answer-discipline rules added to the agent prompt because of the baseline's findings (see below; issue #47).
 - **After row-level chunks** (run `20261015-102346`): process tables chunked one row per chunk (chunker v6, issue #48), to fix the retrieval miss the first two runs left (see [Row-level chunks](#row-level-chunks-for-process-tables)).
+- **After reranking** (run `20261015-125230`): Jev reranks a wider candidate pool, and at most two pieces of one process step are kept (issue #49; see [Reranking](#reranking-and-split-words)).
+- **After the split-word fix** (run `20261015-144218`): words that the PDF split at a table-cell line break are joined again (chunker v7, issue #50).
 
-Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules](../eval/results/20261014-134745.md) · [after row-level chunks](../eval/results/20261015-102346.md), each with a `.json` next to it.
+Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules](../eval/results/20261014-134745.md) · [after row-level chunks](../eval/results/20261015-102346.md) · [after reranking](../eval/results/20261015-125230.md) · [after the split-word fix](../eval/results/20261015-144218.md), each with a `.json` next to it.
 
-| Metric | Baseline | After the prompt rules | After row-level chunks |
-|---|---|---|---|
-| **Faithfulness** | 0.90 | 0.98 | **1.00** |
-| **Answer relevancy** | 0.93 | 0.93 | **0.94** |
-| **Context precision** | 0.68 | **0.71** | 0.65 |
-| **Context recall** | 0.97 | 0.97 | **1.00** |
-| Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** |
+| Metric | Baseline | After the prompt rules | After row-level chunks | After reranking | After the split-word fix |
+|---|---|---|---|---|---|
+| **Faithfulness** | 0.90 | 0.98 | **1.00** | 0.90 | 0.92 |
+| **Answer relevancy** | 0.93 | 0.93 | **0.94** | **0.94** | **0.94** |
+| **Context precision** | 0.68 | 0.71 | 0.65 | 0.81 | **0.83** |
+| **Context recall** | 0.97 | 0.97 | **1.00** | 0.93 | 0.93 |
+| Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** | 12 of 15 | 13 of 15 |
 
-By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and context precision 0.62 German / 0.95 English; after row-level chunks, faithfulness 1.00 / 1.00 and context precision 0.65 / 0.62.
+By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and context precision 0.62 German / 0.95 English; after row-level chunks, faithfulness 1.00 / 1.00 and context precision 0.65 / 0.62; after the split-word fix, faithfulness 0.98 / 0.75 and context precision 0.95 / 0.51.
 
 **Cost.**
 - Collecting the answers costs about $0.02 per run.
-- The judge spent $1.56 on the baseline, $0.85 on the second run and $1.15 on the third; later runs reuse cached judgements for the parts that haven't changed.
+- The judge spent $1.56 on the baseline, $0.85 on the second run, $1.15 on the third, $0.83 on the fourth and $0.90 on the fifth; later runs reuse cached judgements for the parts that haven't changed.
 - A **cold run with an empty cache costs about $1.55–2.00** for about 190–200 judge calls. Most of them come from context precision, which makes one call per retrieved passage.
 - The result files show the spend and this estimate.
 
 ### What the numbers say
 
-- **Retrieval finds the facts (recall 0.97, then 1.00 with row-level chunks).** After the chunking fix, the passages contain everything the reference answer needs for all 15 questions. Multi-query rewriting, metadata filters, hybrid search and Jev grading together do their job.
-- **The answers stick to the passages (faithfulness 0.98 after the rules, 1.00 after row-level chunks) and address the question (answer relevancy 0.93–0.94).**
-- **Retrieval ranking is noisy (context precision 0.71 after the rules, 0.65 after row-level chunks).** The useful passage is usually among the six, but often not first, because neighbouring steps of the same process table rank above it. This happens with a single search too (`wim-nb-antwort` 0.20). Three or four German questions per run also led the agent to search two or three times, which adds more passages. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
+- **Retrieval finds the facts (recall 0.97, then 1.00 with row-level chunks, 0.93 after reranking).** After the chunking fix, the passages contained everything the reference answer needs for all 15 questions; after reranking, for 14. Multi-query rewriting, metadata filters, hybrid search and Jev grading together do their job.
+- **The answers stick to the passages (faithfulness 0.98 after the rules, 1.00 after row-level chunks, 0.92 after reranking because of the one miss) and address the question (answer relevancy 0.93–0.94).**
+- **Ranking got much better with reranking (context precision 0.65 → 0.83).** Ten of the eleven German questions now score 1.00. Before reranking, the useful passage was usually among the six, but often not first, because neighbouring steps of the same process table ranked above it. This happened with a single search too (`wim-nb-antwort` 0.20). Three or four German questions per run also led the agent to search two or three times, which adds more passages. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
+- **One English question lost its passage (recall 1.00 → 0.93).** `wim-geraeteuebernahme-angebot` scored 0 on faithfulness, precision and recall in both runs after reranking; see [Reranking](#reranking-and-split-words).
 
 ### What the baseline found
 
@@ -80,13 +83,32 @@ Results:
 - **Recall is 1.00 on all 15 questions, and all 15 answers are fully supported** (faithfulness 1.00; `wim-mitteilung-gesamtvorgang` 0.67 → 1.00).
 - **Context precision fell 0.71 → 0.65, and it moved both ways.** It rose on six questions (`wim-antwort-abmeldung` 0.14 → 0.82, `wim-nb-antwort` 0.20 → 0.63, `gpke-zuordnung-lfn` 0.16 → 0.50) and fell on seven (`gpke-anmeldung-frist` 0.52 → 0.12, `wim-kuendigung-antwort` 1.00 → 0.25). The right passage is always there now, but often not first: every neighbouring step of the same table now looks alike ("Nr. · Aktion · Frist"), so steps 3, 5, 7 and 10 rank above step 1 for a question about step 1. The miss turned into a ranking problem.
 
+### Reranking and split words
+
+**Reranking (`src/rag/retriever.py`, issue #49).** The row-level run showed that Jev already knew the right order but was only used as a filter: it graded the `gpke-lfa-schweigen` rule chunk 2.98 of 3, the highest, yet the chunk was listed 5th.
+- Jev now grades the top 15 fused candidates instead of six, and the best six are kept **sorted by grade** (equal grades keep the fusion order). With grading, each list is fetched 30 deep instead of 12.
+- At most **two pieces of one process step** stay in the result (step = file + section + the `Nr. N · …` head line). GPKE Nr. 1 alone has 11 pieces, and they used to fill five of six slots.
+- Without grading (toggle off or Jev error), the order is the fusion order as before, and the cap still applies.
+- The RAG-steps view shows how many candidates Jev graded, how many pieces the cap removed, and the fusion rank of every kept passage, so the reordering is visible.
+
+**What moved.** Context precision 0.65 → 0.81, then 0.83 after the split-word fix:
+- `gpke-lfa-schweigen` 0.61 → 1.00: the rule chunk is now first.
+- `gpke-zuordnung-lfn` 0.50 → 1.00 and `gpke-lieferende-bestaetigung` 0.64 → 1.00.
+- `gpke-anmeldung-frist` 0.12 → 0.50: the chunk with the regular deadline is now first in the retrieval check.
+- Faithfulness on the German questions stays at 0.98.
+
+`wim-kuendigung-antwort` went 0.25 → 1.00 → 0.50 across the last three runs, and `aperak-fehlercodes` 1.00 → 0.48 → 0.52. With four English questions, the English average swings with every run.
+
+**The miss.** `wim-geraeteuebernahme-angebot` (EN) scored 0 on faithfulness, precision and recall in both runs after reranking. Its answer gave a wrong deadline: "4th working day *before* the provisionally confirmed end of assignment", which is the rule of a different step (`wim-teil1.pdf:00110`, "Nr. 2 · ref Geräteübernahme"). The right rule is "4th working day *after* the request" (`00143`, "Nr. 2 · Geräteübernahmeangebot").
+1. **Split words.** The step's text read "Geräteübernahme- angebot": `pymupdf4llm` writes a word broken inside a table cell as `Geräteübernahme-<br>angebot`, and the `<br>` became a space. About 2,600 words in the knowledge base were split like this ("Verpflicht- ungsanfrage" 183 times). Chunker v7 joins them (issue #50; compounds such as "UTILMD-Nachrichtenbeschreibung" keep their hyphen, and "Ein- und Ausspeisung" stays). BM25 now ranks `00143` 3rd for the question instead of not at all.
+2. **Recall did not come back.** With a fixed set of queries, `00143` is in the result every time: in 4 of 4 searches, 1st for an agent-style query (Jev grade 2.94) and 3rd for the full English question (2.56). The deeper fetch does not push it out; it is 3rd–4th by fusion at both depths. But the vector search ranks it only 30th–35th for long questions. When the rewriter adds broad queries ("Welche Fristen und Prozessregeln gelten für die Geräteübernahme …?"), chunks that every query finds win the fusion, and `00143` falls out of the 15 candidates. These runs do not store the agent's own `search_kb` query, so this last step is inferred from the retrieval checks.
+3. **What the wider pool costs.** When the right chunk is missing, the wider pool brings in a sibling with a similar rule, and Jev grades it almost as high (2.8). Before reranking, this question was answered correctly in both earlier runs. A reranker trades this risk for precision.
+
+The goal of the work, precision above 0.71 with recall 1.00, is half met: **precision 0.83 is met, recall 0.93 is not**, because of this one question.
+
 ### What we would change next
 
-1. **Ranking within a process table** (planned as 6.5, issue #49). The run shows that the grader already knows the right order, but is only used as a filter:
-   - Jev graded the `gpke-lfa-schweigen` rule chunk 2.98 of 3, the highest of the six, yet it was listed 5th, because the order is the fusion order.
-   - For `gpke-anmeldung-frist`, the chunk with the regular deadline ranks 15th by vector and 42nd by BM25 for the original question, outside the cut to six. Its head line is the same as ten other pieces of the long step Nr. 1, and it is written in abbreviations (ÜT, WT).
-
-   The plan: let Jev grade a wider pool (about 15 fused candidates), keep the best six sorted by grade, and allow at most one or two pieces per process step. A local cross-encoder was set aside for now: it needs another 0.5–1 GB of memory and slows every search. Success means context precision above 0.71 with recall staying at 1.00.
+1. **Keep each list's strongest hits in the candidate pool.** Take the top 15 by fusion plus the top three of each list. A passage that only BM25 finds, like `00143`, then reaches Jev even when broad rewrites outvote it. Also store the agent's `search_kb` queries in the eval samples, so a miss can be traced exactly.
 2. **Fewer, better searches:** pass the first search's passages to the next query as negative examples, or cap the agent at two searches per question.
 3. **A larger and harder set:** 15 questions are enough to find failure modes, not to compare small changes. Add multi-hop questions, "not covered" questions (where the right answer is to decline), questions per message type, and repeated runs to measure answer variance.
 
