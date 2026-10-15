@@ -7,8 +7,8 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. Schedule the project review (course brief `125.md` › Submission). The project is complete.
-2. Optional, if time remains: the candidate-pool idea in Later (top 3 of each list joins the pool) to win back recall on `wim-geraeteuebernahme-angebot`; plan it with `superpowers:writing-plans`, then RAGAs re-run.
+1. **Build 6.6 (#51)**, user chose it 2026-10-15: plan `docs/superpowers/plans/2026-10-15-candidate-pool-6-6.md` (Tasks 1–3). One RAGAs try; if recall stays below 1.00, document and close.
+2. Then a smoke run of the app with `docs/demo-walkthrough.md`, and schedule the project review (course brief `125.md` › Submission).
 
 ---
 
@@ -159,6 +159,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **6.3 Model switcher:** (#36) sidebar choice of answer model (medium optional)
 - [x] **6.4 Answer-discipline prompt rules:** (#47) from the RAGAs findings: deadline wording as in the passage, never contradict or fill gaps, answer language; re-run: faithfulness 0.90 → 0.98; 51 live tests pass
 - [x] **6.5 Ranking within process tables:** (#49) B: Jev grades the top 15 fused candidates and the best k are kept sorted by grade; C: at most 2 pieces per process step; RAGAs: precision 0.65 → 0.83 ✓, recall 1.00 → 0.93 ✗ (one English question whose passage never reaches the candidates; see `docs/evaluation.md`)
+- [ ] **6.6 Candidate pool keeps each list's top hits:** (#51) RRF top 15 + the top 3 of every vector/BM25 list go to Jev (≤ 32); eval samples record each search's queries; one RAGAs try for recall 1.00 (plan `docs/superpowers/plans/2026-10-15-candidate-pool-6-6.md`)
 
 ## Phase 7: Polish and submission (~4 h)
 
