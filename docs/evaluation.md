@@ -8,33 +8,34 @@ How good are the MaKo Copilot's answers, measured rather than spot-checked? This
 
 ## Results
 
-Two runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
+Three runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
 - **Baseline** (run `20261014-131809`): the agent prompt as built in Phases 3–5.
 - **After the prompt rules** (run `20261014-134745`): three answer-discipline rules added to the agent prompt because of the baseline's findings (see below; issue #47).
+- **After row-level chunks** (run `20261015-102346`): process tables chunked one row per chunk (chunker v6, issue #48), to fix the retrieval miss the first two runs left (see [Row-level chunks](#row-level-chunks-for-process-tables)).
 
-Full tables: [baseline](../eval/results/20261014-131809.md) · [after](../eval/results/20261014-134745.md), each with a `.json` next to it.
+Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules](../eval/results/20261014-134745.md) · [after row-level chunks](../eval/results/20261015-102346.md), each with a `.json` next to it.
 
-| Metric | Baseline | After the prompt rules | Change |
+| Metric | Baseline | After the prompt rules | After row-level chunks |
 |---|---|---|---|
-| **Faithfulness** | 0.90 | **0.98** | +0.08 |
-| **Answer relevancy** | 0.93 | **0.93** | ±0 |
-| **Context precision** | 0.68 | **0.71** | +0.03 |
-| **Context recall** | 0.97 | **0.97** | ±0 |
-| Answers fully supported (faithfulness 1.00) | 11 of 15 | **14 of 15** | +3 |
+| **Faithfulness** | 0.90 | 0.98 | **1.00** |
+| **Answer relevancy** | 0.93 | 0.93 | **0.94** |
+| **Context precision** | 0.68 | **0.71** | 0.65 |
+| **Context recall** | 0.97 | 0.97 | **1.00** |
+| Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** |
 
-By language (after): faithfulness 0.97 German / 1.00 English; context precision 0.62 German / 0.95 English.
+By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and context precision 0.62 German / 0.95 English; after row-level chunks, faithfulness 1.00 / 1.00 and context precision 0.65 / 0.62.
 
 **Cost.**
 - Collecting the answers costs about $0.02 per run.
-- The judge spent $1.56 on the baseline and $0.85 on the second run; the second run reused cached judgements for the parts that hadn't changed.
-- A **cold run with an empty cache costs about $1.90–2.00** for about 200 judge calls. Most of them come from context precision, which makes one call per retrieved passage.
+- The judge spent $1.56 on the baseline, $0.85 on the second run and $1.15 on the third; later runs reuse cached judgements for the parts that haven't changed.
+- A **cold run with an empty cache costs about $1.55–2.00** for about 190–200 judge calls. Most of them come from context precision, which makes one call per retrieved passage.
 - The result files show the spend and this estimate.
 
 ### What the numbers say
 
-- **Retrieval finds the facts (recall 0.97).** For 14 of 15 questions, the passages contained everything the reference answer needs. Multi-query rewriting, metadata filters, hybrid search and Jev grading together do their job.
-- **The answers stick to the passages (faithfulness 0.98 after the rules) and address the question (answer relevancy 0.93).**
-- **Retrieval ranking is noisy (context precision 0.71; German 0.62).** The useful passage is usually among the six, but often not first, because neighbouring steps of the same process table rank above it. This happens with a single search too (`wim-nb-antwort` 0.20). Three or four German questions per run also led the agent to search two or three times, which adds more passages. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
+- **Retrieval finds the facts (recall 0.97, then 1.00 with row-level chunks).** After the chunking fix, the passages contain everything the reference answer needs for all 15 questions. Multi-query rewriting, metadata filters, hybrid search and Jev grading together do their job.
+- **The answers stick to the passages (faithfulness 0.98 after the rules, 1.00 after row-level chunks) and address the question (answer relevancy 0.93–0.94).**
+- **Retrieval ranking is noisy (context precision 0.71 after the rules, 0.65 after row-level chunks).** The useful passage is usually among the six, but often not first, because neighbouring steps of the same process table rank above it. This happens with a single search too (`wim-nb-antwort` 0.20). Three or four German questions per run also led the agent to search two or three times, which adds more passages. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
 
 ### What the baseline found
 
@@ -62,9 +63,26 @@ Results:
 - Answer relevancy and recall did not change, as expected: the rules don't touch retrieval or topic. The small precision change (0.68 → 0.71) is noise from different search queries, not an effect of the rules.
 - **A caveat on the comparison:** answers come from a model with some randomness, so a second run of the same prompt would also vary. With 15 questions, the clear signals are the ones tied to specific failures that disappeared: the contradicted source, the wrong language, the wrong ÜT. The faithfulness average on its own is weaker evidence.
 
+### Row-level chunks for process tables
+
+**The cause of the miss.** The GPKE, WiM and MaBiS process tables have the columns `Nr. | Aktion | Frist | Hinweis/Bemerkung`. `pymupdf4llm` breaks one process step into many lines with an empty `Nr.` cell and repeats the table header at every page break. Step Nr. 4 of the GPKE supplier switch ("Antwort auf Anfrage zur Beendigung der Zuordnung", deadline 09:00) runs over pages 20–22. The sentence "Verstreicht die Frist … gilt dies als Bestätigung" landed in a chunk without its step, action and deadline, next to step Nr. 5. No query about "the old supplier's silence" could match it.
+
+**The fix (`src/rag/chunking.py`, chunker v6, issue #48).**
+- Process tables are recognised by their header (`Nr.`, `Aktion`, `Frist`, also with empty header cells). AHB and MIG tables are untouched.
+- Each step is reassembled cell by cell across continuation lines, repeated headers and page breaks.
+- Each step becomes its own chunk, headed by `Nr. N · Aktion · Frist: …`. A long step is split, and every piece repeats that line. A deadline too long for the line (GPKE Nr. 1 puts the EEG rule first and the regular deadline after it) opens the body instead, in full.
+- 6,303 chunks instead of 5,884, 700 of them process steps.
+
+**A bug the live tests caught on the way.** The first version (v5) cut the step line at 300 characters, and with it the rest of the deadline cell. GPKE Nr. 1 lost its regular deadline ("Tag vor dem letzten WT vor dem Zuordnungsbeginn"), and so did 27 other steps in GPKE Teil 2. The live test for the Lieferbeginn question failed in 3 of 5 runs: the agent searched five times, found only the EEG half and ran out of steps. v6 keeps every deadline in full (test `test_long_deadline_cell_is_kept_in_full`); the same live test then passed 4 of 4, and all 51 live tests passed.
+
+**What moved.**
+- **`gpke-lfa-schweigen` is fixed: context recall 0.50 → 1.00.** The rule chunk now carries "Nr. 4 · Antwort auf Anfrage … · Frist: … 09:00 Uhr", and Jev grades it 2.98 of 3, the top passage. The answer states the rule.
+- **Recall is 1.00 on all 15 questions, and all 15 answers are fully supported** (faithfulness 1.00; `wim-mitteilung-gesamtvorgang` 0.67 → 1.00).
+- **Context precision fell 0.71 → 0.65, and it moved both ways.** It rose on six questions (`wim-antwort-abmeldung` 0.14 → 0.82, `wim-nb-antwort` 0.20 → 0.63, `gpke-zuordnung-lfn` 0.16 → 0.50) and fell on seven (`gpke-anmeldung-frist` 0.52 → 0.12, `wim-kuendigung-antwort` 1.00 → 0.25). The right passage is always there now, but often not first: every neighbouring step of the same table now looks alike ("Nr. · Aktion · Frist"), so steps 3, 5, 7 and 10 rank above step 1 for a question about step 1. The miss turned into a ranking problem.
+
 ### What we would change next
 
-1. **Retrieval of single table rows:** a reranker over the fused passages, or row-level chunks for process tables, so a rule like "silence counts as confirmation" is its own passage. Success means context recall 1.00 on `gpke-lfa-schweigen` and higher context precision overall.
+1. **Ranking within a process table:** a reranker (cross-encoder) over the fused passages, or at most one or two pieces per process step in the top k, so the step the question names ranks first. Success means context precision back above 0.71 with recall staying at 1.00.
 2. **Fewer, better searches:** pass the first search's passages to the next query as negative examples, or cap the agent at two searches per question.
 3. **A larger and harder set:** 15 questions are enough to find failure modes, not to compare small changes. Add multi-hop questions, "not covered" questions (where the right answer is to decline), questions per message type, and repeated runs to measure answer variance.
 

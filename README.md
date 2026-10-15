@@ -27,11 +27,11 @@ uv run streamlit run app.py
 ```
 
 - **The PDFs are not in git** because of their licences (see [Sources and licences](#sources-and-licences)). The sources command fetches them from the publishers' URLs listed in [`data/raw/manifest.yaml`](data/raw/manifest.yaml).
-- **The ingest step** turns the PDFs into 5,884 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
+- **The ingest step** turns the PDFs into 6,303 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
 - **How long it takes** (measured on a fresh clone, Windows laptop, CPU only):
   - `uv sync`: 25 s;
   - the PDF download: 82 s (40 MB);
-  - the ingest: about an hour (58 min on the fresh clone, 64 min for the later rebuild with chunker v4), most of it embedding the large EDI@Energy guides.
+  - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6), most of it embedding the large EDI@Energy guides.
 
   The first run also downloads the e5 model (about 1.1 GB in the Hugging Face cache); that time is not included, because the model was already cached. The ingest prints its summary only at the end.
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
@@ -72,12 +72,12 @@ flowchart TD
     A --> T2[calc_deadline]
     A --> T3[explain_edifact]
     S --> Q["Multi-query rewriting"] --> F["Metadata filters<br/>filled by the agent"] --> H["Hybrid: BM25 + vector<br/>fused with RRF"] --> J["Jev relevance grading"]
-    J --> KB[("Chroma + BM25<br/>12 documents, 5,884 chunks")]
+    J --> KB[("Chroma + BM25<br/>12 documents, 6,303 chunks")]
     A --> UI["Answer with [n] citations<br/>Tool calls · RAG steps · Fundstellen · usage"]
 ```
 
 **RAG (`src/rag/`).**
-- **Ingest:** PDFs become Markdown (`pymupdf4llm`), are split at headings into chunks of at most 400 e5 tokens, get a "title › heading path" prefix, and carry document metadata (type, message type, format version).
+- **Ingest:** PDFs become Markdown (`pymupdf4llm`), are split at headings into chunks of at most 400 e5 tokens, get a "title › heading path" prefix, and carry document metadata (type, message type, format version). Process tables (GPKE, WiM, MaBiS) are reassembled row by row across page breaks: each process step is its own chunk, headed by "Nr. · Aktion · Frist".
 - **`search_kb`:**
   1. The helper model rewrites the question into three German search queries for the German KB, so English questions work too and abbreviations are expanded. Together with the original, that makes up to four queries: query translation.
   2. The agent fills `message_type`/`doc_type` filters (structured retrieval), with a retry without filters on zero hits.
@@ -138,13 +138,14 @@ The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 Engl
 | Run | Faithfulness | Answer relevancy | Context precision | Context recall |
 |---|---|---|---|---|
 | Baseline | 0.90 | 0.93 | 0.68 | 0.97 |
-| After the prompt rules it led to | **0.98** | 0.93 | 0.71 | 0.97 |
+| After the prompt rules it led to | 0.98 | 0.93 | **0.71** | 0.97 |
+| After row-level chunks for process tables | **1.00** | **0.94** | 0.65 | **1.00** |
 
-- **Retrieval finds the facts:** recall 0.97.
-- **Ranking is noisy:** precision 0.71.
+- **Retrieval finds the facts:** recall 1.00 after row-level chunks (0.97 before).
+- **Ranking is noisy:** precision 0.65–0.71. With one chunk per process step, neighbouring steps of the same table often rank above the one the question names.
 - **The baseline found one wrong answer:** a retrieval miss on a single row of a process table, after which the model contradicted the source. It also found smaller slips: added "unverzüglich", a wrong abbreviation, an English question answered in German.
 - **Three prompt rules fixed most of it:** fully supported answers rose from 11 to 14 of 15.
-- **The retrieval miss still needs a retrieval fix.** [docs/evaluation.md](docs/evaluation.md) has the details.
+- **Row-level chunks fixed the retrieval miss:** the step was split over three pages; now it is one chunk with its deadline, and all 15 answers are fully supported. Ranking is the next weak spot. [docs/evaluation.md](docs/evaluation.md) has the details.
 
 ```bash
 uv run python -m eval.collect                                         # answers from the real agent (~$0.02)

@@ -7,7 +7,7 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 - **Failure:** a fixed cosine threshold let off-topic passages through. "Wie backe ich Brot?" scored 0.80 against the KB, higher than one real English MaKo question.
 - **Why:** `multilingual-e5-base` compresses scores. Relevant passages scored 0.84–0.89 and off-topic ones 0.75–0.83, so no threshold separates them.
 - **Done:** cosine is only a noise floor (0.75). Jev grades every retrieved passage against the question in one request, and passages below 0.9 on a 0–3 rubric are dropped (corrective RAG; `src/rag/grading.py`, Decisions › Retrieval thresholds).
-- **Measured** ([evaluation](evaluation.md)): on 15 golden questions, context recall is 0.97, so grading does not cost recall, but context precision is only about 0.7. The useful passage is retrieved, yet often not ranked first.
+- **Measured** ([evaluation](evaluation.md)): on 15 golden questions, context recall is 0.97–1.00, so grading does not cost recall, but context precision is only 0.65–0.71. The useful passage is retrieved, yet often not ranked first.
 - **Next:** a cross-encoder reranker over the fused passages, measured with the same RAGAs set.
 
 ## 2. Chunking: silent truncation
@@ -15,7 +15,9 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 - **Failure:** 2,177 of 4,292 chunks were longer than e5's 512-token input and were cut off without an error.
 - **Why:** the first chunker capped characters (1,400). Markdown tables from the AHB PDFs tokenise far denser than prose.
 - **Done:** chunks are capped at 400 e5 tokens, measured with the model's own tokenizer. A fingerprint re-indexes a document when the chunker changes (`src/rag/chunking.py`, `ingest.py`).
-- **Still open:** single rows of large GPKE tables are found only on a second, more specific search. PDF extraction leaves `<br>`/`<mark>` tags in some passages, visible in the **Fundstellen** panel.
+- **Second failure:** a single row of a large GPKE process table could not be found. PDF extraction breaks one process step into many lines and repeats the table header at page breaks, so the rule "silence counts as confirmation" sat in a chunk without its step and deadline (RAGAs recall 0.50 on `gpke-lfa-schweigen`).
+- **Done:** process tables are reassembled row by row; each step is one chunk headed by "Nr. · Aktion · Frist" (chunker v6, #48). Recall rose to 1.00 on all 15 questions. On the way, the live tests caught a bug of my own: the first version cut that head line at 300 characters and dropped the rest of 28 deadline cells. A cap that cuts text is the same mistake as the first one, so v6 never cuts. HTML tags left by the PDF extraction are removed too (chunker v4, #46).
+- **Still open:** neighbouring steps of one table now look alike, so the step a question names often isn't ranked first (context precision 0.71 → 0.65).
 
 ## 3. A security exception became a bypass
 
@@ -42,8 +44,8 @@ Each item reads **failure → why → what was done → what I'd change next**. 
   - Jev grading removes unrelated passages, so the model is not handed misleading context;
   - deterministic facts (check digits, deadlines) come only from tools.
 - **Measured** ([evaluation](evaluation.md)): baseline faithfulness was 0.90. The judge caught small additions ("unverzüglich" where the passage gives only the deadline), an English question answered in German, and one **wrong answer**. For `gpke-lfa-schweigen`, retrieval missed the single table row with the rule, and the model asserted the opposite instead of saying the passages don't cover it.
-- **Done:** three answer-discipline rules in the agent prompt. Faithfulness rose to 0.98, and fully supported answers from 11 to 14 of 15. The contradiction and the wrong language are gone. One answer still adds "unverzüglich", and the retrieval miss remains.
-- **Next:** row-level chunks or a reranker for process tables, then re-run the evaluation. At run time, a Jev "is this sentence supported by passage [n]" check per citation would catch such answers before the user sees them.
+- **Done:** three answer-discipline rules in the agent prompt. Faithfulness rose to 0.98, and fully supported answers from 11 to 14 of 15. The contradiction and the wrong language are gone. Row-level chunks for process tables then fixed the retrieval miss: faithfulness 1.00, all 15 answers fully supported, and the answer to `gpke-lfa-schweigen` states the rule.
+- **Next:** at run time, a Jev "is this sentence supported by passage [n]" check per citation would catch such answers before the user sees them.
 
 ## 6. Deterministic tools instead of model arithmetic
 
