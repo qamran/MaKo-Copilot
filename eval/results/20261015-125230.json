@@ -1,0 +1,318 @@
+{
+  "meta": {
+    "run_id": "20261015-125230",
+    "answer_model": "openai/gpt-6-luna",
+    "helper_model": "openai/gpt-6-luna",
+    "decision_model": "typesafe/jev-1.13",
+    "embedding_model": "intfloat/multilingual-e5-base",
+    "k": 6,
+    "multi_query": true,
+    "filters": true,
+    "hybrid": true,
+    "grading": true,
+    "min_score": 0.75,
+    "min_grade": 0.9,
+    "pool": 15,
+    "per_step": 2,
+    "questions": 15,
+    "collect_seconds": 221.4,
+    "collect_tokens": {
+      "openai/gpt-6-luna": [
+        127970,
+        4463
+      ],
+      "typesafe/jev-1.13-20260917": [
+        77894,
+        3504
+      ]
+    },
+    "collect_cost_usd": 0.018144260000000002,
+    "judge_model": "anthropic/claude-sonnet-5.5",
+    "judge_calls": 98,
+    "judge_cost_usd": 0.8282,
+    "judge_calls_this_invocation": 98,
+    "judge_cost_this_invocation_usd": 0.828168,
+    "scored": 15,
+    "score_seconds": 99.8,
+    "ragas_prompt_language": "german (few-shot examples)",
+    "judge_calls_expected_cold": 188,
+    "judge_cost_cold_estimate_usd": 1.59
+  },
+  "summary": {
+    "all": {
+      "faithfulness": {
+        "mean": 0.9033333333333334,
+        "n": 15,
+        "missing": 0
+      },
+      "answer_relevancy": {
+        "mean": 0.9352698654544744,
+        "n": 15,
+        "missing": 0
+      },
+      "context_precision": {
+        "mean": 0.8149867724439961,
+        "n": 15,
+        "missing": 0
+      },
+      "context_recall": {
+        "mean": 0.9333333333333333,
+        "n": 15,
+        "missing": 0
+      }
+    },
+    "de": {
+      "faithfulness": {
+        "mean": 0.9590909090909091,
+        "n": 11,
+        "missing": 0
+      },
+      "answer_relevancy": {
+        "mean": 0.9399732551862408,
+        "n": 11,
+        "missing": 0
+      },
+      "context_precision": {
+        "mean": 0.8860930735498264,
+        "n": 11,
+        "missing": 0
+      },
+      "context_recall": {
+        "mean": 1.0,
+        "n": 11,
+        "missing": 0
+      }
+    },
+    "en": {
+      "faithfulness": {
+        "mean": 0.75,
+        "n": 4,
+        "missing": 0
+      },
+      "answer_relevancy": {
+        "mean": 0.9223355436921169,
+        "n": 4,
+        "missing": 0
+      },
+      "context_precision": {
+        "mean": 0.619444444402963,
+        "n": 4,
+        "missing": 0
+      },
+      "context_recall": {
+        "mean": 0.75,
+        "n": 4,
+        "missing": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "wim-nb-antwort",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [
+        "calc_deadline"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9063621925429161,
+      "context_precision": 0.99999999995,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-anmeldung-vorlauf",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9521444438563997,
+      "context_precision": 0.99999999995,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-korridor",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9475230737567003,
+      "context_precision": 0.999999999975,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-abmeldung",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [
+        "calc_deadline"
+      ],
+      "faithfulness": 0.75,
+      "answer_relevancy": 0.9982232633221054,
+      "context_precision": 0.99999999995,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-antwort-abmeldung",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [
+        "calc_deadline"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9342177040706363,
+      "context_precision": 0.9166666666361111,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "gpke-lieferende-bestaetigung",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9684431394072165,
+      "context_precision": 0.8541666666453125,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "gpke-anmeldung-frist",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 0.8,
+      "answer_relevancy": 0.8661360289594088,
+      "context_precision": 0.49999999995,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "gpke-zuordnung-lfn",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9392436228155868,
+      "context_precision": 0.642857142825,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "gpke-lfa-schweigen",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9120011348572533,
+      "context_precision": 0.8333333332916666,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "werktag-definition",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9347811726581997,
+      "context_precision": 0.999999999975,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-mitteilung-gesamtvorgang",
+      "language": "de",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [
+        "calc_deadline"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9806300308022259,
+      "context_precision": 0.9999999999,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-kuendigung-antwort",
+      "language": "en",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [
+        "calc_deadline"
+      ],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9305265147763665,
+      "context_precision": 0.9999999999,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-geraeteuebernahme-angebot",
+      "language": "en",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [
+        "calc_deadline"
+      ],
+      "faithfulness": 0.0,
+      "answer_relevancy": 0.8760060741899874,
+      "context_precision": 0.0,
+      "context_recall": 0.0,
+      "errors": {}
+    },
+    {
+      "id": "wim-verpflichtungsanfrage",
+      "language": "en",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.898850622767356,
+      "context_precision": 0.99999999995,
+      "context_recall": 1.0,
+      "errors": {}
+    },
+    {
+      "id": "aperak-fehlercodes",
+      "language": "en",
+      "searched": true,
+      "is_refusal": false,
+      "no_passages": false,
+      "extra_tools": [],
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9839589630347577,
+      "context_precision": 0.4777777777618519,
+      "context_recall": 1.0,
+      "errors": {}
+    }
+  ]
+}

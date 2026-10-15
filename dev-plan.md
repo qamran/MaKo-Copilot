@@ -7,12 +7,16 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. **Build 6.5 (#49), ranking B + C, chosen 2026-10-15.** The issue body has the evidence, scope and done-criteria. Start with `superpowers:writing-plans` (plan in `docs/superpowers/plans/`), then TDD in `src/rag/retriever.py` `search()` / `_fused()`:
-   - B: Jev grades a wider fused pool (≈ 15 candidates instead of k = 6); keep the best k sorted by grade (ties: RRF); without grading, RRF top k as today.
-   - C: at most 1–2 pieces per process step (file + section + `Nr. N · Aktion` head line; parse it from the text to avoid a ~1 h re-ingest).
-   - Retrieval check (free, no answer model): a short script that builds `RetrievalOptions`, the store, BM25, rewriter and grader exactly as `eval/collect.py` `main()` does, calls `src.rag.retriever.search(question, …, Filters(doc_type="festlegung"), …)` and prints each chunk's `chunk_id`, page and grade in result order.
-   - Verify: retrieval check on `gpke-lfa-schweigen` (rule chunk first) and the Lieferbeginn question (`gpke-teil2.pdf:00043` in the top 6) → 51 live tests → RAGAs re-run (≈ $1–2; success = precision > 0.71, recall 1.00) → update `docs/evaluation.md`, README, reflection; tick 6.5; push both repos.
-   - No re-ingest needed unless C uses a new metadata field. If one is needed: the idle-session memory reaper killed background ingests twice; start it as a detached process (PowerShell `Start-Process uv -ArgumentList run,python,-m,src.rag.ingest`) and watch the PID.
+1. **6.5 (#49): user decision pending on a recall miss.** Plan `docs/superpowers/plans/2026-10-15-ranking-6-5.md`, Tasks 1–3 built and pushed (reranking over a 15-candidate pool, per-step cap 2, RAG-steps display, `eval/check_retrieval.py`). Task 4 so far:
+   - Retrieval check passes: the rule chunk is first for `gpke-lfa-schweigen`, and `00043` is first for the Lieferbeginn question.
+   - 51 live tests pass.
+   - RAGAs run `20261015-125230`: precision **0.81** (> 0.71 ✓), but recall **0.93**, faithfulness 0.90 and relevancy 0.94.
+   - The miss is `wim-geraeteuebernahme-angebot` (0 / 0 / 0). The answer chunk `wim-teil1.pdf:00143` never entered the 15-candidate pool in 4 of 4 retrieval checks. Its text reads "Geräteübernahme- angebot", a word split by a PDF line break. About 2,600 such splits are in the KB ("Verpflicht- ungsanfrage" ×183).
+   - The wider pool then let Jev promote `00110` (rrf #12–15, "4. WT **vor** dem Zuordnungsende", grade 2.8), and the answer used that wrong rule, in German for an English question. The previous run found `00143` only through luckier query rewrites.
+   - Options:
+     - (a) chunker v7 joins split words (`Xxx- yyy` → `Xxxyyy`, but keep `- und`/`- oder`/`- bzw.`/`- sowie`), re-ingest ~1 h (detached: `Start-Process uv -ArgumentList run,python,-m,src.rag.ingest`), then re-run RAGAs;
+     - (b) accept and document precision 0.81 / recall 0.93.
+   - Then: docs (`docs/evaluation.md`, README, reflection), tick 6.5, final whole-branch review (executing-plans ledger in `.superpowers/sdd/2026-10-15-ranking-6-5/`).
 2. Schedule the project review (course brief `125.md` › Submission). The project is complete without 6.5.
 
 ---
