@@ -165,3 +165,84 @@ def test_provider_errors_in_rag_steps_are_friendly_not_raw(make_corpus):
     result = search("MaLo Anmeldung", kb, bm25, Filters(), replace(PLAIN, multi_query=True), rewrite=boom)
     assert result.steps.rewrite_error == KEY
     assert "sk-or" not in result.steps.rewrite_error
+
+
+def malo_corpus(make_corpus, n):
+    return make_corpus(*[(f"MaLo Anmeldung Frist {i}", {}) for i in range(n)])
+
+
+def rrf_order(kb, bm25, k):
+    return [c.text for c in search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, k=k)).chunks]
+
+
+def by_text(grades: dict[str, float], default: float = 1.0):
+    return lambda q, chunks: [grades.get(c.text, default) for c in chunks]
+
+
+def test_grades_reorder_the_result(make_corpus):
+    kb, bm25 = malo_corpus(make_corpus, 3)
+    a, b, c = rrf_order(kb, bm25, 3)
+    opts = replace(PLAIN, grade=True, k=3, min_grade=0.4)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), opts, grade=by_text({a: 0.5, b: 2.9, c: 1.2}))
+    assert [x.text for x in result.chunks] == [b, c, a]
+    assert result.steps.rrf_ranks == [2, 3, 1]
+
+
+def test_equal_grades_keep_the_rrf_order(make_corpus):
+    kb, bm25 = malo_corpus(make_corpus, 4)
+    opts = replace(PLAIN, grade=True, k=4)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), opts, grade=by_text({}, default=2.0))
+    assert [x.text for x in result.chunks] == rrf_order(kb, bm25, 4)
+
+
+def test_wider_pool_lets_a_low_rrf_candidate_win(make_corpus):
+    kb, bm25 = malo_corpus(make_corpus, 4)
+    fourth = rrf_order(kb, bm25, 4)[-1]
+    opts = replace(PLAIN, grade=True, k=2, pool=4)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), opts, grade=by_text({fourth: 3.0}))
+    assert result.chunks[0].text == fourth
+    assert len(result.chunks) == 2
+    assert result.steps.candidates == 4
+    assert len(result.steps.grades) == 4
+
+
+def test_without_grading_the_result_is_the_rrf_top_k(make_corpus):
+    kb, bm25 = malo_corpus(make_corpus, 4)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, k=2))
+    assert [x.text for x in result.chunks] == rrf_order(kb, bm25, 4)[:2]
+    assert result.steps.rrf_ranks == [1, 2]
+
+
+def test_grader_error_returns_rrf_top_k_not_the_pool(make_corpus):
+    kb, bm25 = malo_corpus(make_corpus, 5)
+
+    def boom(q, chunks):
+        raise ConnectionError("Unable to connect to the TypeSafe API.")
+
+    opts = replace(PLAIN, grade=True, k=2, pool=5)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), opts, grade=boom)
+    assert [x.text for x in result.chunks] == rrf_order(kb, bm25, 5)[:2]
+    assert "TypeSafe" in result.steps.grading_error
+
+
+def test_fewer_candidates_than_k(make_corpus):
+    kb, bm25 = malo_corpus(make_corpus, 2)
+    opts = replace(PLAIN, grade=True, k=6)
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), opts, grade=by_text({}, default=2.0))
+    assert len(result.chunks) == 2
+    assert result.steps.candidates == 2
+
+
+def test_pool_is_at_least_k_and_at_most_jev_limit(make_corpus):
+    from src.rag.retriever import MAX_POOL
+
+    kb, bm25 = malo_corpus(make_corpus, 40)
+    seen = []
+
+    def count(q, chunks):
+        seen.append(len(chunks))
+        return [2.0] * len(chunks)
+
+    search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=12, pool=3), grade=count)
+    search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=6, pool=100), grade=count)
+    assert seen == [12, MAX_POOL]

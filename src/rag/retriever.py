@@ -12,6 +12,7 @@ from src.errors import describe_error
 from src.rag.bm25 import BM25Index
 
 MAX_QUERIES = 4
+MAX_POOL = 32  # Jev grades at most 32 passages per request (grading.MAX_PASSAGES; grading imports this module)
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,8 @@ class RetrievalOptions:
     k: int = 6
     min_score: float = 0.75
     min_grade: float = 0.9
+    pool: int = 15  # fused candidates Jev grades before the best k are kept
+    per_step: int = 2  # pieces of one process step allowed in the result; 0 = no cap
 
 
 @dataclass
@@ -59,6 +62,9 @@ class RetrievalSteps:
     bm25_hits: int = 0
     grades: dict[str, float] = field(default_factory=dict)
     dropped_by_grade: int = 0
+    candidates: int = 0
+    capped_by_step: int = 0
+    rrf_ranks: list[int] = field(default_factory=list)  # RRF rank of each returned passage, in result order
     rewrite_error: str | None = None
     grading_error: str | None = None
     hybrid: bool = True
@@ -92,29 +98,35 @@ def rrf(lists: list[list[str]], k: int = 60) -> dict[str, float]:
     return scores
 
 
+def _chunk_id(chunk: ScoredChunk) -> str:
+    return chunk.metadata.get("chunk_id") or chunk.text[:80]
+
+
 def _remember(pool: dict[str, ScoredChunk], chunk: ScoredChunk) -> str:
-    chunk_id = chunk.metadata.get("chunk_id") or chunk.text[:80]
+    chunk_id = _chunk_id(chunk)
     if chunk_id not in pool or chunk.score > pool[chunk_id].score:
         pool[chunk_id] = chunk
     return chunk_id
 
 
-def _fused(steps: RetrievalSteps, kb: VectorStore, bm25: BM25Index, filters: Filters | None, options: RetrievalOptions) -> list[ScoredChunk]:
+def _fused(steps: RetrievalSteps, kb: VectorStore, bm25: BM25Index, filters: Filters | None, depth: int, hybrid: bool,
+           min_score: float) -> list[ScoredChunk]:
+    """Every hit of every query and method, sorted by RRF; each list is `depth` deep."""
     pool: dict[str, ScoredChunk] = {}
     lists: list[list[str]] = []
     steps.vector_hits = steps.bm25_hits = 0
     where = filters.where() if filters else None
     for query in steps.queries:
-        found = vector_hits(query, kb, k=options.k * 2, where=where, min_score=options.min_score)
+        found = vector_hits(query, kb, k=depth, where=where, min_score=min_score)
         steps.vector_hits += len(found)
         lists.append([_remember(pool, c) for c in found])
-        if options.hybrid:
-            keyword = bm25.search(query, k=options.k * 2, where=filters.as_dict() if filters else None)
+        if hybrid:
+            keyword = bm25.search(query, k=depth, where=filters.as_dict() if filters else None)
             steps.bm25_hits += len(keyword)
             lists.append([_remember(pool, ScoredChunk(h.text, h.metadata, 0.0)) for h in keyword])
     fused = rrf(lists)
-    best = sorted(fused, key=lambda chunk_id: fused[chunk_id], reverse=True)[: options.k]
-    return [replace(pool[chunk_id], rrf=round(fused[chunk_id], 5)) for chunk_id in best]
+    ranked = sorted(fused, key=lambda chunk_id: fused[chunk_id], reverse=True)
+    return [replace(pool[chunk_id], rrf=round(fused[chunk_id], 5)) for chunk_id in ranked]
 
 
 def search(
@@ -139,22 +151,34 @@ def search(
             if query and query not in steps.queries and len(steps.queries) < MAX_QUERIES:
                 steps.queries.append(query)
 
-    chunks = _fused(steps, kb, bm25, active, options)
-    if not chunks and active is not None:
-        steps.fallback_used = True
-        chunks = _fused(steps, kb, bm25, None, options)
+    reranking = options.grade and grade is not None
+    pool_size = min(max(options.pool, options.k), MAX_POOL)
+    # Grading looks deeper into each list: the answer to a deadline question can sit at vector rank 15.
+    depth = 2 * pool_size if reranking else 2 * options.k
 
-    if options.grade and grade and chunks:
+    ranked = _fused(steps, kb, bm25, active, depth, options.hybrid, options.min_score)
+    if not ranked and active is not None:
+        steps.fallback_used = True
+        ranked = _fused(steps, kb, bm25, None, depth, options.hybrid, options.min_score)
+    rrf_rank = {_chunk_id(c): n for n, c in enumerate(ranked, start=1)}
+
+    if reranking and ranked:
+        candidates = ranked[:pool_size]
+        steps.candidates = len(candidates)
         try:
-            grades = grade(question, chunks)
-            if len(grades) != len(chunks):
-                raise ValueError(f"grader returned {len(grades)} grades for {len(chunks)} passages")
-            graded = [replace(c, grade=float(g)) for c, g in zip(chunks, grades)]
-            steps.grades = {c.metadata.get("chunk_id", c.text[:80]): round(c.grade, 3) for c in graded}
+            grades = grade(question, candidates)
+            if len(grades) != len(candidates):
+                raise ValueError(f"grader returned {len(grades)} grades for {len(candidates)} passages")
+            graded = [replace(c, grade=float(g)) for c, g in zip(candidates, grades)]
+            steps.grades = {_chunk_id(c): round(c.grade, 3) for c in graded}
             kept = [c for c in graded if c.grade >= options.min_grade]
             steps.dropped_by_grade = len(graded) - len(kept)
-            chunks = kept
-        except Exception as error:  # Jev unavailable: keep the fused passages
+            ranked = sorted(kept, key=lambda c: c.grade, reverse=True)  # stable: equal grades keep the RRF order
+        except Exception as error:  # Jev unavailable: keep the RRF order
             steps.grading_error = describe_error(error)
+    else:
+        steps.candidates = len(ranked)
 
+    chunks = ranked[: options.k]
+    steps.rrf_ranks = [rrf_rank[_chunk_id(c)] for c in chunks]
     return RetrievalResult(chunks, steps)

@@ -28,3 +28,10 @@ def test_rubric_runs_from_unrelated_to_direct_answer():
 def test_more_than_32_passages_is_refused():
     with pytest.raises(ValueError, match="32"):
         make_grader(FakeClassifier({}))("q", chunks(*["t"] * 33))
+
+
+def test_retriever_pool_limit_matches_jev_limit():
+    from src.rag.grading import MAX_PASSAGES
+    from src.rag.retriever import MAX_POOL
+
+    assert MAX_POOL == MAX_PASSAGES
