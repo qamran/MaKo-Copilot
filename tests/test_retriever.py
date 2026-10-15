@@ -246,3 +246,42 @@ def test_pool_is_at_least_k_and_at_most_jev_limit(make_corpus):
     search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=12, pool=3), grade=count)
     search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=6, pool=100), grade=count)
     assert seen == [12, MAX_POOL]
+
+
+def piece(nr, text, section="2.1.2 SD: Lieferbeginn", file="gpke.pdf"):
+    return (f"GPKE Teil 2 › {section}\n\nNr. {nr} · Anmeldung Frist\n{text}", {"file": file, "section": section})
+
+
+def test_step_key_reads_the_row_head_line():
+    from src.rag.retriever import ScoredChunk, step_key
+
+    text, meta = piece(1, "MaLo Werktag")
+    assert step_key(ScoredChunk(text, meta, 0.9)) == ("gpke.pdf", "2.1.2 SD: Lieferbeginn", "Nr. 1 · Anmeldung Frist")
+    assert step_key(ScoredChunk("GPKE › Fristen\n\nMaLo Anmeldung", {"file": "gpke.pdf"}, 0.9)) is None
+    assert step_key(ScoredChunk("Nr. 1 · ohne Präfix", {}, 0.9)) is None
+
+
+def test_cap_keeps_two_pieces_per_step_and_fills_with_the_next(make_corpus):
+    rows = [piece(1, "MaLo Werktag a"), piece(1, "MaLo Werktag b"), piece(1, "MaLo Werktag c")]
+    kb, bm25 = make_corpus(*rows, piece(2, "MaLo Werktag d"))
+    opts = replace(PLAIN, grade=True, k=3, per_step=2)
+    result = search("MaLo Anmeldung Frist Werktag", kb, bm25, Filters(), opts, grade=by_text({t: 3.0 for t, _ in rows}))
+    heads = [x.text.split("\n")[2] for x in result.chunks]
+    assert heads.count("Nr. 1 · Anmeldung Frist") == 2
+    assert heads[-1] == "Nr. 2 · Anmeldung Frist"
+    assert result.steps.capped_by_step == 1
+
+
+def test_same_head_line_in_other_sections_is_another_step(make_corpus):
+    kb, bm25 = make_corpus(piece(1, "MaLo a"), piece(1, "MaLo b"), piece(1, "MaLo c", section="2.2.2 SD: Lieferende"),
+                           piece(1, "MaLo d", file="wim.pdf"))
+    result = search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, k=4, per_step=1))
+    assert len(result.chunks) == 3
+    assert result.steps.capped_by_step == 1
+
+
+def test_prose_is_never_capped_and_zero_disables_the_cap(make_corpus):
+    prose = make_corpus(*[(f"GPKE › Fristen\n\nMaLo Anmeldung Frist {i}", {"file": "g.pdf", "section": "s"}) for i in range(3)])
+    assert len(search("MaLo Anmeldung Frist", *prose, Filters(), replace(PLAIN, k=3, per_step=1)).chunks) == 3
+    rows = make_corpus(piece(1, "MaLo a"), piece(1, "MaLo b"), piece(1, "MaLo c"))
+    assert len(search("MaLo Anmeldung Frist", *rows, Filters(), replace(PLAIN, k=3, per_step=0)).chunks) == 3

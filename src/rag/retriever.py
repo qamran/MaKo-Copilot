@@ -3,6 +3,7 @@
 search() runs the full pipeline of spec §5. retrieve() is the plain vector search of Phase 2.
 """
 
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
@@ -129,6 +130,34 @@ def _fused(steps: RetrievalSteps, kb: VectorStore, bm25: BM25Index, filters: Fil
     return [replace(pool[chunk_id], rrf=round(fused[chunk_id], 5)) for chunk_id in ranked]
 
 
+def step_key(chunk: ScoredChunk) -> tuple[str, str, str] | None:
+    """The process step a chunk belongs to. Chunker v6 opens every piece of a process-table row with the line
+    'Nr. N · Aktion[ · Frist: …]' after the heading prefix; any other chunk has no step. Rows without an Nr. cell are
+    not recognised and never capped."""
+    _, blank, body = chunk.text.partition("\n\n")
+    head = body.split("\n", 1)[0].strip() if blank else ""
+    if not head.startswith("Nr. "):
+        return None
+    return chunk.metadata.get("file", ""), chunk.metadata.get("section", ""), head
+
+
+def _cap_per_step(ranked: list[ScoredChunk], options: RetrievalOptions, steps: RetrievalSteps) -> list[ScoredChunk]:
+    """The first k passages, with at most options.per_step pieces of one process step (one long step had 11 pieces)."""
+    seen: Counter = Counter()
+    kept: list[ScoredChunk] = []
+    for chunk in ranked:
+        if len(kept) == options.k:
+            break
+        key = step_key(chunk) if options.per_step > 0 else None
+        if key is not None:
+            seen[key] += 1
+            if seen[key] > options.per_step:
+                steps.capped_by_step += 1
+                continue
+        kept.append(chunk)
+    return kept
+
+
 def search(
     question: str,
     kb: VectorStore,
@@ -179,6 +208,6 @@ def search(
     else:
         steps.candidates = len(ranked)
 
-    chunks = ranked[: options.k]
+    chunks = _cap_per_step(ranked, options, steps)
     steps.rrf_ranks = [rrf_rank[_chunk_id(c)] for c in chunks]
     return RetrievalResult(chunks, steps)
