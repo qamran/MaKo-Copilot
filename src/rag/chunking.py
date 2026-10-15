@@ -21,8 +21,8 @@ MAX_PREFIX_CHARS = 200
 MAX_ROW_PREFIX_CHARS = 300
 # Bump whenever chunking output changes; ingest re-indexes every file when it does.
 # 1 = character cap, 2 = table-of-contents fix, 3 = e5 token cap, 4 = HTML markup removed (#46),
-# 5 = one chunk per process-table row (#48).
-CHUNKER_VERSION = "5"
+# 5 = one chunk per process-table row (#48), 6 = long deadline cells kept in full (#48).
+CHUNKER_VERSION = "6"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 # pymupdf4llm marks the table of contents as a top-level heading; keeping it would prefix every later section.
@@ -126,10 +126,16 @@ class _Row:
     def text(self, role: str) -> str:
         return re.sub(r"\s+", " ", " ".join(self.parts[role])).strip()
 
-    def prefix(self) -> str:
-        nr, aktion, frist = self.text("nr"), self.text("aktion"), self.text("frist")
-        line = " · ".join(p for p in (f"Nr. {nr}" if nr else "", aktion, f"Frist: {frist}" if frist else "") if p)
-        return line if len(line) <= MAX_ROW_PREFIX_CHARS else line[: MAX_ROW_PREFIX_CHARS - 1] + "…"
+    def prefix_and_body(self) -> tuple[str, str]:
+        """The step line repeated on every piece, and the text to split. A deadline too long for the step
+        line (GPKE Nr. 1: EEG rule first, the regular deadline after it) opens the body instead, never cut."""
+        nr, aktion, frist, hinweis = (self.text(role) for role in ("nr", "aktion", "frist", "hinweis"))
+        step = " · ".join(p for p in (f"Nr. {nr}" if nr else "", aktion) if p)
+        if frist and len(full := f"{step} · Frist: {frist}") <= MAX_ROW_PREFIX_CHARS:
+            return full, hinweis
+        if len(step) > MAX_ROW_PREFIX_CHARS:
+            step = step[: MAX_ROW_PREFIX_CHARS - 1] + "…"
+        return step, "\n".join(p for p in (f"Frist: {frist}" if frist else "", hinweis) if p)
 
 
 def _split_process_tables(text: str) -> list[tuple[int, str] | _Row]:
@@ -207,7 +213,7 @@ def chunk_document(doc: SourceDoc, pages: list[Page], count_tokens: Callable[[st
         for item in _split_process_tables(section.text):
             if isinstance(item, _Row):
                 # Every piece of a long row repeats its step, action and deadline.
-                row_prefix, body = item.prefix(), item.text("hinweis")
+                row_prefix, body = item.prefix_and_body()
                 row_splitter = RecursiveCharacterTextSplitter(
                     chunk_size=CHUNK_TOKENS - count(row_prefix), chunk_overlap=CHUNK_OVERLAP_TOKENS, length_function=count
                 )

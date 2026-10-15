@@ -210,4 +210,21 @@ def test_separator_after_a_row_does_not_end_the_process_table():
 def test_chunker_version_changed_so_process_tables_are_reindexed():
     from src.rag.chunking import CHUNKER_VERSION
 
-    assert CHUNKER_VERSION == "5"
+    assert CHUNKER_VERSION == "6"
+
+
+def test_long_deadline_cell_is_kept_in_full():
+    """GPKE Nr. 1: the EEG rule fills the start of the Frist cell; the regular deadline follows it."""
+    frist = "Bei EEG-Marktlokationen gilt: Unverzüglich nach Vorliegen des Anmeldegrundes. " * 6 + (
+        "Bei allen anderen Marktlokationen: spätestens am Tag vor dem letzten WT vor dem Zuordnungsbeginn."
+    )
+    page = Page(
+        18,
+        "# Lieferbeginn\n|Nr.|Aktion|Frist|Hinweis/Bemerkung|\n|---|---|---|---|\n"
+        f"|1|Anmeldung|{frist}|Der LFN meldet an.|\n",
+    )
+    chunks = chunk_document(DOC, [page], count_tokens=words)
+    text = " ".join(c.page_content for c in chunks)
+    assert "spätestens am Tag vor dem letzten WT vor dem Zuordnungsbeginn." in text
+    assert "Der LFN meldet an." in text
+    assert all(c.page_content.split("\n\n", 1)[1].startswith("Nr. 1 · Anmeldung") for c in chunks)
