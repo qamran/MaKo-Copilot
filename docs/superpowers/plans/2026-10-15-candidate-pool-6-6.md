@@ -48,7 +48,7 @@ def test_a_top_hit_of_one_list_is_graded_even_outside_the_rrf_pool():
 
     opts = replace(PLAIN, multi_query=True, hybrid=False, grade=True, k=2, pool=2, per_list=3)
     result = search("q1", store, store, Filters(), opts, rewrite=lambda q: ["q2"], grade=grade)
-    assert seen == [["f1", "f2", "X", "f3"]]  # RRF top 2, then the other top-3 hits in RRF order
+    assert seen == [["f1", "f2", "f3", "X"]]  # RRF top 2, then the other top-3 hits in RRF order
     assert result.chunks[0].text == "X"
     assert result.steps.candidates == 4
 

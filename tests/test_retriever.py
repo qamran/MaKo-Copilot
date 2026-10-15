@@ -243,8 +243,8 @@ def test_pool_is_at_least_k_and_at_most_jev_limit(make_corpus):
         seen.append(len(chunks))
         return [2.0] * len(chunks)
 
-    search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=12, pool=3), grade=count)
-    search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=6, pool=100), grade=count)
+    search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=12, pool=3, per_list=0), grade=count)
+    search("MaLo Anmeldung Frist", kb, bm25, Filters(), replace(PLAIN, grade=True, k=6, pool=100, per_list=0), grade=count)
     assert seen == [12, MAX_POOL]
 
 
@@ -316,3 +316,39 @@ def test_grader_error_fuses_at_todays_depth_not_the_pool_depth():
     assert [c.text for c in without.chunks] == ["A", "D"]
     assert [c.text for c in failed.chunks] == ["A", "D"]
     assert failed.steps.rrf_ranks == [1, 2]
+
+
+def test_a_top_hit_of_one_list_is_graded_even_outside_the_rrf_pool():
+    """#51: a BM25 rank-3 passage lost to chunks that every rewritten query finds."""
+    store = RankedStore({"q1": ["f1", "f2", "X", "f3"], "q2": ["f1", "f2", "f3", "f4"]})
+    seen = []
+
+    def grade(q, chunks):
+        seen.append([c.text for c in chunks])
+        return [3.0 if c.text == "X" else 1.0 for c in chunks]
+
+    opts = replace(PLAIN, multi_query=True, hybrid=False, grade=True, k=2, pool=2, per_list=3)
+    result = search("q1", store, store, Filters(), opts, rewrite=lambda q: ["q2"], grade=grade)
+    assert seen == [["f1", "f2", "f3", "X"]]  # RRF top 2, then the other top-3 hits in RRF order
+    assert result.chunks[0].text == "X"
+    assert result.steps.candidates == 4
+
+
+def test_per_list_zero_keeps_the_plain_rrf_pool():
+    store = RankedStore({"q1": ["f1", "f2", "X", "f3"], "q2": ["f1", "f2", "f3", "f4"]})
+    seen = []
+    opts = replace(PLAIN, multi_query=True, hybrid=False, grade=True, k=2, pool=2, per_list=0)
+    search("q1", store, store, Filters(), opts, rewrite=lambda q: ["q2"],
+           grade=lambda q, chunks: seen.append(len(chunks)) or [1.0] * len(chunks))
+    assert seen == [2]
+
+
+def test_list_top_hits_never_push_the_pool_past_jev_limit():
+    from src.rag.retriever import MAX_POOL
+
+    store = RankedStore({f"q{n}": [f"{n}-{i}" for i in range(40)] for n in range(4)})
+    seen = []
+    opts = replace(PLAIN, multi_query=True, hybrid=False, grade=True, k=6, pool=15, per_list=10)
+    search("q0", store, store, Filters(), opts, rewrite=lambda q: ["q1", "q2", "q3"],
+           grade=lambda q, chunks: seen.append(len(chunks)) or [1.0] * len(chunks))
+    assert seen == [MAX_POOL]

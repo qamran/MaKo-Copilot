@@ -51,6 +51,7 @@ class RetrievalOptions:
     min_score: float = 0.75
     min_grade: float = 0.9
     pool: int = 15  # fused candidates Jev grades before the best k are kept
+    per_list: int = 3  # top hits of every single list that join the candidates; 0 = RRF pool only
     per_step: int = 2  # pieces of one process step allowed in the result; 0 = no cap
 
 
@@ -136,6 +137,14 @@ def _ranked(hits: tuple[dict[str, ScoredChunk], list[list[str]]], depth: int) ->
     return [replace(pool[chunk_id], rrf=round(fused[chunk_id], 5)) for chunk_id in order]
 
 
+def _candidates(ranked: list[ScoredChunk], lists: list[list[str]], pool_size: int, per_list: int) -> list[ScoredChunk]:
+    """The RRF top pool_size, plus each list's top per_list hits that fusion ranked lower: a passage only BM25 finds
+    can be outvoted by chunks that every rewritten query finds (#51). Never more than Jev grades in one request."""
+    strong = {chunk_id for ids in lists for chunk_id in ids[:per_list]}
+    extra = [c for c in ranked[pool_size:] if _chunk_id(c) in strong]
+    return (ranked[:pool_size] + extra)[:MAX_POOL]
+
+
 def step_key(chunk: ScoredChunk) -> tuple[str, str, str] | None:
     """The process step a chunk belongs to. Chunker v6 opens every piece of a process-table row with the line
     'Nr. N · Aktion[ · Frist: …]' after the heading prefix; any other chunk has no step. Rows without an Nr. cell are
@@ -198,7 +207,7 @@ def search(
     ranked = fusion = _ranked(hits, depth)
 
     if reranking and ranked:
-        candidates = ranked[:pool_size]
+        candidates = _candidates(ranked, hits[1], pool_size, options.per_list)
         steps.candidates = len(candidates)
         try:
             grades = grade(question, candidates)
