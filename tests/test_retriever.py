@@ -285,3 +285,34 @@ def test_prose_is_never_capped_and_zero_disables_the_cap(make_corpus):
     assert len(search("MaLo Anmeldung Frist", *prose, Filters(), replace(PLAIN, k=3, per_step=1)).chunks) == 3
     rows = make_corpus(piece(1, "MaLo a"), piece(1, "MaLo b"), piece(1, "MaLo c"))
     assert len(search("MaLo Anmeldung Frist", *rows, Filters(), replace(PLAIN, k=3, per_step=0)).chunks) == 3
+
+
+class RankedStore:
+    """Vector store and BM25 stand-in that return fixed rankings per query, cut to the requested depth."""
+
+    def __init__(self, rankings: dict[str, list[str]]):
+        self.rankings = rankings
+
+    def similarity_search_with_score(self, query, k, filter=None):
+        from langchain_core.documents import Document
+
+        return [(Document(page_content=cid, metadata={"chunk_id": cid}), 0.1) for cid in self.rankings[query][:k]]
+
+    def search(self, query, k, where=None):
+        return []
+
+
+def test_grader_error_fuses_at_todays_depth_not_the_pool_depth():
+    """Final review: on a Jev error the wider fetch let B (rank 5 in two lists) outvote today's top hits A and D."""
+    fill = [f"x{i}" for i in range(30)]
+    store = RankedStore({"q1": ["A", "C", "x1", "x2", "B", *fill], "q2": ["D", "E", "y1", "y2", "B", *fill]})
+
+    def boom(q, chunks):
+        raise ConnectionError("Unable to connect to the TypeSafe API.")
+
+    opts = replace(PLAIN, multi_query=True, hybrid=False, grade=True, k=2, pool=10)
+    failed = search("q1", store, store, Filters(), opts, rewrite=lambda q: ["q2"], grade=boom)
+    without = search("q1", store, store, Filters(), replace(opts, grade=False), rewrite=lambda q: ["q2"])
+    assert [c.text for c in without.chunks] == ["A", "D"]
+    assert [c.text for c in failed.chunks] == ["A", "D"]
+    assert failed.steps.rrf_ranks == [1, 2]

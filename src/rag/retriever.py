@@ -111,8 +111,8 @@ def _remember(pool: dict[str, ScoredChunk], chunk: ScoredChunk) -> str:
 
 
 def _fused(steps: RetrievalSteps, kb: VectorStore, bm25: BM25Index, filters: Filters | None, depth: int, hybrid: bool,
-           min_score: float) -> list[ScoredChunk]:
-    """Every hit of every query and method, sorted by RRF; each list is `depth` deep."""
+           min_score: float) -> tuple[dict[str, ScoredChunk], list[list[str]]]:
+    """Every hit of every query and method (by chunk id) and the ranked id list per query and method, `depth` deep."""
     pool: dict[str, ScoredChunk] = {}
     lists: list[list[str]] = []
     steps.vector_hits = steps.bm25_hits = 0
@@ -125,9 +125,15 @@ def _fused(steps: RetrievalSteps, kb: VectorStore, bm25: BM25Index, filters: Fil
             keyword = bm25.search(query, k=depth, where=filters.as_dict() if filters else None)
             steps.bm25_hits += len(keyword)
             lists.append([_remember(pool, ScoredChunk(h.text, h.metadata, 0.0)) for h in keyword])
-    fused = rrf(lists)
-    ranked = sorted(fused, key=lambda chunk_id: fused[chunk_id], reverse=True)
-    return [replace(pool[chunk_id], rrf=round(fused[chunk_id], 5)) for chunk_id in ranked]
+    return pool, lists
+
+
+def _ranked(hits: tuple[dict[str, ScoredChunk], list[list[str]]], depth: int) -> list[ScoredChunk]:
+    """The hits sorted by RRF over each list cut to `depth`: a shallower cut gives the fusion without grading."""
+    pool, lists = hits
+    fused = rrf([ranked[:depth] for ranked in lists])
+    order = sorted(fused, key=lambda chunk_id: fused[chunk_id], reverse=True)
+    return [replace(pool[chunk_id], rrf=round(fused[chunk_id], 5)) for chunk_id in order]
 
 
 def step_key(chunk: ScoredChunk) -> tuple[str, str, str] | None:
@@ -185,11 +191,11 @@ def search(
     # Grading looks deeper into each list: the answer to a deadline question can sit at vector rank 15.
     depth = 2 * pool_size if reranking else 2 * options.k
 
-    ranked = _fused(steps, kb, bm25, active, depth, options.hybrid, options.min_score)
-    if not ranked and active is not None:
+    hits = _fused(steps, kb, bm25, active, depth, options.hybrid, options.min_score)
+    if not hits[0] and active is not None:
         steps.fallback_used = True
-        ranked = _fused(steps, kb, bm25, None, depth, options.hybrid, options.min_score)
-    rrf_rank = {_chunk_id(c): n for n, c in enumerate(ranked, start=1)}
+        hits = _fused(steps, kb, bm25, None, depth, options.hybrid, options.min_score)
+    ranked = fusion = _ranked(hits, depth)
 
     if reranking and ranked:
         candidates = ranked[:pool_size]
@@ -203,11 +209,13 @@ def search(
             kept = [c for c in graded if c.grade >= options.min_grade]
             steps.dropped_by_grade = len(graded) - len(kept)
             ranked = sorted(kept, key=lambda c: c.grade, reverse=True)  # stable: equal grades keep the RRF order
-        except Exception as error:  # Jev unavailable: keep the RRF order
+        except Exception as error:  # Jev unavailable: the fusion without grading, as if the toggle were off
             steps.grading_error = describe_error(error)
+            ranked = fusion = _ranked(hits, 2 * options.k)
     else:
         steps.candidates = len(ranked)
 
     chunks = _cap_per_step(ranked, options, steps)
+    rrf_rank = {_chunk_id(c): n for n, c in enumerate(fusion, start=1)}
     steps.rrf_ranks = [rrf_rank[_chunk_id(c)] for c in chunks]
     return RetrievalResult(chunks, steps)

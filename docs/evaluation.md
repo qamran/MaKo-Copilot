@@ -36,8 +36,8 @@ By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and
 ### What the numbers say
 
 - **Retrieval finds the facts (recall 0.97, then 1.00 with row-level chunks, 0.93 after reranking).** After the chunking fix, the passages contained everything the reference answer needs for all 15 questions; after reranking, for 14. Multi-query rewriting, metadata filters, hybrid search and Jev grading together do their job.
-- **The answers stick to the passages (faithfulness 0.98 after the rules, 1.00 after row-level chunks, 0.92 after reranking because of the one miss) and address the question (answer relevancy 0.93–0.94).**
-- **Ranking got much better with reranking (context precision 0.65 → 0.83).** Ten of the eleven German questions now score 1.00. Before reranking, the useful passage was usually among the six, but often not first, because neighbouring steps of the same process table ranked above it. This happened with a single search too (`wim-nb-antwort` 0.20). Three or four German questions per run also led the agent to search two or three times, which adds more passages. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
+- **The answers stick to the passages (faithfulness 0.98 after the rules, 1.00 after row-level chunks, 0.90 after reranking and 0.92 after the split-word fix, both lowered by the one miss) and address the question (answer relevancy 0.93–0.94).**
+- **Ranking got much better with reranking (context precision 0.65 → 0.81, then 0.83 after the split-word fix).** In the last run, ten of the eleven German questions score 1.00. Before reranking, the useful passage was usually among the six, but often not first, because neighbouring steps of the same process table ranked above it. This happened with a single search too (`wim-nb-antwort` 0.20). Three or four German questions per run also led the agent to search two or three times, which adds more passages. The four English questions each needed one search and scored 0.95, but four questions are too few to call that a language effect.
 - **One English question lost its passage (recall 1.00 → 0.93).** `wim-geraeteuebernahme-angebot` scored 0 on faithfulness, precision and recall in both runs after reranking; see [Reranking](#reranking-and-split-words).
 
 ### What the baseline found
@@ -88,14 +88,14 @@ Results:
 **Reranking (`src/rag/retriever.py`, issue #49).** The row-level run showed that Jev already knew the right order but was only used as a filter: it graded the `gpke-lfa-schweigen` rule chunk 2.98 of 3, the highest, yet the chunk was listed 5th.
 - Jev now grades the top 15 fused candidates instead of six, and the best six are kept **sorted by grade** (equal grades keep the fusion order). With grading, each list is fetched 30 deep instead of 12.
 - At most **two pieces of one process step** stay in the result (step = file + section + the `Nr. N · …` head line). GPKE Nr. 1 alone has 11 pieces, and they used to fill five of six slots.
-- Without grading (toggle off or Jev error), the order is the fusion order as before, and the cap still applies.
+- Without grading (toggle off or Jev error), the order is the fusion order as before, fetched at the old depth of 12, and the cap still applies.
 - The RAG-steps view shows how many candidates Jev graded, how many pieces the cap removed, and the fusion rank of every kept passage, so the reordering is visible.
 
-**What moved.** Context precision 0.65 → 0.81, then 0.83 after the split-word fix:
-- `gpke-lfa-schweigen` 0.61 → 1.00: the rule chunk is now first.
-- `gpke-zuordnung-lfn` 0.50 → 1.00 and `gpke-lieferende-bestaetigung` 0.64 → 1.00.
-- `gpke-anmeldung-frist` 0.12 → 0.50: the chunk with the regular deadline is now first in the retrieval check.
-- Faithfulness on the German questions stays at 0.98.
+**What moved.** Context precision 0.65 → 0.81 after reranking, then 0.83 after the split-word fix. Per question (row-level run → reranking run → split-word run):
+- `gpke-lfa-schweigen` 0.61 → 0.83 → 1.00: the rule chunk is now first.
+- `gpke-zuordnung-lfn` 0.50 → 0.64 → 1.00 and `gpke-lieferende-bestaetigung` 0.64 → 0.85 → 1.00.
+- `gpke-anmeldung-frist` 0.12 → 0.50 → 0.50: the chunk with the regular deadline is now first in the retrieval check.
+- Faithfulness on the German questions: 1.00 → 0.96 → 0.98.
 
 `wim-kuendigung-antwort` went 0.25 → 1.00 → 0.50 across the last three runs, and `aperak-fehlercodes` 1.00 → 0.48 → 0.52. With four English questions, the English average swings with every run.
 

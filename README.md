@@ -143,7 +143,7 @@ The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 Engl
 | After reranking and the split-word fix | 0.92 | **0.94** | **0.83** | 0.93 |
 
 - **Retrieval finds the facts:** recall 1.00 after row-level chunks (0.97 before), 0.93 after reranking because of one English question (see below).
-- **Reranking fixed most of the ranking:** precision 0.65 → 0.83. With one chunk per process step, neighbouring steps of the same table used to rank above the one the question names; Jev now orders them, and ten of eleven German questions score 1.00.
+- **Reranking fixed most of the ranking:** precision 0.65 → 0.81, and 0.83 with the split-word fix. With one chunk per process step, neighbouring steps of the same table used to rank above the one the question names; Jev now orders them, and in the last run ten of eleven German questions score 1.00.
 - **The baseline found one wrong answer:** a retrieval miss on a single row of a process table, after which the model contradicted the source. It also found smaller slips: added "unverzüglich", a wrong abbreviation, an English question answered in German.
 - **Three prompt rules fixed most of it:** fully supported answers rose from 11 to 14 of 15.
 - **Row-level chunks fixed the retrieval miss:** the step was split over three pages; now it is one chunk with its deadline, and all 15 answers are fully supported. Ranking was the next weak spot.
