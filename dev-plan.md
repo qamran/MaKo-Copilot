@@ -7,7 +7,10 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. **Build 6.6 (#51)**, user chose it 2026-10-15: plan `docs/superpowers/plans/2026-10-15-candidate-pool-6-6.md` (Tasks 1–3). One RAGAs try; if recall stays below 1.00, document and close.
+1. **Finish 6.6 (#51)**, user chose it 2026-10-15. Plan: `docs/superpowers/plans/2026-10-15-candidate-pool-6-6.md`.
+   - Tasks 1–2 are built and pushed (357 offline tests pass).
+   - Next is Task 3: the retrieval check, the 51 live tests, one RAGAs try, docs, a final review and `Closes #51`.
+   - The first retrieval-check attempt was stopped by Claude Code's low-memory reaper while the session was idle (e5 + Chroma ≈ 1–2 GB). Close other memory-heavy apps first, and run long checks in the foreground or as detached processes.
 2. Then a smoke run of the app with `docs/demo-walkthrough.md`, and schedule the project review (course brief `125.md` › Submission).
 
 ---
