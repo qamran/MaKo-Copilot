@@ -82,7 +82,11 @@ Results:
 
 ### What we would change next
 
-1. **Ranking within a process table:** a reranker (cross-encoder) over the fused passages, or at most one or two pieces per process step in the top k, so the step the question names ranks first. Success means context precision back above 0.71 with recall staying at 1.00.
+1. **Ranking within a process table** (planned as 6.5, issue #49). The run shows that the grader already knows the right order, but is only used as a filter:
+   - Jev graded the `gpke-lfa-schweigen` rule chunk 2.98 of 3, the highest of the six, yet it was listed 5th, because the order is the fusion order.
+   - For `gpke-anmeldung-frist`, the chunk with the regular deadline ranks 15th by vector and 42nd by BM25 for the original question, outside the cut to six. Its head line is the same as ten other pieces of the long step Nr. 1, and it is written in abbreviations (ÜT, WT).
+
+   The plan: let Jev grade a wider pool (about 15 fused candidates), keep the best six sorted by grade, and allow at most one or two pieces per process step. A local cross-encoder was set aside for now: it needs another 0.5–1 GB of memory and slows every search. Success means context precision above 0.71 with recall staying at 1.00.
 2. **Fewer, better searches:** pass the first search's passages to the next query as negative examples, or cap the agent at two searches per question.
 3. **A larger and harder set:** 15 questions are enough to find failure modes, not to compare small changes. Add multi-hop questions, "not covered" questions (where the right answer is to decline), questions per message type, and repeated runs to measure answer variance.
 
