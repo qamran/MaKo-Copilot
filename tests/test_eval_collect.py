@@ -60,3 +60,11 @@ def test_contexts_are_deduplicated_across_searches():
               TurnEvent("tool_result", tool="search_kb", artifact=result(3, "Passage B", "Passage C")),
               TurnEvent("text", text="Antwort [1].")]
     assert sample_from_events(ITEM, events)["retrieved_contexts"] == ["Passage A", "Passage B", "Passage C"]
+
+
+def test_sample_records_each_search_queries():
+    first = result(1, "Passage A")
+    first.steps.queries = ["Frist?", "Frist Werktag"]
+    events = [TurnEvent("tool_result", tool="search_kb", artifact=first), TurnEvent("text", text="Antwort [1].")]
+    assert sample_from_events(ITEM, events)["searches"] == [["Frist?", "Frist Werktag"]]
+    assert sample_from_events(ITEM, [TurnEvent("text", text="Hallo.")])["searches"] == []

@@ -49,6 +49,7 @@ def sample_from_events(item: dict, events: list[TurnEvent]) -> dict:
         "reference": item["reference"],
         "tools": [e.tool for e in events if e.kind == "tool_result"],
         "searched": bool(results),
+        "searches": [r.steps.queries for r in results],  # each search_kb call's queries, to trace a miss
         "is_refusal": not CITATION.search(response) and bool(NOT_COVERED.search(response)),
     }
 
@@ -99,7 +100,7 @@ def main() -> None:
         "answer_model": s.answer_model, "helper_model": s.helper_model, "decision_model": s.decision_model,
         "embedding_model": s.embedding_model, "k": options.k, "multi_query": True, "filters": True, "hybrid": True,
         "grading": True, "min_score": options.min_score, "min_grade": options.min_grade,
-        "pool": options.pool, "per_step": options.per_step,
+        "pool": options.pool, "per_list": options.per_list, "per_step": options.per_step,
         "questions": len(samples), "collect_seconds": round(time.perf_counter() - started, 1),
         "collect_tokens": usage.by_model, "collect_cost_usd": usage.cost,
     }
