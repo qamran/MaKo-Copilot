@@ -66,3 +66,32 @@ def test_chunker_version_changed_so_old_chunks_are_reindexed():
     from src.rag.chunking import CHUNKER_VERSION
 
     assert int(CHUNKER_VERSION) >= 4
+
+
+def test_words_hyphenated_at_a_cell_line_break_are_joined():
+    """#50: 'Verpflichtungs-<br>anfrage' became 'Verpflichtungs- anfrage', which BM25 and e5 could not match."""
+    from src.rag.pdf import clean_markup
+
+    assert clean_markup("|Geräteübernahme-<br>angebot|Verpflicht-<br/>ungsanfrage|") == "|Geräteübernahmeangebot|Verpflichtungsanfrage|"
+
+
+def test_hyphenated_compounds_keep_their_hyphen_without_the_break():
+    from src.rag.pdf import clean_markup
+
+    assert clean_markup("UTILMD-<br>Nachrichtenbeschreibung, Marktlokations-<br>ID, AN-<br>Wechsels") == (
+        "UTILMD-Nachrichtenbeschreibung, Marktlokations-ID, AN-Wechsels"
+    )
+
+
+def test_coordinated_compounds_keep_hyphen_and_space():
+    from src.rag.pdf import clean_markup
+
+    assert clean_markup("Ein-<br>und Ausspeisung, Strom-<br>oder Gas, Kauf-<br>bzw. Mietvertrag, Mess-<br>sowie Zählwerte") == (
+        "Ein- und Ausspeisung, Strom- oder Gas, Kauf- bzw. Mietvertrag, Mess- sowie Zählwerte"
+    )
+
+
+def test_chunker_version_7_reindexes_the_joined_words():
+    from src.rag.chunking import CHUNKER_VERSION
+
+    assert int(CHUNKER_VERSION) >= 7

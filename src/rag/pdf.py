@@ -23,8 +23,19 @@ _LINE_BREAK = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _INLINE_TAG = re.compile(r"</?(mark|sup|sub|u|b|i|em|strong|span)\b[^>]*>", re.IGNORECASE)
 
 
+# A word broken across a table-cell line arrives as 'Verpflichtungs-<br>anfrage' (#50). German coordination
+# ('Ein-<br>und Ausspeisung') keeps its hyphen and gets a space like any other <br>.
+_COORDINATION = re.compile(r"-\s*<br\s*/?>\s*(?=(und|oder|bzw|sowie|bis|als|noch|wie)\b)", re.IGNORECASE)
+_SPLIT_WORD = re.compile(r"(?<=[a-zäöüß])-\s*<br\s*/?>\s*(?=[a-zäöüß])")
+_SPLIT_COMPOUND = re.compile(r"(?<=\w)-\s*<br\s*/?>\s*(?=\w)")
+
+
 def clean_markup(text: str) -> str:
-    """Remove the HTML pymupdf4llm leaves in table cells and highlights: <br> becomes a space, inline tags go."""
+    """Remove the HTML pymupdf4llm leaves in table cells and highlights: words hyphenated at a <br> are joined
+    (a compound like 'UTILMD-Nachrichtenbeschreibung' keeps its hyphen), any other <br> becomes a space, inline tags go."""
+    text = _COORDINATION.sub("- ", text)
+    text = _SPLIT_WORD.sub("", text)
+    text = _SPLIT_COMPOUND.sub("-", text)
     return _INLINE_TAG.sub("", _LINE_BREAK.sub(" ", text))
 
 

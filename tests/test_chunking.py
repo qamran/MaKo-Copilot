@@ -210,7 +210,7 @@ def test_separator_after_a_row_does_not_end_the_process_table():
 def test_chunker_version_changed_so_process_tables_are_reindexed():
     from src.rag.chunking import CHUNKER_VERSION
 
-    assert CHUNKER_VERSION == "6"
+    assert int(CHUNKER_VERSION) >= 6
 
 
 def test_long_deadline_cell_is_kept_in_full():

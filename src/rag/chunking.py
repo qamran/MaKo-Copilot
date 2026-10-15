@@ -21,8 +21,9 @@ MAX_PREFIX_CHARS = 200
 MAX_ROW_PREFIX_CHARS = 300
 # Bump whenever chunking output changes; ingest re-indexes every file when it does.
 # 1 = character cap, 2 = table-of-contents fix, 3 = e5 token cap, 4 = HTML markup removed (#46),
-# 5 = one chunk per process-table row (#48), 6 = long deadline cells kept in full (#48).
-CHUNKER_VERSION = "6"
+# 5 = one chunk per process-table row (#48), 6 = long deadline cells kept in full (#48),
+# 7 = words hyphenated at a table-cell line break joined (#50).
+CHUNKER_VERSION = "7"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 # pymupdf4llm marks the table of contents as a top-level heading; keeping it would prefix every later section.
