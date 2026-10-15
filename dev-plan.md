@@ -13,10 +13,13 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
    - RAGAs run `20261015-125230`: precision **0.81** (> 0.71 ✓), but recall **0.93**, faithfulness 0.90 and relevancy 0.94.
    - The miss is `wim-geraeteuebernahme-angebot` (0 / 0 / 0). The answer chunk `wim-teil1.pdf:00143` never entered the 15-candidate pool in 4 of 4 retrieval checks. Its text reads "Geräteübernahme- angebot", a word split by a PDF line break. About 2,600 such splits are in the KB ("Verpflicht- ungsanfrage" ×183).
    - The wider pool then let Jev promote `00110` (rrf #12–15, "4. WT **vor** dem Zuordnungsende", grade 2.8), and the answer used that wrong rule, in German for an English question. The previous run found `00143` only through luckier query rewrites.
-   - Options:
-     - (a) chunker v7 joins split words (`Xxx- yyy` → `Xxxyyy`, but keep `- und`/`- oder`/`- bzw.`/`- sowie`), re-ingest ~1 h (detached: `Start-Process uv -ArgumentList run,python,-m,src.rag.ingest`), then re-run RAGAs;
-     - (b) accept and document precision 0.81 / recall 0.93.
-   - Then: docs (`docs/evaluation.md`, README, reflection), tick 6.5, final whole-branch review (executing-plans ledger in `.superpowers/sdd/2026-10-15-ranking-6-5/`).
+   - **User chose (a), 2026-10-15 → 7.9 (#50):** chunker v7 joins words split at a table-cell `-<br>` (built and pushed). Re-ingest started detached (`Start-Process uv -ArgumentList run,python,-m,src.rag.ingest`, log in `.superpowers/sdd/2026-10-15-ranking-6-5/ingest.log`).
+   - Next:
+     1. Check that the split-word count in `data/vectorstore/chunks.jsonl` is about 0.
+     2. Run `uv run python -m eval.check_retrieval "By when must the previous metering point operator send its device takeover offer (Geräteübernahmeangebot)?"`: the answer chunk (`Nr. 2 · Geräteübernahmeangebot`, its id may change) should be in the pool.
+     3. Run the 51 live tests.
+     4. Run RAGAs (collect + score). Success: precision > 0.71 with recall 1.00. If recall still misses, document it and close as is; no further tuning.
+   - Then: docs (`docs/evaluation.md`, README, reflection), tick 6.5 and 7.9, final whole-branch review (executing-plans ledger in `.superpowers/sdd/2026-10-15-ranking-6-5/`).
 2. Schedule the project review (course brief `125.md` › Submission). The project is complete without 6.5.
 
 ---
@@ -179,6 +182,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.6 Phase 5 review minors:** (#45) M1 test, M3 heuristics, M4 lock, M5 log catch (cuttable)
 - [x] **7.7 HTML tags in PDF text:** (#46) `<br>`, `<mark>`, `<sup>`, `<u>` removed at extraction (chunker v4); re-ingest: 5,884 chunks, 0 tags; 51 live tests pass
 - [x] **7.8 Row-level chunks for process tables:** (#48) GPKE/WiM/MaBiS `Nr. | Aktion | Frist` rows reassembled across continuation lines and page breaks, one chunk per row, every piece prefixed with step, action and deadline (chunker v6; v5 cut long deadline cells, caught by a live test); re-ingest: 6,303 chunks; 51 live tests pass; RAGAs: recall 1.00 on `gpke-lfa-schweigen` and on all 15, faithfulness 1.00, but precision 0.71 → 0.65 (ranking among sibling steps)
+- [ ] **7.9 Words split at a table-cell line break:** (#50) `Verpflichtungs-<br>anfrage` became "Verpflichtungs- anfrage" (≈ 2,600 in the KB); joined in `clean_markup` (compounds keep the hyphen, "Ein- und" stays); chunker v7; found when the 6.5 RAGAs run lost recall on `wim-geraeteuebernahme-angebot`
 
 ---
 
