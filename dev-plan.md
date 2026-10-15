@@ -3,15 +3,12 @@
 Specialised RAG + tool-calling chatbot built with **Streamlit**, **LangChain** and **OpenRouter**.
 Requirements live in [task-description.md](task-description.md). Domain notes and option tables live in [docs/ideation/selected-domain.md](docs/ideation/selected-domain.md).
 
-> **Status (2026-10-15):** All phases done: 0–5, 7 (incl. 7.8, row-level chunks for process tables), and the stretch items 6.1–6.4 (RAGAs evaluation, conversation export, answer-model switcher, prompt rules from the evaluation), each with an independent review. 6.5 (Jev reranking, #49) and 7.9 (split words, #50) are built, measured and documented; their final review is pending. Knowledge base rebuilt with chunker v7 (6,294 chunks, one per process-table step, split words joined). Final check on a fresh clone of the `turing` repo passed (before 7.8). RAGAs on 15 golden questions after reranking and the split-word fix: faithfulness 0.92, answer relevancy 0.94, context precision 0.83, context recall 0.93 (after row-level chunks 1.00 / 0.94 / 0.65 / 1.00; after the prompt rules 0.98 / 0.93 / 0.71 / 0.97; baseline 0.90 / 0.93 / 0.68 / 0.97). Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
+> **Status (2026-10-15):** All phases done: 0–5, 7 (incl. 7.8, row-level chunks for process tables), and the stretch items 6.1–6.4 (RAGAs evaluation, conversation export, answer-model switcher, prompt rules from the evaluation), each with an independent review. 6.5 (Jev reranking, #49) and 7.9 (split words, #50) are done, with a final review (one Important finding fixed). Knowledge base rebuilt with chunker v7 (6,294 chunks, one per process-table step, split words joined). Final check on a fresh clone of the `turing` repo passed (before 7.8). RAGAs on 15 golden questions after reranking and the split-word fix: faithfulness 0.92, answer relevancy 0.94, context precision 0.83, context recall 0.93 (after row-level chunks 1.00 / 0.94 / 0.65 / 1.00; after the prompt rules 0.98 / 0.93 / 0.71 / 0.97; baseline 0.90 / 0.93 / 0.68 / 0.97). Plans in `docs/superpowers/plans/`. **Effort budget: ~5 working days.**
 
 ## Next steps
 
-1. **Close 6.5 (#49) and 7.9 (#50).** Code, re-ingest (v7), the 51 live tests and RAGAs are done, and the docs are updated: precision 0.83 ✓, recall 0.93 ✗ from one question. Cause and next idea are in `docs/evaluation.md` › Reranking and split words. Remaining:
-   - the final whole-branch review on the most capable model (executing-plans; ledger in `.superpowers/sdd/2026-10-15-ranking-6-5/progress.md`, range `31e62dd..HEAD`);
-   - fix Critical/Important findings test-first;
-   - tick 6.5 and 7.9 with `Closes #49` / `Closes #50`; push both repos.
-2. Schedule the project review (course brief `125.md` › Submission). The project is complete without 6.5.
+1. Schedule the project review (course brief `125.md` › Submission). The project is complete.
+2. Optional, if time remains: the candidate-pool idea in Later (top 3 of each list joins the pool) to win back recall on `wim-geraeteuebernahme-angebot`; plan it with `superpowers:writing-plans`, then RAGAs re-run.
 
 ---
 
@@ -161,7 +158,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **6.2 Conversation export:** (#35) JSON/MD via `st.download_button` (easy optional)
 - [x] **6.3 Model switcher:** (#36) sidebar choice of answer model (medium optional)
 - [x] **6.4 Answer-discipline prompt rules:** (#47) from the RAGAs findings: deadline wording as in the passage, never contradict or fill gaps, answer language; re-run: faithfulness 0.90 → 0.98; 51 live tests pass
-- [ ] **6.5 Ranking within process tables:** (#49) B: Jev grades the top 15 fused candidates and the best k are kept sorted by grade; C: at most 2 pieces per process step; RAGAs: precision 0.65 → 0.83 ✓, recall 1.00 → 0.93 ✗ (one English question whose passage never reaches the candidates; see `docs/evaluation.md`)
+- [x] **6.5 Ranking within process tables:** (#49) B: Jev grades the top 15 fused candidates and the best k are kept sorted by grade; C: at most 2 pieces per process step; RAGAs: precision 0.65 → 0.83 ✓, recall 1.00 → 0.93 ✗ (one English question whose passage never reaches the candidates; see `docs/evaluation.md`)
 
 ## Phase 7: Polish and submission (~4 h)
 
@@ -173,7 +170,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.6 Phase 5 review minors:** (#45) M1 test, M3 heuristics, M4 lock, M5 log catch (cuttable)
 - [x] **7.7 HTML tags in PDF text:** (#46) `<br>`, `<mark>`, `<sup>`, `<u>` removed at extraction (chunker v4); re-ingest: 5,884 chunks, 0 tags; 51 live tests pass
 - [x] **7.8 Row-level chunks for process tables:** (#48) GPKE/WiM/MaBiS `Nr. | Aktion | Frist` rows reassembled across continuation lines and page breaks, one chunk per row, every piece prefixed with step, action and deadline (chunker v6; v5 cut long deadline cells, caught by a live test); re-ingest: 6,303 chunks; 51 live tests pass; RAGAs: recall 1.00 on `gpke-lfa-schweigen` and on all 15, faithfulness 1.00, but precision 0.71 → 0.65 (ranking among sibling steps)
-- [ ] **7.9 Words split at a table-cell line break:** (#50) `Verpflichtungs-<br>anfrage` became "Verpflichtungs- anfrage" (≈ 2,600 in the KB); joined in `clean_markup` (compounds keep the hyphen, "Ein- und" stays); chunker v7, 6,294 chunks; found when the 6.5 RAGAs run lost recall on `wim-geraeteuebernahme-angebot`; BM25 now finds that passage (rank 3), but recall stayed 0.93
+- [x] **7.9 Words split at a table-cell line break:** (#50) `Verpflichtungs-<br>anfrage` became "Verpflichtungs- anfrage" (≈ 2,600 in the KB); joined in `clean_markup` (compounds keep the hyphen, "Ein- und" stays); chunker v7, 6,294 chunks; found when the 6.5 RAGAs run lost recall on `wim-geraeteuebernahme-angebot`; BM25 now finds that passage (rank 3), but recall stayed 0.93
 
 ---
 
@@ -269,6 +266,7 @@ sprint2_project/
 Minor findings from the milestone reviews that are still open (the fixed ones are in git history):
 - **Later, guard (Phase 5 review minors):** the guard's fail-open catches every exception and the log records only `error: true` (M2); over-long rejects don't count toward the rate limit (M6, by design, in the README). M1, M3, M4 and M5 were fixed in 7.6.
 - **Later, KB quality:** fixed in 7.8 (row-level chunks) and 6.5 (reranking); one passage that only BM25 finds can still miss the candidate pool (`wim-geraeteuebernahme-angebot`). The heading "UTILMD- Nachrichtenbeschreibung" (1,240 chunk prefixes) and about 15 other prose splits remain, because they come from heading or line joins, not `<br>` (7.9). Tables whose `Nr.` and `Aktion` header cells were merged by the extraction (one in WiM, p. 45) and picture-text blocks are still chunked as plain text.
+- **Later, 6.5 review minors:** `steps.candidates` means the pool size with grading but the whole fused list without; no test for the filter fallback combined with grading; the RAG-steps line shows empty values when every candidate is below the threshold; three overlapping chunker-version tests; `Zähl-<br>/Messwerte` keeps a space.
 - **Later, Phase 6 review minors:** no export test with a pasted EDIFACT message; the export is rebuilt on every rerun. (Error texts now name the sidebar switch, and the export no longer copies tool text for failed calls.)
 - **Later, final review minors (Phase 7):** the first question without an ingest loads e5 (~1 GB) before the empty-KB check (M1); ingest prints nothing until it finishes (M2); `EMBEDDING_MODEL` is not part of the ingest fingerprint and the chunk tokenizer is hard-coded (M3); Jev output is priced at 0, so the shown cost is a floor (M5); M6 (no stored reply after a pre-stream failure or empty KB) was fixed in Phase 6.
 

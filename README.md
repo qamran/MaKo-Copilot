@@ -161,7 +161,7 @@ uv run pytest            # offline: fake models, a fixture knowledge base, AppTe
 uv run pytest -m live    # real OpenRouter calls (about $0.05), needs the built knowledge base
 ```
 
-The suite has 352 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
+The suite has 353 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
 - the agent picks the right tool and cites the expected source (`tests/live/test_agent_live.py`, `test_tools_live.py`);
 - the guard refuses every prompt in the adversarial list and passes the normal, follow-up and greeting lists (`test_guard_live.py`, lists in `tests/security_prompts.py`);
 - the helper and Jev behave as calibrated (`test_rag_models.py`).
