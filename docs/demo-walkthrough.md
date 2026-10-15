@@ -1,4 +1,4 @@
-# Demo script
+# Demo walkthrough
 
 About 10 minutes. Start from a built knowledge base (`uv run python -m src.rag.ingest`), then run `uv run streamlit run app.py`.
 Steps 1, 2, 4, 5 and 6 are also buttons under **Try an example** in the sidebar.

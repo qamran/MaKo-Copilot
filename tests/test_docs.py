@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
-DEMO = ROOT / "docs" / "demo-script.md"
+DEMO = ROOT / "docs" / "demo-walkthrough.md"
 
 
 def relative_links(path: Path) -> list[str]:

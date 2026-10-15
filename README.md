@@ -37,7 +37,7 @@ uv run streamlit run app.py
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
 - If you skip a step, the app tells you what is missing: a missing key, an empty knowledge base.
 
-Try the buttons under **Try an example** in the sidebar, or follow the [demo script](docs/demo-script.md).
+Try the buttons under **Try an example** in the sidebar, or follow the [demo walkthrough](docs/demo-walkthrough.md).
 
 ## Models
 
@@ -179,7 +179,7 @@ src/tools/             validate_id, calc_deadline (+ Werktag calendar), explain_
 src/security/          input validation, injection and topic guard
 data/raw/              manifest.yaml and SOURCES.md (PDFs are downloaded, not tracked)
 data/demo/             our own demo EDIFACT messages (fictitious IDs)
-docs/                  demo script, reflection, spec, plans, research
+docs/                  demo walkthrough, reflection, spec, plans, research
 tests/                 offline tests; tests/live/ for real model calls
 ```
 
