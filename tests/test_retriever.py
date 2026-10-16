@@ -352,3 +352,25 @@ def test_list_top_hits_never_push_the_pool_past_jev_limit():
     search("q0", store, store, Filters(), opts, rewrite=lambda q: ["q1", "q2", "q3"],
            grade=lambda q, chunks: seen.append(len(chunks)) or [1.0] * len(chunks))
     assert seen == [MAX_POOL]
+
+
+class FailingStore(RankedStore):
+    def __init__(self):
+        super().__init__({})
+        self.calls = 0
+
+    def similarity_search_with_score(self, query, k, filter=None):
+        self.calls += 1
+        raise ConnectionError("Unable to reach OpenRouter.")
+
+
+def test_embedding_failure_falls_back_to_bm25_and_is_recorded(make_corpus):
+    """#53: with remote embeddings, an OpenRouter outage must not take the whole search down."""
+    # BM25 needs other documents for a positive IDF, as in test_hybrid_finds_exact_code_the_vector_side_misses
+    _, bm25 = make_corpus(("APERAK Fehlercode Z29 Angabe fehlt", {}), ("MaLo Anmeldung Frist", {}), ("Werktag Feiertag", {}))
+    store = FailingStore()
+    opts = replace(PLAIN, multi_query=True)
+    result = search("Z29", store, bm25, Filters(), opts, rewrite=lambda q: ["Z29 Fehlercode"])
+    assert [c.text for c in result.chunks] == ["APERAK Fehlercode Z29 Angabe fehlt"]
+    assert "OpenRouter" in result.steps.vector_error
+    assert store.calls == 1  # one failure is enough; the other queries skip the vector side

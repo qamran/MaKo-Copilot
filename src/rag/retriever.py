@@ -69,6 +69,7 @@ class RetrievalSteps:
     rrf_ranks: list[int] = field(default_factory=list)  # RRF rank of each returned passage, in result order
     rewrite_error: str | None = None
     grading_error: str | None = None
+    vector_error: str | None = None  # embedding call failed (e.g. OpenRouter down): BM25 only
     hybrid: bool = True
 
 
@@ -119,9 +120,14 @@ def _fused(steps: RetrievalSteps, kb: VectorStore, bm25: BM25Index, filters: Fil
     steps.vector_hits = steps.bm25_hits = 0
     where = filters.where() if filters else None
     for query in steps.queries:
-        found = vector_hits(query, kb, k=depth, where=where, min_score=min_score)
-        steps.vector_hits += len(found)
-        lists.append([_remember(pool, c) for c in found])
+        if steps.vector_error is None:
+            try:
+                found = vector_hits(query, kb, k=depth, where=where, min_score=min_score)
+            except Exception as error:  # remote embeddings can fail; keyword search still answers (#53)
+                steps.vector_error = describe_error(error)
+                found = []
+            steps.vector_hits += len(found)
+            lists.append([_remember(pool, c) for c in found])
         if hybrid:
             keyword = bm25.search(query, k=depth, where=filters.as_dict() if filters else None)
             steps.bm25_hits += len(keyword)

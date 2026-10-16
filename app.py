@@ -143,7 +143,7 @@ def render_rag_steps(results) -> None:
                 )
             elif s.capped_by_step:
                 lines.append(f"per-step cap: {s.capped_by_step}")
-            for label, error in (("query rewriting", s.rewrite_error), ("grading", s.grading_error)):
+            for label, error in (("query rewriting", s.rewrite_error), ("vector search", s.vector_error), ("grading", s.grading_error)):
                 if error:
                     lines.append(f"⚠️ {label} skipped: {error}")
             st.markdown("  \n".join(lines))

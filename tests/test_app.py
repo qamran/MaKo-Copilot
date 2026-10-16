@@ -614,3 +614,17 @@ def test_rag_steps_show_candidates_and_rrf_order(app_env):
     steps = " ".join(m.value for m in expander(at, "RAG steps").markdown)
     assert "Jev graded 1 candidates" in steps
     assert "RRF ranks: 1" in steps
+
+
+def test_embedding_failure_is_shown_in_rag_steps(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+
+    def unreachable(*args, **kwargs):
+        raise ConnectionError("Unable to reach OpenRouter.")
+
+    monkeypatch.setattr(app_env, "similarity_search_with_score", unreachable)
+    at = ask("Frist für die Anmeldung zum Lieferbeginn?")
+
+    assert not at.exception
+    steps = " ".join(m.value for m in expander(at, "RAG steps").markdown)
+    assert "vector search skipped" in steps and "OpenRouter" in steps
