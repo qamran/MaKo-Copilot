@@ -31,7 +31,7 @@ uv run streamlit run app.py
 - **How long it takes** (measured on a fresh clone, Windows laptop, CPU only):
   - `uv sync`: 25 s;
   - the PDF download: 82 s (40 MB);
-  - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6, 60 min with chunker v7), most of it embedding the large EDI@Energy guides.
+  - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6; v7 about an hour, not timed), most of it embedding the large EDI@Energy guides.
 
   The first run also downloads the e5 model (about 1.1 GB in the Hugging Face cache); that time is not included, because the model was already cached. The ingest prints its summary only at the end.
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
@@ -202,5 +202,5 @@ See [docs/reflection.md](docs/reflection.md) for the full discussion. In short:
 - PDF extraction leaves `<br>` and `<mark>` tags in some passage texts.
 - The KB is German only: English questions get English answers built from German sources.
 - Answer quality is measured on 15 questions only, by one LLM judge (see [docs/evaluation.md](docs/evaluation.md) › Limitations).
-- Memory: the ingest, the evaluation scripts and the app each load the e5 model and the vector store (≈ 1–2 GB of RAM). On a laptop with little free memory, run them one at a time; the ingest takes about an hour, so start it where it can run undisturbed.
+- Memory: the ingest, the evaluation scripts and the app each load the e5 model and the vector store (≈ 1–2 GB of RAM). On a laptop with little free memory, run them one at a time; the ingest takes about an hour, so start it where it can run undisturbed. Why the model is local, the problems that caused, and the case for an OpenRouter model (`qwen/qwen3-embedding-8b`): [docs/embedding-model-decision.md](docs/embedding-model-decision.md).
 - Open review findings are tracked in [dev-plan.md](dev-plan.md#deferred-review-findings).
