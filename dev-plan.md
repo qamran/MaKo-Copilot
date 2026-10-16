@@ -276,6 +276,7 @@ Minor findings from the milestone reviews that are still open (the fixed ones ar
 
 ## Later (out of course scope)
 
+- Embeddings via OpenRouter instead of local e5 (recommended if switching: `qwen/qwen3-embedding-8b`; gated by D0, see Risks › Low memory and the [research](docs/research/2026-10-16-openrouter-embeddings.md)); the advanced-tier rerankers `cohere/rerank-4-pro`/`-fast` could take Jev's ranking role
 - Candidate pool = RRF top 15 ∪ top 3 of each retrieval list, so a BM25-only hit reaches Jev; store the agent's `search_kb` queries in eval samples (from 6.5)
 
 - Pilot users (3–5 companies) and market sizing
@@ -310,3 +311,4 @@ Minor findings from the milestone reviews that are still open (the fixed ones ar
     - Run one model-loading job at a time; don't run the app next to an ingest or eval.
     - Close memory-heavy apps first.
     - Optional: start Claude Code with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` to turn the reaper off (at the risk of the laptop swapping).
+  - **Alternative, not decided:** move the embeddings to OpenRouter, which removes e5 + PyTorch (≈ 1.1 GB of weights) and the hour of CPU ingest. The course key (basic tier) allows `openai/text-embedding-3-small`, `-3-large` and `qwen/qwen3-embedding-8b`. A full re-embed would cost $0.01–0.41, and per question about $0. It would send all licensed passages to a third party, so it needs a D0/D1 revision first. Comparison and costs: [OpenRouter embeddings research](docs/research/2026-10-16-openrouter-embeddings.md) (2026-10-16).
