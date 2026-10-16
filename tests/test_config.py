@@ -12,7 +12,7 @@ def test_defaults(api_key_env):
     assert s.helper_model == "openai/gpt-6-luna"
     assert s.answer_model == "openai/gpt-6-luna"
     assert s.decision_model == "typesafe/jev-1.13"
-    assert s.embedding_model == "intfloat/multilingual-e5-base"
+    assert s.embedding_model == "qwen/qwen3-embedding-8b"  # via OpenRouter (6.7); e5 stays the local fallback
     assert s.raw_dir == PROJECT_ROOT / "data" / "raw"
     assert s.vectorstore_dir == PROJECT_ROOT / "data" / "vectorstore"
     assert s.retrieval_k == 6

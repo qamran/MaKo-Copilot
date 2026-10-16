@@ -41,7 +41,7 @@ from eval.report import (  # noqa: E402
 )
 from src.config import get_settings  # noqa: E402
 from src.observability import price_for  # noqa: E402
-from src.rag.embeddings import E5Embeddings  # noqa: E402
+from src.rag.embeddings import make_embeddings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "eval" / "results"
@@ -50,19 +50,19 @@ OPENROUTER = "https://openrouter.ai/api/v1"
 CONCURRENCY = 3  # keep OpenRouter bursts small
 
 
-class E5RagasEmbeddings(BaseRagasEmbedding):
-    """The app's e5 model for answer relevancy. That metric compares the question with questions generated from the
-    answer, so both sides get e5's symmetric 'query: ' prefix (embed_documents would add 'passage: ')."""
+class QueryRagasEmbeddings(BaseRagasEmbedding):
+    """The app's own embedding model for answer relevancy. That metric compares the question with questions generated
+    from the answer, so both sides are embedded as queries (e5's 'query: ' prefix, Qwen's query instruction)."""
 
-    def __init__(self, e5: E5Embeddings):
+    def __init__(self, embeddings):
         super().__init__(cache=None)
-        self._e5 = e5
+        self._embeddings = embeddings
 
     def embed_text(self, text: str, **kwargs) -> list[float]:
-        return self._e5.embed_query(text)
+        return self._embeddings.embed_query(text)
 
     async def aembed_text(self, text: str, **kwargs) -> list[float]:
-        return await asyncio.to_thread(self._e5.embed_query, text)
+        return await asyncio.to_thread(self._embeddings.embed_query, text)
 
 
 class CostMeter:
@@ -143,7 +143,7 @@ async def main(run_dir: Path, limit: int | None) -> None:
     # One cache folder per judge model: ragas' cache key leaves the model out (research note, section 7).
     cache = DiskCacheBackend(cache_dir=str(ROOT / "data" / "eval_cache" / JUDGE.replace("/", "_")))
     llm = llm_factory(JUDGE, client=client, max_tokens=4096, max_retries=1, cache=cache)
-    embeddings = E5RagasEmbeddings(E5Embeddings(s.embedding_model))
+    embeddings = QueryRagasEmbeddings(make_embeddings(s))
 
     faith, relevancy = Faithfulness(llm=llm), AnswerRelevancy(llm=llm, embeddings=embeddings)
     precision, recall = ContextPrecisionWithReference(llm=llm), ContextRecall(llm=llm)

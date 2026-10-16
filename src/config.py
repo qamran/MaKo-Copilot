@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     helper_model: str = "openai/gpt-6-luna"
     answer_model: str = "openai/gpt-6-luna"
     decision_model: str = "typesafe/jev-1.13"
-    embedding_model: str = "intfloat/multilingual-e5-base"
+    # Qwen3 via OpenRouter, pinned to zero-retention providers (6.7, D0/D1 revised 2026-10-16); set
+    # "intfloat/multilingual-e5-base" to embed locally instead (needs a re-ingest; the fingerprint triggers it).
+    embedding_model: str = "qwen/qwen3-embedding-8b"
     raw_dir: Path = PROJECT_ROOT / "data" / "raw"
     vectorstore_dir: Path = PROJECT_ROOT / "data" / "vectorstore"
     log_dir: Path = PROJECT_ROOT / "logs"

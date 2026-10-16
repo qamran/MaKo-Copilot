@@ -27,7 +27,7 @@ uv run streamlit run app.py
 ```
 
 - **The PDFs are not in git** because of their licences (see [Sources and licences](#sources-and-licences)). The sources command fetches them from the publishers' URLs listed in [`data/raw/manifest.yaml`](data/raw/manifest.yaml).
-- **The ingest step** turns the PDFs into 6,294 chunks, embeds them locally with `intfloat/multilingual-e5-base`, and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
+- **The ingest step** turns the PDFs into 6,294 chunks, embeds them with `qwen/qwen3-embedding-8b` via OpenRouter (only through the zero-data-retention providers Nebius and DeepInfra), and writes a Chroma store plus a BM25 corpus. Re-running it skips unchanged documents.
 - **How long it takes** (measured on a fresh clone, Windows laptop, CPU only):
   - `uv sync`: 25 s;
   - the PDF download: 82 s (40 MB);
@@ -48,7 +48,7 @@ All model calls go through OpenRouter, as the course requires. The decision mode
 | `ANSWER_MODEL` | `openai/gpt-6-luna` | the agent: tool choice and the answer |
 | `HELPER_MODEL` | `openai/gpt-6-luna` | query rewriting (multi-query) |
 | `DECISION_MODEL` | `typesafe/jev-1.13` | input guard (injection + topic) and relevance grading of passages |
-| `EMBEDDING_MODEL` | `intfloat/multilingual-e5-base` | local embeddings (sentence-transformers, no API call) |
+| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | embeddings via OpenRouter, pinned to zero-retention providers; `intfloat/multilingual-e5-base` embeds locally instead (sentence-transformers, no API call) |
 | `LOG_DIR` | `logs` | JSON turn logs |
 
 **Switching the answer model:** the sidebar's **Answer model** box switches between `openai/gpt-6-luna`, `anthropic/claude-haiku-4.5` and `anthropic/claude-sonnet-5.5` at runtime; the conversation continues with the new model. Measured cost of one ID-check question: $0.0005 / $0.0088 / $0.0226. The helper model and Jev stay fixed, because their prompts and thresholds were tuned for them.
@@ -84,7 +84,7 @@ flowchart TD
   3. BM25 and vector hits are fused with reciprocal rank fusion (hybrid search).
   4. Jev grades the top 15 fused candidates, plus each list's top three hits, against the question, drops unrelated ones and keeps the best six, sorted by grade, with at most two pieces of one process step. Without Jev, the fusion order is kept.
 
-  e5 cosine scores alone could not separate relevant from off-topic passages. The passages reach the model inside `<quelle>` delimiters as untrusted data, numbered for `[n]` citations.
+  Cosine scores alone could not separate relevant from off-topic passages (measured with e5). If the embedding call fails, the search continues with BM25 only and says so in the RAG steps. The passages reach the model inside `<quelle>` delimiters as untrusted data, numbered for `[n]` citations.
 
 **Tools (`src/tools/`).** All tools are deterministic, need no network, and never raise. On bad input they return an error the agent can read.
 - `validate_id`: the BDEW check digit for MaLo-IDs (not Luhn) and the other 11-character IDs; length and charset for MeLo-IDs.
