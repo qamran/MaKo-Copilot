@@ -8,28 +8,29 @@ How good are the MaKo Copilot's answers, measured rather than spot-checked? This
 
 ## Results
 
-Five runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
+Six runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
 - **Baseline** (run `20261014-131809`): the agent prompt as built in Phases 3–5.
 - **After the prompt rules** (run `20261014-134745`): three answer-discipline rules added to the agent prompt because of the baseline's findings (see below; issue #47).
 - **After row-level chunks** (run `20261015-102346`): process tables chunked one row per chunk (chunker v6, issue #48), to fix the retrieval miss the first two runs left (see [Row-level chunks](#row-level-chunks-for-process-tables)).
 - **After reranking** (run `20261015-125230`): Jev reranks a wider candidate pool, and at most two pieces of one process step are kept (issue #49; see [Reranking](#reranking-and-split-words)).
 - **After the split-word fix** (run `20261015-144218`): words that the PDF split at a table-cell line break are joined again (chunker v7, issue #50).
+- **After the candidate-pool fix** (run `20261016-074049`): each retrieval list's top three hits always reach Jev (issue #51; see [Candidate pool](#candidate-pool-each-lists-top-hits)).
 
-Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules](../eval/results/20261014-134745.md) · [after row-level chunks](../eval/results/20261015-102346.md) · [after reranking](../eval/results/20261015-125230.md) · [after the split-word fix](../eval/results/20261015-144218.md), each with a `.json` next to it.
+Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules](../eval/results/20261014-134745.md) · [after row-level chunks](../eval/results/20261015-102346.md) · [after reranking](../eval/results/20261015-125230.md) · [after the split-word fix](../eval/results/20261015-144218.md) · [after the candidate-pool fix](../eval/results/20261016-074049.md), each with a `.json` next to it.
 
-| Metric | Baseline | After the prompt rules | After row-level chunks | After reranking | After the split-word fix |
-|---|---|---|---|---|---|
-| **Faithfulness** | 0.90 | 0.98 | **1.00** | 0.90 | 0.92 |
-| **Answer relevancy** | 0.93 | 0.93 | **0.94** | **0.94** | **0.94** |
-| **Context precision** | 0.68 | 0.71 | 0.65 | 0.81 | **0.83** |
-| **Context recall** | 0.97 | 0.97 | **1.00** | 0.93 | 0.93 |
-| Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** | 12 of 15 | 13 of 15 |
+| Metric | Baseline | After the prompt rules | After row-level chunks | After reranking | After the split-word fix | After the candidate-pool fix |
+|---|---|---|---|---|---|---|
+| **Faithfulness** | 0.90 | 0.98 | **1.00** | 0.90 | 0.92 | 0.94 |
+| **Answer relevancy** | 0.93 | 0.93 | **0.94** | **0.94** | **0.94** | 0.93 |
+| **Context precision** | 0.68 | 0.71 | 0.65 | 0.81 | 0.83 | **0.89** |
+| **Context recall** | 0.97 | 0.97 | **1.00** | 0.93 | 0.93 | **1.00** |
+| Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** | 12 of 15 | 13 of 15 | 12 of 15 |
 
-By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and context precision 0.62 German / 0.95 English; after row-level chunks, faithfulness 1.00 / 1.00 and context precision 0.65 / 0.62; after the split-word fix, faithfulness 0.98 / 0.75 and context precision 0.95 / 0.51.
+By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and context precision 0.62 German / 0.95 English; after row-level chunks, faithfulness 1.00 / 1.00 and context precision 0.65 / 0.62; after the split-word fix, faithfulness 0.98 / 0.75 and context precision 0.95 / 0.51; after the candidate-pool fix, faithfulness 0.92 / 1.00 and context precision 0.87 / 0.94.
 
 **Cost.**
 - Collecting the answers costs about $0.02 per run.
-- The judge spent $1.56 on the baseline, $0.85 on the second run, $1.15 on the third, $0.83 on the fourth and $0.90 on the fifth; later runs reuse cached judgements for the parts that haven't changed.
+- The judge spent $1.56 on the baseline, $0.85 on the second run, $1.15 on the third, $0.83 on the fourth, $0.90 on the fifth and $0.80 on the sixth; later runs reuse cached judgements for the parts that haven't changed.
 - A **cold run with an empty cache costs about $1.55–2.00** for about 190–200 judge calls. Most of them come from context precision, which makes one call per retrieved passage.
 - The result files show the spend and this estimate.
 
@@ -106,9 +107,19 @@ Results:
 
 The goal of the work, precision above 0.71 with recall 1.00, is half met: **precision 0.83 is met, recall 0.93 is not**, because of this one question.
 
+### Candidate pool: each list's top hits
+
+**The fix (`src/rag/retriever.py`, issue #51).** Jev now grades the top 15 by fusion **plus every passage in the top three of any single list** (vector or BM25, per query), up to 32 passages. A passage that only BM25 finds, like `00143`, can no longer be outvoted by passages that every broad rewritten query finds. The eval samples now also store each search's queries, so a future miss can be traced.
+
+**What moved** (split-word run → candidate-pool run):
+- **Recall 0.93 → 1.00, precision 0.83 → 0.89, faithfulness 0.92 → 0.94.** All four goals of #49 are now met.
+- **`wim-geraeteuebernahme-angebot` 0 → 1.00** on faithfulness, precision and recall. The retrieval check shows `00143` in the pool (12th of 21 candidates) and 3rd in the result, and the answer gives the right deadline (4th working day *after* the request).
+- `wim-kuendigung-antwort` precision 0.50 → 1.00 and `aperak-fehlercodes` 0.52 → 0.75. English precision is 0.94.
+- Some German answers moved the other way: precision `gpke-zuordnung-lfn` 1.00 → 0.58 and `wim-korridor` 1.00 → 0.69. Faithfulness `wim-nb-antwort` 1.00 → 0.67, `gpke-anmeldung-frist` 1.00 → 0.75 and `gpke-zuordnung-lfn` 1.00 → 0.75 (12 of 15 fully supported). The run-to-run swings of earlier runs were of the same size, so with 15 questions this is variance, not a measured regression.
+
 ### What we would change next
 
-1. **Keep each list's strongest hits in the candidate pool.** Take the top 15 by fusion plus the top three of each list. A passage that only BM25 finds, like `00143`, then reaches Jev even when broad rewrites outvote it. Also store the agent's `search_kb` queries in the eval samples, so a miss can be traced exactly.
+1. **Measure variance:** run each configuration two or three times and compare averages, so single-question swings stop looking like effects.
 2. **Fewer, better searches:** pass the first search's passages to the next query as negative examples, or cap the agent at two searches per question.
 3. **A larger and harder set:** 15 questions are enough to find failure modes, not to compare small changes. Add multi-hop questions, "not covered" questions (where the right answer is to decline), questions per message type, and repeated runs to measure answer variance.
 

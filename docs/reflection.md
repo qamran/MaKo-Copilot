@@ -10,7 +10,8 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 - **Measured** ([evaluation](evaluation.md)): on 15 golden questions, context recall is 0.97–1.00, so grading does not cost recall, but context precision was only 0.65–0.71. The useful passage was retrieved, yet often not ranked first.
 - **Done:** Jev now reranks: it grades the top 15 fused candidates and the best six are kept by grade, with at most two pieces of one process step (#49). Context precision 0.65 → 0.83.
 - **The trade-off:** recall fell to 0.93. For one English question, the passage with the rule never reached the 15 candidates (vector rank 30–35, outvoted in the fusion by broad rewritten queries), and Jev promoted a neighbouring step with a similar-sounding rule. The answer gave a wrong deadline. Before, that question was answered correctly. A reranker can only choose among the candidates it is given, and a confident wrong neighbour is worse than a lower-ranked right passage.
-- **Next:** keep the top three of each retrieval list in the candidate pool, so a passage only BM25 finds still reaches Jev; a cross-encoder stays an option if memory allows.
+- **Done:** each retrieval list's top three hits now always join the candidates (#51). Recall is back to 1.00, precision rose to 0.89, and the device-takeover answer is correct again.
+- **Lesson:** a reranker can only fix the order of what it is given. Fusion by consensus favours passages that every query finds, so a passage that only one method finds needs its own way into the pool.
 
 ## 2. Chunking: silent truncation
 

@@ -82,7 +82,7 @@ flowchart TD
   1. The helper model rewrites the question into three German search queries for the German KB, so English questions work too and abbreviations are expanded. Together with the original, that makes up to four queries: query translation.
   2. The agent fills `message_type`/`doc_type` filters (structured retrieval), with a retry without filters on zero hits.
   3. BM25 and vector hits are fused with reciprocal rank fusion (hybrid search).
-  4. Jev grades the top 15 fused candidates against the question, drops unrelated ones and keeps the best six, sorted by grade, with at most two pieces of one process step. Without Jev, the fusion order is kept.
+  4. Jev grades the top 15 fused candidates, plus each list's top three hits, against the question, drops unrelated ones and keeps the best six, sorted by grade, with at most two pieces of one process step. Without Jev, the fusion order is kept.
 
   e5 cosine scores alone could not separate relevant from off-topic passages. The passages reach the model inside `<quelle>` delimiters as untrusted data, numbered for `[n]` citations.
 
@@ -140,14 +140,16 @@ The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 Engl
 | Baseline | 0.90 | 0.93 | 0.68 | 0.97 |
 | After the prompt rules it led to | 0.98 | 0.93 | **0.71** | 0.97 |
 | After row-level chunks for process tables | **1.00** | **0.94** | 0.65 | **1.00** |
-| After reranking and the split-word fix | 0.92 | **0.94** | **0.83** | 0.93 |
+| After reranking and the split-word fix | 0.92 | **0.94** | 0.83 | 0.93 |
+| After the candidate-pool fix | **0.94** | 0.93 | **0.89** | **1.00** |
 
-- **Retrieval finds the facts:** recall 1.00 after row-level chunks (0.97 before), 0.93 after reranking because of one English question (see below).
+- **Retrieval finds the facts:** recall 1.00 after row-level chunks (0.97 before); 0.93 after reranking because of one English question, and 1.00 again after the candidate-pool fix (see below).
 - **Reranking fixed most of the ranking:** precision 0.65 → 0.81, and 0.83 with the split-word fix. With one chunk per process step, neighbouring steps of the same table used to rank above the one the question names; Jev now orders them, and in the last run ten of eleven German questions score 1.00.
 - **The baseline found one wrong answer:** a retrieval miss on a single row of a process table, after which the model contradicted the source. It also found smaller slips: added "unverzüglich", a wrong abbreviation, an English question answered in German.
 - **Three prompt rules fixed most of it:** fully supported answers rose from 11 to 14 of 15.
 - **Row-level chunks fixed the retrieval miss:** the step was split over three pages; now it is one chunk with its deadline, and all 15 answers are fully supported. Ranking was the next weak spot.
-- **Reranking cost one answer:** for the device-takeover question, the passage with the rule is ranked 30th–35th by vector search and falls out of the candidates when the rewriter adds broad queries. Jev then promoted a neighbouring step's rule ("4th working day *before*" instead of "*after*"). The split-word fix ("Geräteübernahme- angebot" → "Geräteübernahmeangebot") made the passage findable by BM25 but did not bring recall back. [docs/evaluation.md](docs/evaluation.md) has the details.
+- **Reranking cost one answer:** for the device-takeover question, the passage with the rule is ranked 30th–35th by vector search and falls out of the candidates when the rewriter adds broad queries. Jev then promoted a neighbouring step's rule ("4th working day *before*" instead of "*after*"). The split-word fix ("Geräteübernahme- angebot" → "Geräteübernahmeangebot") made the passage findable by BM25 but did not bring recall back.
+- **The candidate-pool fix won it back:** each list's top three hits now always reach Jev, so a passage only BM25 finds can't be outvoted. Recall 1.00, precision 0.89, and the device-takeover answer is right again. [docs/evaluation.md](docs/evaluation.md) has the details.
 
 ```bash
 uv run python -m eval.collect                                         # answers from the real agent (~$0.02)
@@ -161,7 +163,7 @@ uv run pytest            # offline: fake models, a fixture knowledge base, AppTe
 uv run pytest -m live    # real OpenRouter calls (about $0.05), needs the built knowledge base
 ```
 
-The suite has 353 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
+The suite has 365 offline and 51 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
 - the agent picks the right tool and cites the expected source (`tests/live/test_agent_live.py`, `test_tools_live.py`);
 - the guard refuses every prompt in the adversarial list and passes the normal, follow-up and greeting lists (`test_guard_live.py`, lists in `tests/security_prompts.py`);
 - the helper and Jev behave as calibrated (`test_rag_models.py`).
