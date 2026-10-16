@@ -23,8 +23,8 @@ def setup_raw(tmp_path, files: dict[str, str]):
     return raw
 
 
-def run(tmp_path, kb, docs, raw):
-    return ingest(docs, raw, kb, tmp_path / "state.json", tmp_path / "chunks.jsonl", to_pages=fake_pages)
+def run(tmp_path, kb, docs, raw, **kwargs):
+    return ingest(docs, raw, kb, tmp_path / "state.json", tmp_path / "chunks.jsonl", to_pages=fake_pages, **kwargs)
 
 
 def test_first_run_indexes_all_files(tmp_path, make_store):
@@ -130,3 +130,14 @@ def test_old_state_format_is_migrated_without_reindex(tmp_path, make_store):
     assert report.skipped_files == ["a.pdf"]
     state = json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
     assert set(state["a.pdf"]) == {"pdf", "fingerprint"}
+
+
+def test_embedding_model_change_reindexes_and_same_model_skips(tmp_path, make_store):
+    """#52 (final review M3): a new EMBEDDING_MODEL skipped every file as unchanged and kept the old vectors."""
+    kb = make_store()
+    raw = setup_raw(tmp_path, {"a.pdf": "# A\nMaLo"})
+    run(tmp_path, kb, [doc("a.pdf")], raw, embedding_model="intfloat/multilingual-e5-base")
+
+    assert run(tmp_path, kb, [doc("a.pdf")], raw, embedding_model="intfloat/multilingual-e5-base").skipped_files == ["a.pdf"]
+    assert run(tmp_path, kb, [doc("a.pdf")], raw, embedding_model="qwen/qwen3-embedding-8b").added_files == ["a.pdf"]
+    assert run(tmp_path, kb, [doc("a.pdf")], raw, embedding_model="intfloat/multilingual-e5-base").added_files == ["a.pdf"]

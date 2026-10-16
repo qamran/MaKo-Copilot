@@ -32,10 +32,10 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def state_entry(doc: SourceDoc, path: Path) -> dict[str, str]:
-    """PDF hash plus a fingerprint that also changes with the manifest entry or the chunker."""
+def state_entry(doc: SourceDoc, path: Path, embedding_model: str = "") -> dict[str, str]:
+    """PDF hash plus a fingerprint that also changes with the manifest entry, the chunker or the embedding model (#52)."""
     pdf = file_sha256(path)
-    fingerprint = hashlib.sha256(f"{pdf}|{doc.model_dump_json()}|{CHUNKER_VERSION}".encode()).hexdigest()
+    fingerprint = hashlib.sha256(f"{pdf}|{doc.model_dump_json()}|{CHUNKER_VERSION}|{embedding_model}".encode()).hexdigest()
     return {"pdf": pdf, "fingerprint": fingerprint}
 
 
@@ -54,6 +54,7 @@ def ingest(
     state_path: Path,
     chunks_path: Path,
     to_pages: Callable[[Path], list[Page]] = pdf_to_pages,
+    embedding_model: str = "",
 ) -> IngestReport:
     report = IngestReport()
     state: dict[str, dict[str, str] | str] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
@@ -67,7 +68,7 @@ def ingest(
         path = raw_dir / doc.file
         if not path.exists():
             raise FileNotFoundError(f"{path} is missing; download it with `uv run python -m src.rag.sources`")
-        entry = state_entry(doc, path)
+        entry = state_entry(doc, path, embedding_model)
         previous = state.get(doc.file)
         if isinstance(previous, str) and previous == entry["pdf"]:
             # State written before fingerprints existed: the index matches this PDF, keep it.
@@ -109,6 +110,7 @@ def main() -> None:
         kb,
         settings.vectorstore_dir / "index_state.json",
         settings.vectorstore_dir / "chunks.jsonl",
+        embedding_model=settings.embedding_model,
     )
     print(
         f"indexed {len(report.added_files)} files ({report.chunks_added} chunks), "
