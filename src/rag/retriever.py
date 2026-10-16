@@ -128,7 +128,7 @@ def _fused(steps: RetrievalSteps, kb: VectorStore, bm25: BM25Index, filters: Fil
                 found = []
             steps.vector_hits += len(found)
             lists.append([_remember(pool, c) for c in found])
-        if hybrid:
+        if hybrid or steps.vector_error:  # without vectors, keywords are all that is left (#53)
             keyword = bm25.search(query, k=depth, where=filters.as_dict() if filters else None)
             steps.bm25_hits += len(keyword)
             lists.append([_remember(pool, ScoredChunk(h.text, h.metadata, 0.0)) for h in keyword])

@@ -26,7 +26,7 @@ class E5Embeddings(Embeddings):
 QWEN_QUERY = "Instruct: Given a question about German energy-market communication, retrieve passages that answer it\nQuery:{query}"
 # Zero data retention only (D0, revised by the user 2026-10-16). SiliconFlow also serves Qwen 8B with ZDR, but
 # fp8-quantized: passages and questions must come from the same weights, so it is left out.
-PROVIDER_ROUTING = {"order": ["nebius", "deepinfra"], "allow_fallbacks": False, "data_collection": "deny"}
+PROVIDER_ROUTING = {"order": ["nebius", "deepinfra"], "allow_fallbacks": False, "data_collection": "deny", "zdr": True}
 ALLOWED_PROVIDERS = ("Nebius", "DeepInfra")
 
 

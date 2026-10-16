@@ -374,3 +374,11 @@ def test_embedding_failure_falls_back_to_bm25_and_is_recorded(make_corpus):
     assert [c.text for c in result.chunks] == ["APERAK Fehlercode Z29 Angabe fehlt"]
     assert "OpenRouter" in result.steps.vector_error
     assert store.calls == 1  # one failure is enough; the other queries skip the vector side
+
+
+def test_embedding_failure_uses_bm25_even_with_hybrid_off(make_corpus):
+    """Final review 6.7: with the Hybrid toggle off, an OpenRouter outage returned no passages at all."""
+    _, bm25 = make_corpus(("APERAK Fehlercode Z29 Angabe fehlt", {}), ("MaLo Anmeldung Frist", {}), ("Werktag Feiertag", {}))
+    result = search("Z29", FailingStore(), bm25, Filters(), replace(PLAIN, hybrid=False))
+    assert [c.text for c in result.chunks] == ["APERAK Fehlercode Z29 Angabe fehlt"]
+    assert "OpenRouter" in result.steps.vector_error

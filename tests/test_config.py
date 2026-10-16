@@ -56,3 +56,12 @@ def test_answer_model_choices_put_the_configured_model_first_once(api_key_env, m
     choices = answer_model_choices(Settings(_env_file=None))
     assert choices[0] == "anthropic/claude-sonnet-5.5"
     assert sorted(choices) == sorted(set(ANSWER_MODELS))
+
+
+def test_env_example_lines_are_safe_to_uncomment():
+    """Final review 6.7: a note after the value became part of EMBEDDING_MODEL when the line was uncommented."""
+    for line in (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
+        stripped = line.lstrip("# ")
+        if "=" in stripped and stripped.split("=", 1)[0].isupper():
+            value = stripped.split("=", 1)[1]
+            assert " " not in value.strip(), line

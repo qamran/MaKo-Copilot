@@ -89,3 +89,4 @@ def test_allowed_providers_match_the_routing_pin():
 
     assert [p.lower() for p in ALLOWED_PROVIDERS] == PROVIDER_ROUTING["order"]
     assert PROVIDER_ROUTING["allow_fallbacks"] is False and PROVIDER_ROUTING["data_collection"] == "deny"
+    assert PROVIDER_ROUTING["zdr"] is True  # D0: zero-data-retention endpoints only, enforced by OpenRouter
