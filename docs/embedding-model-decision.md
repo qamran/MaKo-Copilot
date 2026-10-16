@@ -1,10 +1,11 @@
 # Embedding model: local e5, what it cost us, and the case for Qwen
 
-**Status (2026-10-16):** the app still embeds locally with `intfloat/multilingual-e5-base` (decision D1). If the embeddings move to OpenRouter, the recommended model is `qwen/qwen3-embedding-8b`. The switch has **not** been decided, because it first needs a change to the licence decision D0. This page records:
+**Status (2026-10-16): switched.** The app embeds with `qwen/qwen3-embedding-8b` via OpenRouter, pinned to the zero-data-retention providers Nebius and DeepInfra (6.7, issues #52–#54). The user revised the licence decision D0 the same day to allow this. Local `intfloat/multilingual-e5-base` stays as the fallback (`EMBEDDING_MODEL`). The measured outcome is in [section 5](#5-outcome-after-the-switch-2026-10-16). This page records:
 1. why we chose a local model at the start;
 2. the problems that choice caused;
 3. why Qwen would be the pick today;
-4. how decisions are made in this project.
+4. how decisions are made in this project;
+5. what the switch changed, measured.
 
 Related records: [`dev-plan.md`](../dev-plan.md) › Decisions (D0, D1, "Chunk size", "Retrieval thresholds") and › Risks › "Low memory kills long background jobs"; the [OpenRouter embeddings research](research/2026-10-16-openrouter-embeddings.md); [evaluation](evaluation.md); [reflection](reflection.md).
 
@@ -114,3 +115,28 @@ The same loop produced D1 in 2026-10 and the Qwen recommendation now:
 | Options | (not recorded) | keep e5; Qwen; 3-large; 3-small (advanced-tier models not available) |
 | Decision | user: local e5 | recommendation: Qwen if switching; switch not yet decided |
 | Proof | later measured by tests and RAGAs | would be: retrieval check, live tests, RAGAs against the current baseline |
+
+## 5. Outcome after the switch (2026-10-16)
+
+| | e5 (run `20261016-074049`) | Qwen (run `20261016-091922`) |
+|---|---|---|
+| Context recall | 1.00 | **1.00** |
+| Context precision | 0.89 | **0.91** |
+| Faithfulness | 0.94 | 0.93 |
+| Answer relevancy | 0.93 | 0.86 with Qwen embeddings; **0.93** when the same answers are scored with e5 (a scale change, not worse answers) |
+| Top-1 cosine, on-topic vs off-topic | overlapping (0.84–0.89 vs 0.75–0.83, 2026-10-13) | separated: 0.64–0.83 vs 0.31–0.49; noise floor 0.50 |
+| Search time (retrieval check) | ≈ 4 s | ≈ 8–9 s (one cold search 25 s) |
+| Ingest | ≈ 1 h | 67 min; worker ≈ 950 MB |
+| e5 loaded by the app, searches, evaluation | yes (≈ 1–2 GB) | no |
+
+**What was right in the plan:** quality held on all three success criteria, and the score floor works for the first time.
+
+**What was wrong:** the ingest did not get faster. PDF extraction and chunking take most of its hour, not embedding, so problem 3 stays and the ingest still needs to run on its own.
+
+**New costs:**
+- every search waits about 4 s more for embedding calls;
+- the app needs the network; when OpenRouter fails, searches fall back to BM25 and say so in the RAG steps.
+
+**Next ideas:**
+- embed all queries of one search in a single API call (today one call per query);
+- measure the app's memory with Qwen, to confirm the saving outside the ingest.

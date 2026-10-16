@@ -8,29 +8,30 @@ How good are the MaKo Copilot's answers, measured rather than spot-checked? This
 
 ## Results
 
-Six runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
+Seven runs on the same 15 golden questions, with the answer model `openai/gpt-6-luna`, the app's default retrieval settings and the judge `anthropic/claude-sonnet-5.5`:
 - **Baseline** (run `20261014-131809`): the agent prompt as built in Phases 3–5.
 - **After the prompt rules** (run `20261014-134745`): three answer-discipline rules added to the agent prompt because of the baseline's findings (see below; issue #47).
 - **After row-level chunks** (run `20261015-102346`): process tables chunked one row per chunk (chunker v6, issue #48), to fix the retrieval miss the first two runs left (see [Row-level chunks](#row-level-chunks-for-process-tables)).
 - **After reranking** (run `20261015-125230`): Jev reranks a wider candidate pool, and at most two pieces of one process step are kept (issue #49; see [Reranking](#reranking-and-split-words)).
 - **After the split-word fix** (run `20261015-144218`): words that the PDF split at a table-cell line break are joined again (chunker v7, issue #50).
 - **After the candidate-pool fix** (run `20261016-074049`): each retrieval list's top three hits always reach Jev (issue #51; see [Candidate pool](#candidate-pool-each-lists-top-hits)).
+- **After the switch to Qwen embeddings** (run `20261016-091922`): `qwen/qwen3-embedding-8b` via OpenRouter instead of local e5 (6.7, issues #52–#54; see [Qwen embeddings](#qwen-embeddings-via-openrouter)).
 
-Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules](../eval/results/20261014-134745.md) · [after row-level chunks](../eval/results/20261015-102346.md) · [after reranking](../eval/results/20261015-125230.md) · [after the split-word fix](../eval/results/20261015-144218.md) · [after the candidate-pool fix](../eval/results/20261016-074049.md), each with a `.json` next to it.
+Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules](../eval/results/20261014-134745.md) · [after row-level chunks](../eval/results/20261015-102346.md) · [after reranking](../eval/results/20261015-125230.md) · [after the split-word fix](../eval/results/20261015-144218.md) · [after the candidate-pool fix](../eval/results/20261016-074049.md) · [after the switch to Qwen](../eval/results/20261016-091922.md), each with a `.json` next to it.
 
-| Metric | Baseline | After the prompt rules | After row-level chunks | After reranking | After the split-word fix | After the candidate-pool fix |
-|---|---|---|---|---|---|---|
-| **Faithfulness** | 0.90 | 0.98 | **1.00** | 0.90 | 0.92 | 0.94 |
-| **Answer relevancy** | 0.93 | 0.93 | **0.94** | **0.94** | **0.94** | 0.93 |
-| **Context precision** | 0.68 | 0.71 | 0.65 | 0.81 | 0.83 | **0.89** |
-| **Context recall** | 0.97 | 0.97 | **1.00** | 0.93 | 0.93 | **1.00** |
-| Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** | 12 of 15 | 13 of 15 | 12 of 15 |
+| Metric | Baseline | After the prompt rules | After row-level chunks | After reranking | After the split-word fix | After the candidate-pool fix | After the switch to Qwen |
+|---|---|---|---|---|---|---|---|
+| **Faithfulness** | 0.90 | 0.98 | **1.00** | 0.90 | 0.92 | 0.94 | 0.93 |
+| **Answer relevancy** | 0.93 | 0.93 | **0.94** | **0.94** | **0.94** | 0.93 | 0.86 (0.93 with e5) |
+| **Context precision** | 0.68 | 0.71 | 0.65 | 0.81 | 0.83 | 0.89 | **0.91** |
+| **Context recall** | 0.97 | 0.97 | **1.00** | 0.93 | 0.93 | **1.00** | **1.00** |
+| Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** | 12 of 15 | 13 of 15 | 12 of 15 | 12 of 15 |
 
-By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and context precision 0.62 German / 0.95 English; after row-level chunks, faithfulness 1.00 / 1.00 and context precision 0.65 / 0.62; after the split-word fix, faithfulness 0.98 / 0.75 and context precision 0.95 / 0.51; after the candidate-pool fix, faithfulness 0.92 / 1.00 and context precision 0.87 / 0.94.
+By language: after the prompt rules, faithfulness 0.97 German / 1.00 English and context precision 0.62 German / 0.95 English; after row-level chunks, faithfulness 1.00 / 1.00 and context precision 0.65 / 0.62; after the split-word fix, faithfulness 0.98 / 0.75 and context precision 0.95 / 0.51; after the candidate-pool fix, faithfulness 0.92 / 1.00 and context precision 0.87 / 0.94; after the switch to Qwen, faithfulness 0.95 / 0.88 and context precision 0.89 / 0.98.
 
 **Cost.**
 - Collecting the answers costs about $0.02 per run.
-- The judge spent $1.56 on the baseline, $0.85 on the second run, $1.15 on the third, $0.83 on the fourth, $0.90 on the fifth and $0.80 on the sixth; later runs reuse cached judgements for the parts that haven't changed.
+- The judge spent $1.56 on the baseline, $0.85 on the second run, $1.15 on the third, $0.83 on the fourth, $0.90 on the fifth, $0.80 on the sixth and $0.81 on the seventh; later runs reuse cached judgements for the parts that haven't changed.
 - A **cold run with an empty cache costs about $1.55–2.00** for about 190–200 judge calls. Most of them come from context precision, which makes one call per retrieved passage.
 - The result files show the spend and this estimate.
 
@@ -117,6 +118,21 @@ The goal of the work, precision above 0.71 with recall 1.00, is half met: **prec
 - `wim-kuendigung-antwort` precision 0.50 → 1.00 and `aperak-fehlercodes` 0.52 → 0.75. English precision is 0.94.
 - Some German answers moved the other way: precision `gpke-zuordnung-lfn` 1.00 → 0.58 and `wim-korridor` 1.00 → 0.69. Faithfulness `wim-nb-antwort` 1.00 → 0.67, `gpke-anmeldung-frist` 1.00 → 0.75 and `gpke-zuordnung-lfn` 1.00 → 0.75 (12 of 15 fully supported). The run-to-run swings of earlier runs were of the same size, so with 15 questions this is variance, not a measured regression.
 
+### Qwen embeddings via OpenRouter
+
+**The switch (6.7, issues #52–#54).** Embeddings moved from local `intfloat/multilingual-e5-base` to `qwen/qwen3-embedding-8b` via OpenRouter, pinned to the zero-data-retention providers Nebius and DeepInfra. Reasons and alternatives: [embedding-model decision](embedding-model-decision.md). The comparison is against run six, the same code on e5.
+
+**What moved:**
+- **Recall 1.00 → 1.00, precision 0.89 → 0.91, faithfulness 0.94 → 0.93.** All success criteria met (recall 1.00, precision ≥ 0.89, faithfulness ≥ 0.92).
+- **Answer relevancy 0.93 → 0.86 is a scale change, not worse answers.** Re-scoring the same answers of run seven with e5 embeddings gives 0.93, exactly the e5 baseline (judgements cached, so it cost nothing).
+- **The noise floor finally works.** With Qwen, the top-1 cosine of the 15 golden questions is 0.64–0.83, and of 6 off-topic questions 0.31–0.49. With e5 the two overlapped ("Wie backe ich Brot?" scored 0.80). The floor is now 0.50 (dev-plan › Retrieval thresholds); Jev stays the relevance filter.
+- Per question, precision moved both ways: `wim-korridor` 0.69 → 1.00 and `aperak-fehlercodes` 0.75 → 0.90, but `gpke-zuordnung-lfn` 0.58 → 0.17. Faithfulness rose on three answers and fell on three (`wim-kuendigung-antwort` 1.00 → 0.50), 12 of 15 fully supported in both runs. Swings of this size appeared between earlier runs too.
+
+**What it cost:**
+- **Slower searches:** the retrieval check took about 8–9 s per search instead of about 4 s (one slow first search 25 s), because every query is now an API call. The live tests took 6 min instead of 3.6.
+- **The ingest did not get faster:** 67 min with Qwen against about an hour with e5. PDF extraction and chunking, not embedding, take most of the time, and the ingest's Python worker still held about 950 MB. Searches, the app and the evaluation no longer load e5.
+- **Money:** about $0.03 for the re-embed; per search negligible.
+
 ### What we would change next
 
 1. **Measure variance:** run each configuration two or three times and compare averages, so single-question swings stop looking like effects.
@@ -164,7 +180,7 @@ Every reference answer:
 
 RAGAs' prompts are English instructions with English examples. We translate the examples to German once per judge (`prompt.adapt("german", …)`), so the statements and generated questions stay in German. The result is cached.
 
-**Answer relevancy embeddings** use the app's own local `intfloat/multilingual-e5-base`. Both sides of the comparison are questions, so both get e5's `query:` prefix.
+**Answer relevancy embeddings** use the app's own embedding model: local `intfloat/multilingual-e5-base` up to run six, `qwen/qwen3-embedding-8b` via OpenRouter from run seven (6.7). Both sides of the comparison are questions, so both are embedded as queries (e5's `query:` prefix, Qwen's query instruction). **The two scales differ:** the same answers of run seven score 0.86 with Qwen and 0.93 with e5, because e5's cosine scores are compressed towards 1. Compare answer relevancy only between runs scored with the same embedding model.
 
 ## How it runs
 
