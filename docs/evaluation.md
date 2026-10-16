@@ -22,7 +22,7 @@ Full tables: [baseline](../eval/results/20261014-131809.md) · [after the rules]
 | Metric | Baseline | After the prompt rules | After row-level chunks | After reranking | After the split-word fix | After the candidate-pool fix | After the switch to Qwen |
 |---|---|---|---|---|---|---|---|
 | **Faithfulness** | 0.90 | 0.98 | **1.00** | 0.90 | 0.92 | 0.94 | 0.93 |
-| **Answer relevancy** | 0.93 | 0.93 | **0.94** | **0.94** | **0.94** | 0.93 | 0.86 (0.93 with e5) |
+| **Answer relevancy** | 0.93 | 0.93 | **0.94** | **0.94** | **0.94** | 0.93 | 0.86 (0.93 in an uncommitted e5 re-score) |
 | **Context precision** | 0.68 | 0.71 | 0.65 | 0.81 | 0.83 | 0.89 | **0.91** |
 | **Context recall** | 0.97 | 0.97 | **1.00** | 0.93 | 0.93 | **1.00** | **1.00** |
 | Answers fully supported (faithfulness 1.00) | 11 of 15 | 14 of 15 | **15 of 15** | 12 of 15 | 13 of 15 | 12 of 15 | 12 of 15 |
@@ -124,12 +124,12 @@ The goal of the work, precision above 0.71 with recall 1.00, is half met: **prec
 
 **What moved:**
 - **Recall 1.00 → 1.00, precision 0.89 → 0.91, faithfulness 0.94 → 0.93.** All success criteria met (recall 1.00, precision ≥ 0.89, faithfulness ≥ 0.92).
-- **Answer relevancy 0.93 → 0.86 is a scale change, not worse answers.** Re-scoring the same answers of run seven with e5 embeddings gives 0.93, exactly the e5 baseline (judgements cached, so it cost nothing).
+- **Answer relevancy 0.93 → 0.86 is a scale change, not worse answers.** Re-scoring the same answers of run seven with e5 embeddings gave 0.93, exactly the e5 baseline. That re-score is not committed: the scorer writes to the run's own result file, so it was run on a copy and the Qwen-scored file was kept. Judgements were cached, so it cost nothing.
 - **The noise floor finally works.** With Qwen, the top-1 cosine of the 15 golden questions is 0.64–0.83, and of 6 off-topic questions 0.31–0.49. With e5 the two overlapped ("Wie backe ich Brot?" scored 0.80). The floor is now 0.50 (dev-plan › Retrieval thresholds); Jev stays the relevance filter.
 - Per question, precision moved both ways: `wim-korridor` 0.69 → 1.00 and `aperak-fehlercodes` 0.75 → 0.90, but `gpke-zuordnung-lfn` 0.58 → 0.17. Faithfulness rose on three answers and fell on three (`wim-kuendigung-antwort` 1.00 → 0.50), 12 of 15 fully supported in both runs. Swings of this size appeared between earlier runs too.
 
 **What it cost:**
-- **Slower searches:** the retrieval check took about 8–9 s per search instead of about 4 s (one slow first search 25 s), because every query is now an API call. The live tests took 6 min instead of 3.6.
+- **Slower answers:** collecting the 15 answers took 453 s instead of 168 s (about 30 s instead of 11 s per question, `collect_seconds` in the result files), because every query is now an API call. The retrieval check's logs (not committed) showed about 8–9 s per search instead of about 4 s, with one slow first search of 25 s; the live tests took 6 min instead of 3.6. Part of the gap may be OpenRouter's slowness that day.
 - **The ingest did not get faster:** 67 min with Qwen against about an hour with e5. PDF extraction and chunking, not embedding, take most of the time, and the ingest's Python worker still held about 950 MB. Searches, the app and the evaluation no longer load e5.
 - **Money:** about $0.03 for the re-embed; per search negligible.
 

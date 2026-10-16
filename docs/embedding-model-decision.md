@@ -37,7 +37,7 @@ The alternatives compared at the time are not recorded in the repo; only the dec
 | 3 | Every rebuild | **An hour of CPU per ingest.** Every chunker change means re-embedding the whole knowledge base on the laptop's CPU. | 58 min on a fresh clone; 64 min (chunker v4); about 57 min (v6); about an hour, not timed (v7). | Accepted. The ingest skips unchanged documents, but a chunker change rebuilds everything. |
 | 4 | 2026-10-14 to 2026-10-16 | **Memory pressure: jobs killed.** Every job that searches the knowledge base loads e5 + PyTorch + Chroma, about 1–2 GB of RAM (an estimate, not measured; the e5 weights alone are 1.1 GB). When the laptop ran critically low on memory while the session was idle, Claude Code stopped these jobs. | Killed 3 times: two re-ingests during 7.8, and the 6.6 retrieval check on 2026-10-15. The detached v7 ingest, the detached e5 baseline chain and the detached Qwen re-ingest (2026-10-16) survived; during the Qwen re-ingest only the small watcher shell was killed, and the laptop was swapping. Full table: dev-plan › Risks › "Low memory kills long background jobs". | Heavy jobs now run as detached processes, one at a time. |
 | 5 | 2026-10-15, #49/#51 | **Weak vector recall on a long English question.** For "By when must the previous metering point operator send its device takeover offer?", the passage with the rule ranks **30th–35th by vector search**, while BM25 ranks it 3rd. Broad rewritten queries then outvote it, and Jev promotes a similar-sounding wrong rule. | RAGAs context recall 1.00 → 0.93 after reranking; see [evaluation](evaluation.md) › Reranking and split words. | Fix 6.6 (#51): each list's top 3 hits always reach Jev. Whether a stronger embedding model would also rank the passage higher is **not tested**. |
-| 6 | Phase 7 review | **Smaller costs.** The first question loads e5 (about 1 GB) before the empty-knowledge-base check. The ingest fingerprint does not include `EMBEDDING_MODEL`, so changing the model would not re-index. | Deferred review findings M1 and M3. | Open. M3 must be fixed before any model switch. |
+| 6 | Phase 7 review | **Smaller costs.** The first question loads e5 (about 1 GB) before the empty-knowledge-base check. The ingest fingerprint does not include `EMBEDDING_MODEL`, so changing the model would not re-index. | Deferred review findings M1 and M3. | M3's fingerprint part fixed in #52 before the switch; with Qwen, M1 no longer loads e5. |
 
 Problems 1 and 2 were solved within the design. Problems 3 and 4 are the price of running locally on a memory-tight laptop. Problem 5 may partly come from e5's retrieval quality, but that is unproven.
 
@@ -85,7 +85,7 @@ The key is the **basic tier**, which offers three embedding models. All three ac
 3. Add an OpenRouter embedding class with Qwen's query prefix (`src/rag/embeddings.py`), and use a new Chroma collection, because the vector size changes.
 4. Re-ingest.
 5. Recalibrate the 0.75 noise floor, or drop it and leave relevance to Jev.
-6. Run the retrieval check, the live tests and RAGAs against the current baseline. Success means recall 1.00, precision ≥ 0.83, faithfulness not lower.
+6. Run the retrieval check, the live tests and RAGAs against the current baseline. Success means recall 1.00, precision ≥ 0.83, faithfulness not lower. *(Written before 6.6. The plan then set the criteria against the 6.6 run: precision ≥ 0.89 and faithfulness at most 0.02 below 0.94; see section 5.)*
 
 ## 4. How we make decisions in this project
 
@@ -123,18 +123,18 @@ The same loop produced D1 in 2026-10 and the Qwen recommendation now:
 | Context recall | 1.00 | **1.00** |
 | Context precision | 0.89 | **0.91** |
 | Faithfulness | 0.94 | 0.93 |
-| Answer relevancy | 0.93 | 0.86 with Qwen embeddings; **0.93** when the same answers are scored with e5 (a scale change, not worse answers) |
+| Answer relevancy | 0.93 | 0.86 with Qwen embeddings; 0.93 in a re-score of the same answers with e5 (not committed), so a scale change, not worse answers |
 | Top-1 cosine, on-topic vs off-topic | overlapping (0.84–0.89 vs 0.75–0.83, 2026-10-13) | separated: 0.64–0.83 vs 0.31–0.49; noise floor 0.50 |
-| Search time (retrieval check) | ≈ 4 s | ≈ 8–9 s (one cold search 25 s) |
+| Time to collect 15 answers (`collect_seconds`) | 168 s (≈ 11 s per question) | 453 s (≈ 30 s per question); the retrieval check's uncommitted logs showed ≈ 4 s vs ≈ 8–9 s per search |
 | Ingest | ≈ 1 h | 67 min; worker ≈ 950 MB |
 | e5 loaded by the app, searches, evaluation | yes (≈ 1–2 GB) | no |
 
-**What was right in the plan:** quality held on all three success criteria, and the score floor works for the first time.
+**What was right in the plan:** quality met all three success criteria (faithfulness 0.93 is 0.01 below e5, within the agreed 0.02), and the score floor works for the first time.
 
 **What was wrong:** the ingest did not get faster. PDF extraction and chunking take most of its hour, not embedding, so problem 3 stays and the ingest still needs to run on its own.
 
 **New costs:**
-- every search waits about 4 s more for embedding calls;
+- answers take longer: about 30 s instead of 11 s per question in the RAGAs collection run;
 - the app needs the network; when OpenRouter fails, searches fall back to BM25 and say so in the RAG steps.
 
 **Next ideas:**

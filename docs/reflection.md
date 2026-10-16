@@ -14,7 +14,7 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 - **Lesson:** a reranker can only fix the order of what it is given. Fusion by consensus favours passages that every query finds, so a passage that only one method finds needs its own way into the pool.
 
 - **Later: the embedding model itself.** The local e5 model held about 1–2 GB in every job and, with a memory-tight laptop, got long jobs killed three times. It also compressed scores so much that no threshold worked. Moving to `qwen/qwen3-embedding-8b` via OpenRouter (6.7) needed a licence decision first: the licensed text now leaves the laptop, but only to zero-retention providers pinned in code, and the code refuses any other host.
-- **Measured:** quality held (recall 1.00, precision 0.91, faithfulness 0.93), and Qwen separates on-topic from off-topic questions (0.64–0.83 against 0.31–0.49), so the noise floor works for the first time. The cost: searches take about 4 s longer, and the app needs the network (it falls back to BM25 when OpenRouter is down).
+- **Measured:** quality held (recall 1.00, precision 0.91, faithfulness 0.93), and Qwen separates on-topic from off-topic questions (0.64–0.83 against 0.31–0.49), so the noise floor works for the first time. The cost: answers take longer (about 30 s instead of 11 s per question in the RAGAs collection run), and the app needs the network (it falls back to BM25 when OpenRouter is down).
 - **What I got wrong:** I expected the switch to cut the one-hour ingest. It didn't (67 min): PDF extraction and chunking dominate. I had written "most of it embedding" in the README without measuring it. Measure before you attribute.
 
 ## 2. Chunking: silent truncation

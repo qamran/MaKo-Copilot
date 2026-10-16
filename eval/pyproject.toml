@@ -9,7 +9,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "ragas==0.4.3",
     "langchain-community>=0.4,<0.4.2",  # 0.4.2 removed chat_models.vertexai, which `import ragas` needs
-    "sentence-transformers>=6.1.0",     # local multilingual-e5 for answer relevancy, as in the app
+    "sentence-transformers>=6.1.0",     # only if EMBEDDING_MODEL is set back to local e5 (answer relevancy uses the app's embeddings)
     "pydantic-settings>=2.0",           # src.config reads the OpenRouter key from .env
     "openai>=1.0",
     "pyyaml>=6.0",

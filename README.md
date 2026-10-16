@@ -33,7 +33,7 @@ uv run streamlit run app.py
   - the PDF download: 82 s (40 MB);
   - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6; v7 about an hour, not timed; 67 min with Qwen via OpenRouter), most of it PDF extraction and chunking of the large EDI@Energy guides: switching from local e5 to API embeddings did not shorten it.
 
-  The first run also downloads the e5 model (about 1.1 GB in the Hugging Face cache); that time is not included, because the model was already cached. The ingest prints its summary only at the end.
+  The ingest still downloads e5's tokenizer files (a few MB; the chunker counts tokens with them); the e5 model itself (about 1.1 GB) is only downloaded when `EMBEDDING_MODEL` is set back to it. The ingest prints its summary only at the end.
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
 - If you skip a step, the app tells you what is missing: a missing key, an empty knowledge base.
 
@@ -142,7 +142,7 @@ The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 Engl
 | After row-level chunks for process tables | **1.00** | **0.94** | 0.65 | **1.00** |
 | After reranking and the split-word fix | 0.92 | **0.94** | 0.83 | 0.93 |
 | After the candidate-pool fix | **0.94** | 0.93 | 0.89 | **1.00** |
-| After the switch to Qwen embeddings | 0.93 | 0.86 (0.93 scored with e5) | **0.91** | **1.00** |
+| After the switch to Qwen embeddings | 0.93 | 0.86 (0.93 in an uncommitted e5 re-score) | **0.91** | **1.00** |
 
 - **Retrieval finds the facts:** recall 1.00 after row-level chunks (0.97 before); 0.93 after reranking because of one English question, and 1.00 again after the candidate-pool fix (see below).
 - **Reranking fixed most of the ranking:** precision 0.65 → 0.81, and 0.83 with the split-word fix. With one chunk per process step, neighbouring steps of the same table used to rank above the one the question names; Jev now orders them, and in the last run ten of eleven German questions score 1.00.
@@ -151,7 +151,7 @@ The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 Engl
 - **Row-level chunks fixed the retrieval miss:** the step was split over three pages; now it is one chunk with its deadline, and all 15 answers are fully supported. Ranking was the next weak spot.
 - **Reranking cost one answer:** for the device-takeover question, the passage with the rule is ranked 30th–35th by vector search and falls out of the candidates when the rewriter adds broad queries. Jev then promoted a neighbouring step's rule ("4th working day *before*" instead of "*after*"). The split-word fix ("Geräteübernahme- angebot" → "Geräteübernahmeangebot") made the passage findable by BM25 but did not bring recall back.
 - **The candidate-pool fix won it back:** each list's top three hits now always reach Jev, so a passage only BM25 finds can't be outvoted. Recall 1.00, precision 0.89, and the device-takeover answer is right again.
-- **Qwen embeddings held the quality:** after moving from local e5 to `qwen/qwen3-embedding-8b` via OpenRouter, recall stays 1.00, precision is 0.91 and faithfulness 0.93. Answer relevancy reads 0.86 only because the metric now uses Qwen's embeddings; with e5 the same answers score 0.93. Searches take about 4 s longer. [docs/evaluation.md](docs/evaluation.md) has the details.
+- **Qwen embeddings held the quality:** after moving from local e5 to `qwen/qwen3-embedding-8b` via OpenRouter, recall stays 1.00, precision is 0.91 and faithfulness 0.93. Answer relevancy reads 0.86 because the metric now uses Qwen's embeddings; a re-score of the same answers with e5 embeddings (not committed; judgements cached, so it cost nothing) gave 0.93. Answers are slower: collecting the 15 answers took 453 s instead of 168 s (about 30 s instead of 11 s per question, `collect_seconds` in the result files). [docs/evaluation.md](docs/evaluation.md) has the details.
 
 ```bash
 uv run python -m eval.collect                                         # answers from the real agent (~$0.02)
