@@ -7,7 +7,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. **Smoke-run the app** with `docs/demo-walkthrough.md` (`uv run streamlit run app.py`; nothing else heavy at the same time). The app now needs the network for embeddings; check that the RAG steps, sources and tool cards still show and that answers come back in acceptable time.
+1. Done 2026-10-16: smoke run of the app (Playwright, headless Edge) through the demo walkthrough; every step behaved as described, answers 7–46 s (`docs/demo-walkthrough.md` › Timing); README screenshot 01 retaken.
 2. **Schedule the project review** (course brief `125.md` › Submission). The project is complete.
 3. Optional: the 6.7 review minors (Deferred review findings), e.g. one embedding call per search instead of one per query.
 
@@ -309,11 +309,12 @@ Minor findings from the milestone reviews that are still open (the fixed ones ar
     | 2026-10-15 | 6.5 / 7.9 checks | live tests (4–10 min), `eval.collect`, `eval.score` | foreground | survived |
     | 2026-10-15 | 6.6 Task 3 (#51) | `eval.check_retrieval` on 3 questions | foreground, moved to background after the 10-min timeout | killed while idle; no result |
     | 2026-10-16 | 6.7 Task 1 (e5 baseline, #51) | retrieval check → live tests → `eval.collect` → `eval.score`, about 10 min in total | one detached PowerShell script, one job at a time | survived, all four steps |
+    | 2026-10-16 | smoke run | the app on port 8502 + a headless Edge driven by Playwright, ≈ 5 min | both detached | survived. Port 8501 was held by another Streamlit app of the user's ("Interview Prep Coach"), still running in the background and holding memory too |
     | 2026-10-16 | 6.7 Task 6 (#54) | Qwen re-ingest, 67 min | detached | survived (6,294 chunks); the small background *watcher* shell waiting on it was killed while idle, and a status check took over 2 min (the laptop was swapping) |
   - **How to run heavy jobs:**
     - Start the ingest and other jobs over ~5 minutes as a detached process (PowerShell `Start-Process uv -ArgumentList run,python,-m,<module> -RedirectStandardOutput <log> -PassThru`), log to a file and watch the PID.
     - Run one model-loading job at a time; don't run the app next to an ingest or eval.
-    - Close memory-heavy apps first.
+    - Close memory-heavy apps first, including Streamlit apps from other projects left running in the background (check with `Get-NetTCPConnection -LocalPort 8501,8502 -State Listen`).
     - Optional: start Claude Code with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` to turn the reaper off (at the risk of the laptop swapping).
     - A killed *watcher* is harmless: the detached job keeps running. Check its PID and log instead of restarting it.
   - **Done (6.7, 2026-10-16): embeddings moved to OpenRouter** (`qwen/qwen3-embedding-8b`, zero-retention providers; see [embedding-model decision](docs/embedding-model-decision.md)). Searches, the app and the evaluation no longer load e5. **The ingest stays heavy:** it took 67 min with Qwen, as long as with e5, so PDF extraction and chunking, not embedding, dominate its time; its worker still held ≈ 950 MB.

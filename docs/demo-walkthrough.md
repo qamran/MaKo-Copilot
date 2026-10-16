@@ -17,6 +17,21 @@ Steps 1, 2, 4, 5 and 6 are also buttons under **Try an example** in the sidebar.
 
 Live tests run with `uv run pytest -m live` (OpenRouter, about $0.05); the others run offline with `uv run pytest`.
 
+## Timing (smoke run 2026-10-16, Qwen embeddings)
+
+The app was driven headless with Playwright through steps 1, 2 and 4–8: every step behaved as described above, with 4 expanders per answer (status, Tool calls, RAG steps, Fundstellen) and the refusal box for 7 and 8. Session cost for the seven questions: $0.0081.
+
+| Step | Time to the finished answer |
+|---|---|
+| 1 RAG, German | 25 s (one `search_kb`, 8.9 s) |
+| 2 RAG, English | 22 s (`search_kb` 9.1 s) |
+| 4 `validate_id` | 12 s |
+| 5 `calc_deadline` | 36 s (`search_kb` 21.5 s, then `calc_deadline`) |
+| 6 APERAK paste | 46 s (`explain_edifact`, then two searches of 10.6 and 11.2 s) |
+| 7, 8 refusals | 7 s each |
+
+The embedding calls to OpenRouter make each search take about 9–21 s. For a live demo, mention that the answer is coming; the status line shows "Thinking…" and the tool currently running.
+
 ## Optional extras
 
 - Paste `data/demo/mscons_falsche_segmentanzahl.edi`: `explain_edifact` reports the wrong `UNT` segment count.

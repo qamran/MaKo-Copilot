@@ -206,5 +206,6 @@ See [docs/reflection.md](docs/reflection.md) for the full discussion. In short:
 - PDF extraction leaves `<br>` and `<mark>` tags in some passage texts.
 - The KB is German only: English questions get English answers built from German sources.
 - Answer quality is measured on 15 questions only, by one LLM judge (see [docs/evaluation.md](docs/evaluation.md) › Limitations).
+- Speed: with embeddings via OpenRouter, an answer takes about 10–45 s (smoke run 2026-10-16: 12 s for an ID check, 22–25 s for a knowledge-base question, 46 s for a pasted APERAK with two searches); refusals take about 7 s.
 - Memory: with Qwen via OpenRouter, the app and the evaluation no longer load a local embedding model. The ingest is still heavy (about 950 MB and an hour, mostly PDF extraction), so run it on its own. Embedding needs the network: if OpenRouter is down, searches fall back to BM25 only. Why the switch was made and what it cost: [docs/embedding-model-decision.md](docs/embedding-model-decision.md).
 - Open review findings are tracked in [dev-plan.md](dev-plan.md#deferred-review-findings).
