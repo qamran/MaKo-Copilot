@@ -31,7 +31,7 @@ uv run streamlit run app.py
 - **How long it takes** (measured on a fresh clone, Windows laptop, CPU only):
   - `uv sync`: 25 s;
   - the PDF download: 82 s (40 MB);
-  - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6; v7 about an hour, not timed), most of it embedding the large EDI@Energy guides.
+  - the ingest: about an hour (58 min on the fresh clone, 64 min for the rebuild with chunker v4, about 57 min with chunker v6; v7 about an hour, not timed; 67 min with Qwen via OpenRouter), most of it PDF extraction and chunking of the large EDI@Energy guides: switching from local e5 to API embeddings did not shorten it.
 
   The first run also downloads the e5 model (about 1.1 GB in the Hugging Face cache); that time is not included, because the model was already cached. The ingest prints its summary only at the end.
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.

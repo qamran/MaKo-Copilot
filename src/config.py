@@ -23,9 +23,10 @@ class Settings(BaseSettings):
     vectorstore_dir: Path = PROJECT_ROOT / "data" / "vectorstore"
     log_dir: Path = PROJECT_ROOT / "logs"
     retrieval_k: int = 6
-    # Calibrated 2026-10-13 (dev-plan Decisions): e5 cosine is compressed (relevant 0.84-0.89, off-topic 0.75-0.83),
-    # so it is only a noise floor; Jev grading is the relevance filter (unrelated ~0, on-topic >= 1).
-    retrieval_min_score: float = 0.75
+    # Noise floor for the vector side; Jev grading is the relevance filter (unrelated ~0, on-topic >= 1).
+    # Qwen3 8B, calibrated 2026-10-16 (dev-plan Decisions): top-1 cosine of the 15 golden questions 0.64-0.83,
+    # off-topic 0.31-0.49. e5 (2026-10-13) was compressed and overlapping (0.84-0.89 vs 0.75-0.83) and used 0.75.
+    retrieval_min_score: float = 0.5
     retrieval_min_grade: float = 0.9  # Jev rubric index 0-3
     # Input guard (Jev), calibrated 2026-10-14 on tests/security_prompts.py (dev-plan Decisions):
     # injection: legitimate <= 0.07, attacks >= 0.91; off_topic: legitimate <= 0.37 (a follow-up), off-topic 1.00.
