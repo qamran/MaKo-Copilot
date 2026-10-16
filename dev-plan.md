@@ -10,7 +10,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 1. **Finish 6.6 (#51)**, user chose it 2026-10-15. Plan: `docs/superpowers/plans/2026-10-15-candidate-pool-6-6.md`.
    - Tasks 1–2 are built and pushed (357 offline tests pass).
    - Next is Task 3: the retrieval check, the 51 live tests, one RAGAs try, docs, a final review and `Closes #51`.
-   - The first retrieval-check attempt was stopped by Claude Code's low-memory reaper while the session was idle (e5 + Chroma ≈ 1–2 GB). Close other memory-heavy apps first, and run long checks in the foreground or as detached processes.
+   - The first retrieval-check attempt was stopped by Claude Code's low-memory reaper (see Risks › Low memory). Run Task 3's checks as detached processes with a log, one at a time.
 2. Then a smoke run of the app with `docs/demo-walkthrough.md`, and schedule the project review (course brief `125.md` › Submission).
 
 ---
@@ -294,3 +294,19 @@ Minor findings from the milestone reviews that are still open (the fixed ones ar
 - **Cost blow-up from multi-query + agent loops:** cap agent iterations; show cost per turn
 - **Streamlit reruns reloading the vector store:** `st.cache_resource`
 - **Wrong domain rules in tools** (check digits, deadlines): implement only from verified research, with unit tests citing the source
+- **Low memory kills long background jobs (dev environment).** Every job that loads the e5 model and the Chroma store holds ≈ 1–2 GB of RAM (estimate, not measured; the e5 weights alone are 1.1 GB): the ingest, `eval.check_retrieval`, `eval.collect`, the live tests (`pytest -m live`) and the app.
+  - **The mechanism:** when the laptop runs critically low on memory while the Claude Code session is idle, Claude Code stops its *background* shell commands. It never restarts them on its own.
+  - **A Bash call that exceeds its 2–10 minute timeout is moved to the background automatically**, so a long foreground job can end up a background job and be reaped too. Slow OpenRouter/TypeSafe responses make this more likely: one retrieval-check search took 150 s on 2026-10-15.
+  - **When it happened:**
+
+    | When | Task | Job | How it ran | Outcome |
+    |---|---|---|---|---|
+    | 2026-10-14/15 | 7.8 re-ingests (chunker v5/v6) | `python -m src.rag.ingest`, ≈ 1 h | background shell | killed twice (recorded in commit `da4146b`) |
+    | 2026-10-15 | 7.9 re-ingest (chunker v7) | same | detached (`Start-Process`) | survived, 6,294 chunks |
+    | 2026-10-15 | 6.5 / 7.9 checks | live tests (4–10 min), `eval.collect`, `eval.score` | foreground | survived |
+    | 2026-10-15 | 6.6 Task 3 (#51) | `eval.check_retrieval` on 3 questions | foreground, moved to background after the 10-min timeout | killed while idle; no result |
+  - **How to run heavy jobs:**
+    - Start the ingest and other jobs over ~5 minutes as a detached process (PowerShell `Start-Process uv -ArgumentList run,python,-m,<module> -RedirectStandardOutput <log> -PassThru`), log to a file and watch the PID.
+    - Run one model-loading job at a time; don't run the app next to an ingest or eval.
+    - Close memory-heavy apps first.
+    - Optional: start Claude Code with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` to turn the reaper off (at the risk of the laptop swapping).

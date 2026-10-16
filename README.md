@@ -202,4 +202,5 @@ See [docs/reflection.md](docs/reflection.md) for the full discussion. In short:
 - PDF extraction leaves `<br>` and `<mark>` tags in some passage texts.
 - The KB is German only: English questions get English answers built from German sources.
 - Answer quality is measured on 15 questions only, by one LLM judge (see [docs/evaluation.md](docs/evaluation.md) › Limitations).
+- Memory: the ingest, the evaluation scripts and the app each load the e5 model and the vector store (≈ 1–2 GB of RAM). On a laptop with little free memory, run them one at a time; the ingest takes about an hour, so start it where it can run undisturbed.
 - Open review findings are tracked in [dev-plan.md](dev-plan.md#deferred-review-findings).
