@@ -10,6 +10,7 @@ import time
 QUESTIONS = [
     "Was gilt, wenn der bisherige Lieferant bis 09:00 Uhr nicht auf die Anfrage zur Beendigung seiner Zuordnung antwortet?",
     "Bis wann muss die Anmeldung zum Lieferbeginn beim Netzbetreiber eingehen?",
+    "By when must the previous metering point operator send its device takeover offer (Geräteübernahmeangebot)?",
 ]
 
 
