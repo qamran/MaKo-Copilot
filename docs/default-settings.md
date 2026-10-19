@@ -49,6 +49,46 @@ Everyone sees and can change these.
 
 All four switches are on by default because together they are the advanced-RAG pipeline that the evaluation measured (see [evaluation.md](evaluation.md)). Turning one off shows its effect in the RAG-steps panel.
 
+### The four retrieval switches
+
+Each switch turns one stage of a `search_kb` call on or off. They act inside every search, so they change *which* passages come back, not *how many* (that is `k`) or *how often* the agent searches (that is the search limit; see [Passages per search vs. searches per question](#passages-per-search-vs-searches-per-question)). The concepts are explained in [core-concepts.md](core-concepts.md) §5–§8; the code path is in [code-walkthrough.md](code-walkthrough.md) (the `search()` pipeline).
+
+| Switch | When on | When off | What **RAG steps** shows | Cost when on |
+|---|---|---|---|---|
+| **Query rewriting (multi-query)** | The helper model (`openai/gpt-6-luna`) writes 3 German queries: abbreviations expanded, formal terms, a broader step-back query. They are searched together with the question (at most 4 queries, `MAX_QUERIES`) | Only the question as typed is searched | "queries:" lists 4 queries when on, 1 when off | 1 helper call per search, plus 3 more embedding calls and BM25 searches |
+| **Metadata filters** | The filters the agent filled in its `search_kb` call (`message_type`, `doc_type`, `format_version`) narrow both vector search (Chroma `where`) and BM25 | The search covers the whole knowledge base. The agent may still fill filters (visible in the **Tool calls** card's input), but they are ignored | "filters: {…}" when on and filled; "filters: none" when off or when the agent set none | none |
+| **Hybrid search (BM25 + vector)** | Vector search and BM25 keyword search run for every query; reciprocal rank fusion merges the lists | Vector search only | "BM25: N" when on, "BM25: off" when off. In **Fundstellen**, a passage only BM25 found shows "BM25 only" | none (BM25 runs locally) |
+| **Relevance grading (Jev)** | Jev grades up to 32 candidates (the RRF top 15 plus each list's top 3) from 0 to 3 in one request; passages below 0.9 are dropped and the rest sorted by grade | The fusion order decides; nothing is dropped except vector hits under the cosine floor (0.5). Each list is fetched 12 deep (2 × `k`) instead of 30 | "Jev graded N candidates · below threshold · kept by grade · RRF ranks" when on; no grade line when off. **Fundstellen** shows "grade 2.98" per passage when on | 1 Jev request per search |
+
+All four are on by default: together they are the pipeline the RAGAs evaluation measured ([evaluation.md](evaluation.md)). There are no RAGAs runs with a switch off; the examples below are single searches.
+
+#### Example: one question, each switch off in turn (live, 2026-10-19)
+
+"What does APERAK error code Z29 mean?" through the real `search()` (Qwen embeddings, Jev, `k` = 6), with the filters the agent sets for it (`message_type=APERAK`, `doc_type=ahb`). "Z29 in text" counts the returned passages that contain the code.
+
+| Setting | Queries | Z29 in text | Top passage | What changed |
+|---|---|---|---|---|
+| All on | 4 | 4 of 6 | AHB p. 41, "4.3 Fehlercodes in ERC" (grade 2.98) | Baseline. Two passages without Z29 (p. 4, p. 35) were kept with grades 1.33 and 1.27 |
+| Query rewriting off | 1 | 5 of 6 | same | No loss here: "Z29" and "APERAK" are the same in English and German. Rewriting matters for abbreviations and everyday words ("LFW bis wann?"). Fastest run (2.1 s vs 7–10 s) |
+| Metadata filters off | 4 | 5 of 6 | MIG p. 14, "Segmentlayout" (grade 2.99, BM25 only) | A passage from another document type (the MIG, not the AHB) came first. Useful here, but without filters a question about one message type can also pull in passages about another |
+| Hybrid search off | 4 | 3 of 6 | AHB p. 41 (grade 2.98) | AHB p. 12 "2.1.2.2" (contains Z29) dropped out: BM25 ranks it high by the exact code (with rewriting off, only BM25 found it), vector search alone does not. Three passages from the error-code chapter without Z29 (p. 34, 38, 39) took the free places |
+| Relevance grading off | 4 | 3 of 6 | AHB p. 50, "5 Änderungshistorie" (no grade) | Two change-history pages (p. 50, p. 55) and the title page (p. 3) entered the top 6; the fusion order cannot tell that they don't answer the question |
+
+The times (2.1–10.5 s) mostly reflect OpenRouter embedding latency, which varies between runs, so only the gap for query rewriting (1 query instead of 4) is a real saving.
+
+#### Cases and exceptions
+
+- **Query rewriting fails** (timeout, provider error): the search continues with the question alone, and **RAG steps** shows "⚠️ query rewriting skipped". The same as switching it off for that one search.
+- **Rewrites don't count as searches.** Four queries are still one `search_kb` call toward the search limit, and still return at most `k` passages.
+- **Filters only apply when the agent filled them.** With the switch on and no filter in the call, the search covers everything ("filters: none").
+- **A filter that finds nothing is dropped automatically.** Zero hits with filters → the same call searches again without them ("no hits with filters, searched without them"). A *wrong* filter that still finds something (say `doc_type=mig` when the rule is in the AHB) is not dropped; the passages then come from the wrong document type. Switching filters off is the way to check this.
+- **Vector search fails** (embedding provider error): the search goes on with BM25 only, even with Hybrid search off, and shows "⚠️ vector search skipped". With Hybrid search off, the line still says "BM25: off" although BM25 found the passages (a display gap, see dev-plan › Deferred review findings).
+- **Jev fails**: the search falls back to the fusion order, exactly as with grading off, and shows "⚠️ grading skipped".
+- **The per-step cap applies either way.** At most 2 pieces of one process-table step are kept, with or without grading.
+- **"Candidates" means different things.** With grading on it is the pool Jev graded; with grading off it is the whole fused list (54 in the example above).
+- **Off is not cheaper everywhere.** Only query rewriting (1 helper call and 3 embedding calls per search) and grading (1 Jev request per search) cost money; filters and BM25 run locally.
+- **The switches apply to new searches only.** Earlier answers keep the passages they were given; ask again to compare (demo walkthrough step 3 does this for Hybrid search).
+
 ### Passages per search vs. searches per question
 
 The two sliders limit different things:
