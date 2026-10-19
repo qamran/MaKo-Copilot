@@ -33,6 +33,9 @@ def get_chat_model(role: Role, settings: Settings | None = None, model: str | No
         timeout=20 if role == "helper" else 60,
         max_retries=1 if role == "helper" else 2,
         stream_usage=True,
+        # Nothing shows the helper's output token by token, and inside the agent a streamed structured-output call
+        # ends without usage: one complete response keeps its tokens in the cost and the prompt inspector.
+        disable_streaming=role == "helper",
         default_headers={"X-Title": "MaKo Copilot"},
     )
 

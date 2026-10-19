@@ -67,3 +67,12 @@ def test_answer_model_can_be_overridden_per_call(settings):
 def test_helper_model_cannot_be_overridden(settings):
     with pytest.raises(ValueError, match="answer"):
         llm.get_chat_model("helper", settings, model="anthropic/claude-haiku-4.5")
+
+
+def test_the_helper_never_streams_so_its_usage_is_reported(api_key_env):
+    """Live 2026-10-19: inside the agent, LangGraph streams every chat model; the rewriter's streamed json_schema
+    call ended without usage, so its tokens were missing from the cost and the prompt inspector."""
+    from src.llm import get_chat_model
+
+    assert get_chat_model("helper").disable_streaming is True
+    assert get_chat_model("answer").disable_streaming is False  # the answer streams to the chat

@@ -66,7 +66,7 @@ Each switch and both sliders have a tooltip (the circled question mark next to t
 
 All four are on by default: together they are the pipeline the RAGAs evaluation measured ([evaluation.md](evaluation.md)). There are no RAGAs runs with a switch off; the examples below are single searches.
 
-#### Example: one question, each switch off in turn (live, 2026-10-19)
+#### Example: one question, each switch off in turn: the search alone (live, 2026-10-19)
 
 "What does APERAK error code Z29 mean?" through the real `search()` (Qwen embeddings, Jev, `k` = 6), with the filters the agent sets for it (`message_type=APERAK`, `doc_type=ahb`). "Z29 in text" counts the returned passages that contain the code.
 
@@ -79,6 +79,33 @@ All four are on by default: together they are the pipeline the RAGAs evaluation 
 | Relevance grading off | 4 | 3 of 6 | AHB p. 50, "5 Änderungshistorie" (no grade) | Two change-history pages (p. 50, p. 55) and the title page (p. 3) entered the top 6; the fusion order cannot tell that they don't answer the question |
 
 The times (2.1–10.5 s) mostly reflect OpenRouter embedding latency, which varies between runs, so only the gap for query rewriting (1 query instead of 4) is a real saving.
+
+#### End to end: what the model received and answered (live, 2026-10-19)
+
+The same question through the **full agent** (answer model `openai/gpt-6-luna`, `k` = 6, search limit 4), traced call by call as the prompt inspector shows it. Two runs per setting; the table shows the second, and the findings below held in both.
+
+**What never changes:** the **system prompt** (3,005 characters, identical in all ten runs) and the agent's **first call**: 2,536 tokens in (system prompt + question), and the same reply, a `search_kb` call with `message_type=APERAK`, `doc_type=ahb` (once with a German query instead of an English one). The switches act *inside* that search, so the model never sees them; what changes is the tool result it gets in its second call (the passages in `<quelle>` blocks), and therefore the answer.
+
+| Setting | Model calls | Call 2 input | Passages with Z29 | Cited | Answer | Time, cost |
+|---|---|---|---|---|---|---|
+| All on | answer → helper → answer | 4,449 tokens | 4 of 6 | [1] AHB p. 41, [3] p. 12 | Meaning ("Erforderliche Angabe für diesen Anwendungsfall fehlt") plus where the error location goes (FTX, data element 4440) | 16.7 s, $0.0013 |
+| Query rewriting off | answer → answer (no helper call) | 4,617 | 5 of 6 | [2] p. 41 | Meaning; "the APERAK should identify where the omission occurs" | 8.6 s, $0.0010 |
+| Metadata filters off | answer → helper → answer | 4,397 | 5 of 6, but [1] is the MIG (another guide) | [3] p. 41, [4] p. 12 | Meaning plus FTX/4440; the MIG passage was not cited | 18.3 s, $0.0014 |
+| Hybrid search off | answer → helper → answer | 4,543 | **2 of 6** | [1] p. 41 only | Meaning only; no error-location detail (in both runs) | 11.3 s, $0.0012 |
+| Relevance grading off | answer → helper → answer | 4,429 | 3 of 6; the change history (p. 50) is among the other three | [2] p. 41 | Meaning; the change-history page was not cited | 13.3 s, $0.0009 |
+
+**Findings for this question:**
+
+- **The core answer survived every single switch being off.** All ten answers gave the same meaning and cited the error-code table (AHB p. 41). Z29 is an exact code in a well-indexed table, so even a weaker search finds it.
+- **The differences are in the supporting detail.** With hybrid search off, the passages that explain *where* a Z29 error is reported (p. 12, found by BM25 through the exact code) were missing, so both hybrid-off answers left that out. With all switches on, the answer added it.
+- **Noise reached the model but not the answer.** Filters off put a MIG passage first; grading off brought in a change-history page. The model ignored both here; the [evaluation](evaluation.md) shows questions where such noise did get into an answer (before the reranking of 6.5).
+- **Query rewriting** costs one helper call (232 tokens in, 200–350 out, mostly reasoning tokens) and time: 8.6 s without it against 11–18 s with it. For this question it added nothing, because "Z29" and "APERAK" read the same in English and German.
+- **Grading** costs one Jev request per search (6,200–10,600 input tokens for the candidates in these runs); without it the turn was the cheapest.
+- **Call 2's input** varies only with the passages (4,132–4,617 tokens over the ten runs); the instructions the model gets are the same.
+
+One run per setting per round is a sample, not a measurement: the model's wording changes between runs even with the same passages. The RAGAs runs in [evaluation.md](evaluation.md) are the measurement, with all switches on.
+
+**Found while measuring:** the helper call reported 0 tokens inside the agent. LangGraph streams every chat model of a run, and the rewriter's streamed structured-output call ended without usage, so its tokens were missing from the session cost and the inspector. The helper is now built with `disable_streaming=True` (`src/llm.py`); the second round above was measured with that fix.
 
 #### Cases and exceptions
 

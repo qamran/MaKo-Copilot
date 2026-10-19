@@ -187,6 +187,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.14 Tooltips for the retrieval controls:** (#61) the four switches and **Passages per search** get a `help=` tooltip (on/off effect, cost), matching default-settings › The four retrieval switches (2026-10-19)
 - [x] **7.15 Prompt inspector:** (#63) sidebar switch **Show prompt inspector** (off by default); per answer, every chat-model call's messages as sent and its reply; `PromptTrace` callback in `src/observability.py`; session only, never logged or exported; tested by the user and merged (2026-10-19)
 - [x] **7.16 New conversation without a reload:** (#64) sidebar button under **Export**: clears history, usage and a pending example, new log session id; keeps the settings and the rate limiter (2026-10-19)
+- [x] **7.17 Helper tokens and the switches end to end:** (#65) the rewriter's tokens were missing from the cost and the prompt inspector (a streamed structured-output call inside the agent ends without usage); the helper no longer streams (`disable_streaming`); default-settings › The four retrieval switches › End to end: the Z29 question through the full agent with each switch off, two runs each (system prompt and first call never change; only the passages and the answer's detail do) (2026-10-19)
 
 ---
 
