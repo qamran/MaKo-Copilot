@@ -1,7 +1,8 @@
-"""Per-turn token usage and cost, and structured turn logs (spec §10)."""
+"""Per-turn token usage and cost, the prompt trace for the inspector, and structured turn logs (spec §10)."""
 
 import json
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -92,6 +93,74 @@ class UsageCallback(BaseCallbackHandler):
                 if meta:
                     model = requested or (message.response_metadata or {}).get("model_name") or "unknown"
                     self.usage.add(model, meta.get("input_tokens", 0), meta.get("output_tokens", 0))
+
+
+
+_ROLES = {"system": "system", "human": "user", "ai": "assistant", "tool": "tool"}
+
+
+def _message(message) -> dict:
+    content = message.content if isinstance(message.content, str) else json.dumps(message.content, ensure_ascii=False)
+    calls = [{"name": c["name"], "args": c["args"]} for c in getattr(message, "tool_calls", None) or []]
+    return {"role": _ROLES.get(message.type, message.type), "content": content, "tool_calls": calls,
+            "name": (getattr(message, "name", None) or "") if message.type == "tool" else ""}
+
+
+@dataclass
+class ModelCall:
+    """One chat-model call: the messages exactly as sent and the reply. Kept in the session only (they quote passages)."""
+
+    role: str  # "answer" (the agent's model) or "helper" (a model called inside a tool: query rewriting)
+    model: str
+    sent: list[dict]
+    reply: dict | None = None  # {"content", "tool_calls"}; None until the call ends or when it failed
+    input_tokens: int = 0
+    output_tokens: int = 0
+    finish_reason: str = ""
+    seconds: float | None = None
+    error: str = ""
+    started: float = field(default=0.0, repr=False)
+
+
+class PromptTrace(BaseCallbackHandler):
+    """Records every chat-model call of a turn for the prompt inspector, in the order the calls started."""
+
+    def __init__(self):
+        self.calls: list[ModelCall] = []
+        self._open: dict = {}  # run id -> call
+        self._lock = threading.Lock()  # parallel tool calls run their helper calls on other threads
+
+    def on_chat_model_start(self, serialized, messages, *, run_id=None, metadata=None, **kwargs) -> None:
+        params = kwargs.get("invocation_params") or {}
+        role = "answer" if (metadata or {}).get("langgraph_node") == "model" else "helper"
+        call = ModelCall(role, params.get("model") or params.get("model_name") or "", [_message(m) for m in messages[0]],
+                         started=time.perf_counter())
+        with self._lock:
+            self.calls.append(call)
+            self._open[run_id] = call
+
+    def on_llm_end(self, response, *, run_id=None, **kwargs) -> None:
+        with self._lock:
+            call = self._open.pop(run_id, None)
+        if call is None:
+            return
+        call.seconds = round(time.perf_counter() - call.started, 2)
+        generation = response.generations[0][0] if response.generations and response.generations[0] else None
+        message = getattr(generation, "message", None)
+        if message is not None:
+            reply = _message(message)
+            call.reply = {"content": reply["content"], "tool_calls": reply["tool_calls"]}
+            meta = getattr(message, "usage_metadata", None) or {}
+            call.input_tokens, call.output_tokens = meta.get("input_tokens", 0), meta.get("output_tokens", 0)
+            info = {**(getattr(generation, "generation_info", None) or {}), **(message.response_metadata or {})}
+            call.finish_reason = str(info.get("finish_reason") or "")
+
+    def on_llm_error(self, error, *, run_id=None, **kwargs) -> None:
+        with self._lock:
+            call = self._open.pop(run_id, None)
+        if call is not None:
+            call.seconds = round(time.perf_counter() - call.started, 2)
+            call.error = f"{type(error).__name__}: {error}"
 
 
 _current: ContextVar[TurnUsage | None] = ContextVar("turn_usage", default=None)

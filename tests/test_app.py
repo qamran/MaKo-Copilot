@@ -750,3 +750,54 @@ def test_fallback_note_stays_out_of_the_agents_history(app_env, monkeypatch):
     assert "openai/gpt-6-luna is not available" in stored["fallback_note"]
     at.run()  # a rerun renders the stored turn: the note is still shown, as a caption
     assert any("not available" in c.value for c in at.chat_message[1].caption)
+
+
+def inspector_expanders(at, n=1):
+    return [e for e in at.chat_message[n].expander if e.label.startswith("Prompt and response")]
+
+
+def test_prompt_inspector_is_off_by_default_but_every_turn_is_traced(app_env):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = ask("Frist für die Anmeldung?")
+    assert not at.sidebar.toggle(key="prompt_inspector").value
+    assert not inspector_expanders(at)
+    trace = at.session_state.messages[-1]["trace"]
+    assert [c.role for c in trace] == ["answer", "answer"]
+
+
+def test_prompt_inspector_shows_the_system_prompt_and_each_reply(app_env):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = ask("Frist für die Anmeldung?")
+    at.sidebar.toggle(key="prompt_inspector").set_value(True).run()  # turned on afterwards: earlier answers show it too
+    assert not at.exception
+    (inspector,) = inspector_expanders(at)
+    assert inspector.label == "Prompt and response (2 model calls)"
+    texts = [c.value for c in inspector.code]
+    assert any("You are MaKo Copilot" in t for t in texts)
+    assert any(t.strip() == "Frist für die Anmeldung?" for t in texts)
+    assert any("Die Anmeldung muss rechtzeitig eingehen [1]." in t for t in texts)
+    assert any('"name": "search_kb"' in t for t in texts)
+    headers = " ".join(m.value for m in inspector.markdown)
+    assert "Call 1" in headers and "answer model" in headers and "tool call" in headers
+
+
+def test_the_trace_never_reaches_the_export(app_env):
+    from src import export
+
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = ask("Frist für die Anmeldung?")
+    for text in (export.to_json(at.session_state.messages), export.to_markdown(at.session_state.messages)):
+        assert "You are MaKo Copilot" not in text and "trace" not in text
+
+
+def test_a_failed_turn_keeps_its_trace_with_the_error(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = ExplodingModel(responses=[], seen=[])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.sidebar.toggle(key="prompt_inspector").set_value(True).run()
+    at.chat_input[0].set_value("Erste Frage?").run()
+    assert not at.exception
+    (call,) = at.session_state.messages[-1]["trace"]
+    assert "RuntimeError" in call.error
+    assert inspector_expanders(at)

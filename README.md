@@ -37,7 +37,7 @@ uv run streamlit run app.py
 - **`OPENROUTER_API_KEY` is the only secret.** `.env` is gitignored. After editing `.env`, restart the app; settings and clients are cached.
 - If you skip a step, the app tells you what is missing: a missing key, an empty knowledge base.
 
-Try the example buttons under the welcome message (later under **Try an example** in the sidebar), or follow the [demo walkthrough](docs/demo-walkthrough.md).
+Try the example buttons under the welcome message (later under **Try an example** in the sidebar), or follow the [demo walkthrough](docs/demo-walkthrough.md). To see exactly what the model was sent (system prompt, history, retrieved passages) and what it returned, turn on **Show prompt inspector** in the sidebar.
 
 ## Models
 

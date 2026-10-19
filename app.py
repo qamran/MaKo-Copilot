@@ -1,5 +1,6 @@
 """MaKo Copilot — Streamlit UI. UI only: logic lives in src/."""
 
+import json
 import time
 import uuid
 
@@ -163,6 +164,51 @@ def render_sources(results) -> None:
             st.caption(c.text[:800])
 
 
+FINISH = {"tool_calls": "tool call", "stop": "answer", "length": "cut off at the length limit"}
+
+
+def _code(text: str, language: str | None = None) -> None:
+    long = text.count("\n") > 15 or len(text) > 1500
+    st.code(text, language=language, wrap_lines=True, height=300 if long else "content")
+
+
+def render_prompt_inspector(trace) -> None:
+    """Every model call of the turn: the messages exactly as sent and what came back."""
+    with st.expander(f"Prompt and response ({len(trace)} model call{'' if len(trace) == 1 else 's'})"):
+        st.caption("Exactly what each model call received and returned. Kept in this session only: never logged or "
+                   "exported, because tool results quote licensed passages.")
+        for n, call in enumerate(trace, start=1):
+            if call.error:
+                outcome = "error"
+            elif call.reply and call.reply["tool_calls"]:
+                outcome = "tool call"
+            else:
+                outcome = FINISH.get(call.finish_reason, call.finish_reason or "answer")
+            role = "answer model" if call.role == "answer" else "helper model (query rewriting)"
+            parts = [f"**Call {n}** · {role} · `{call.model or 'unknown model'}`",
+                     f"{call.input_tokens:,} → {call.output_tokens:,} tokens"]
+            if call.seconds is not None:
+                parts.append(f"{call.seconds:.1f} s")
+            st.markdown(" · ".join([*parts, f"finished with: {outcome}"]))
+            st.markdown("*Sent:*")
+            for message in call.sent:
+                st.caption(message["role"] + (f" · {message['name']}" if message["name"] else ""))
+                if message["content"]:
+                    _code(message["content"])
+                if message["tool_calls"]:
+                    _code(json.dumps(message["tool_calls"], ensure_ascii=False, indent=2), "json")
+            st.markdown("*Returned:*")
+            if call.error:
+                st.markdown(f"⚠️ {call.error}")
+            elif call.reply:
+                if call.reply["content"]:
+                    _code(call.reply["content"])
+                if call.reply["tool_calls"]:
+                    _code(json.dumps(call.reply["tool_calls"], ensure_ascii=False, indent=2), "json")
+            if n < len(trace):
+                st.divider()
+
+
 def choose_example(index: int) -> None:
     # A callback runs before the rerun, so the welcome grid is already gone when the example's turn starts.
     st.session_state.pending_example = examples.example_prompt(index)
@@ -202,6 +248,12 @@ with st.sidebar:
         "Searches per question", min_value=1, max_value=8, value=copilot.MAX_SEARCHES, key="max_searches",
         help="After this many knowledge-base searches the agent answers from the passages it has found.",
     )
+    st.subheader("Inspect")
+    show_inspector = st.toggle(
+        "Show prompt inspector", key="prompt_inspector",
+        help="Adds 'Prompt and response' under each answer: the exact messages every model call received (system prompt, "
+             "history, your question, tool results) and what it returned. Session only; never logged or exported.",
+    )
     usage_box = st.container()
 
 st.title("MaKo Copilot")
@@ -226,6 +278,8 @@ for message in st.session_state.messages:
             render_sources(message["results"])
         if message.get("usage") is not None:
             st.caption(usage_text(message["usage"]))
+        if show_inspector and message.get("trace"):
+            render_prompt_inspector(message["trace"])
 
 
 def log(outcome: str, started: float, **fields) -> None:
@@ -308,11 +362,12 @@ def _run_turn(question: str, usage) -> dict:
         tools = []
         fallback_notes = []  # shown while streaming, stored apart from the answer (it is not the model's own words)
         stopped = []  # set when the agent hit its step limit, so the log does not call the turn answered
+        trace = observability.PromptTrace()  # for the prompt inspector; stored with the message, never logged
 
         def text_stream():
             models = config.answer_models_with_fallback(settings, answer_model)  # #55: a withdrawn model falls back
             for event in copilot.stream_with_fallback(
-                lambda name: agent(name, max_searches), models, history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
+                lambda name: agent(name, max_searches), models, history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage), trace]
             ):
                 if event.kind == "fallback":
                     status.update(label=f"Answer model unavailable, using {event.tool}…")
@@ -337,8 +392,10 @@ def _run_turn(question: str, usage) -> dict:
             text = friendly_error(error)
             st.error(text)
             st.session_state.messages[-1].update(skip_history=True, status="error")
+            if show_inspector and trace.calls:
+                render_prompt_inspector(trace.calls)
             st.session_state.messages.append({"role": "assistant", "content": text, "skip_history": True, "error": True,
-                                              "status": "error"})
+                                              "status": "error", "trace": trace.calls})
             return {"outcome": "error", "error_type": type(error).__name__, "guard": guard_fields(decision),
                     "tools": tool_log(tools)}
         # Parallel searches finish in any order; show them in citation order.
@@ -348,11 +405,13 @@ def _run_turn(question: str, usage) -> dict:
         render_rag_steps(results)
         render_sources(results)
         st.caption(usage_text(usage))
+        if show_inspector:
+            render_prompt_inspector(trace.calls)
     note = "".join(fallback_notes)
     if note and isinstance(reply, str) and reply.startswith(note):
         reply = reply[len(note):]  # the agent's history gets the answer only (final review 7.10)
     st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools, "usage": usage,
-                                      **({"fallback_note": note.strip()} if note else {})})
+                                      "trace": trace.calls, **({"fallback_note": note.strip()} if note else {})})
     return {"outcome": "stopped" if stopped else "answered", "guard": guard_fields(decision), "tools": tool_log(tools)}
 
 
