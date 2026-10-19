@@ -43,6 +43,8 @@ Try the example buttons under the welcome message (later under **Try an example*
 
 All model calls go through OpenRouter, as the course requires. The decision model is included: its `base_url` is `https://openrouter.ai/api`.
 
+The settings below are **roles**, not different models: the answer model (the main model, the agent) and the helper model (query rewriting) both default to `openai/gpt-6-luna`, but each can be changed on its own.
+
 | Setting (`.env`) | Default | Used for |
 |---|---|---|
 | `ANSWER_MODEL` | `openai/gpt-6-luna` | the agent: tool choice and the answer |
@@ -51,6 +53,18 @@ All model calls go through OpenRouter, as the course requires. The decision mode
 | `DECISION_MODEL` | `typesafe/jev-1.13` | input guard (injection + topic) and relevance grading of passages |
 | `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | embeddings via OpenRouter, pinned to zero-retention providers; `intfloat/multilingual-e5-base` embeds locally instead (sentence-transformers, no API call) |
 | `LOG_DIR` | `logs` | JSON turn logs |
+
+Which models one question calls, with all switches on:
+
+| Step | Model (role) | Calls |
+|---|---|---|
+| Input guard | `typesafe/jev-1.13` (decision) | 1 per question |
+| Agent: tool choice and the answer | `openai/gpt-6-luna` (answer) | 1 per agent step, usually 2–4 |
+| Inside each `search_kb`: query rewriting | `openai/gpt-6-luna` (helper) | 1 per search (switch **Query rewriting**) |
+| Inside each `search_kb`: embeddings | `qwen/qwen3-embedding-8b` (embedding) | 1 per query, up to 4 per search |
+| Inside each `search_kb`: relevance grading | `typesafe/jev-1.13` (decision) | 1 per search (switch **Relevance grading**) |
+
+Outside the app, the RAGAs evaluation (`eval/score.py`) uses `anthropic/claude-sonnet-5.5` as its judge, another model family than the answer model ([docs/evaluation.md](docs/evaluation.md)).
 
 **Switching the answer model:** the sidebar's **Answer model** box switches between `openai/gpt-6-luna`, `anthropic/claude-haiku-4.5` and `anthropic/claude-sonnet-5.5` at runtime; the conversation continues with the new model. Measured cost of one ID-check question: $0.0005 / $0.0088 / $0.0226. The helper model and Jev stay fixed, because their prompts and thresholds were tuned for them.
 
