@@ -218,7 +218,7 @@ An **agent** is a loop around this: model → tool calls → results → model �
 
 **In this app** (`src/agent.py`):
 - `create_agent` from LangChain, with the answer model, the four tools, the system prompt, a runtime context (`RagContext`: store, BM25, sidebar options, rewriter, grader) and a `wrap_tool_call` middleware that measures each tool's duration.
-- A search limit: at most 4 `search_kb` calls per question by default (sidebar, 1–8); then the model answers from the passages it found.
+- A search limit: at most 4 `search_kb` calls per question by default (sidebar, 1–8); then the model answers from the passages it found. How this differs from passages per search, with examples and exceptions: [default-settings › Passages per search vs. searches per question](default-settings.md#passages-per-search-vs-searches-per-question).
 - An iteration cap: `recursion_limit = MAX_STEPS = 40`. If the agent hits it, the user sees "Stopped: the agent hit its step limit…" instead of an endless loop.
 - The model can call `search_kb` several times, and in parallel. Parallel calls reserve blocks of citation numbers, so `[n]` never collides (`parallel_slot` in `search_tool.py`).
 

@@ -1,6 +1,6 @@
 # Default Settings
 
-> Which settings the MaKo Copilot uses by default, the normal user experience, and why. There is no developer mode: everyone sees the same sidebar, with the answer model, four retrieval switches and the number of passages. Everything else (temperature, timeouts, thresholds, the embedding provider, prices) lives in code or in `.env` and is never shown. Issue [#58](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5/issues/58).
+> Which settings the MaKo Copilot uses by default, the normal user experience, and why. There is no developer mode: everyone sees the same sidebar, with the answer model, four retrieval switches, the number of passages per search and the number of searches per question. Everything else (temperature, timeouts, thresholds, the embedding provider, prices) lives in code or in `.env` and is never shown. Issue [#58](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5/issues/58).
 >
 > **Last updated:** 2026-10-19 · Values checked against the code by script on that date.
 
@@ -48,6 +48,54 @@ Everyone sees and can change these.
 | Example prompts | none selected | `examples.EXAMPLES` | One button per example; a click sends the example through the same path as typed input (7.5) |
 
 All four switches are on by default because together they are the advanced-RAG pipeline that the evaluation measured (see [evaluation.md](evaluation.md)). Turning one off shows its effect in the RAG-steps panel.
+
+### Passages per search vs. searches per question
+
+The two sliders limit different things:
+
+| | **Passages per search** (`k`) | **Searches per question** (`max_searches`) |
+|---|---|---|
+| What it counts | Passages that one `search_kb` call returns to the model | `search_kb` calls the agent may make for one question |
+| Who decides how many are used | The retriever: it returns *up to* `k` | The model: it decides when to search again; the slider is only a maximum |
+| Default, range | 6, 3–12 | 4, 1–8 |
+| Where it acts | `RetrievalOptions.k` → `search()` in `src/rag/retriever.py` | `ToolCallLimitMiddleware` (`search_cap()`) in `src/agent.py` |
+| Shown in | **Fundstellen** (the passages) and **RAG steps** (one block per search) | **RAG steps** ("N searches") and **Tool calls** (one card per call) |
+| Too low | The right passage can miss the cut (the deadline passage of one golden question sat at vector rank 15) | A broad question is answered from fewer passages and says the list may be incomplete |
+| Too high | Longer prompts, more noise for the model to ignore | Slower answers (each search ≈ 10–20 s) and higher cost |
+
+Together they set the most passages one answer can draw on: **searches × k**. With the defaults that is 4 × 6 = 24; at the maximum, 8 × 12 = 96.
+
+#### Examples (live runs, 2026-10-19, default `k` = 6)
+
+| Question | Searches per question | What happened | Fundstellen | Time, cost |
+|---|---|---|---|---|
+| "Welche Prüfidentifikatoren gibt es für UTILMD" | 1 | 1 search ran, the 2nd was blocked; the answer listed the codes found and said the list is not complete | 6 (1 × 6) | 25 s, $0.0021 |
+| same | 4 (default) | the model stopped after 2 searches on its own; the limit was not reached | 12 (2 × 6) | 40 s, $0.0027 |
+| "Welche Prüfidentifikatoren gibt es für UTILMD Anmeldungen?" | 4 | 3 searches, a complete answer | 18 (3 × 6) | 60 s, $0.0043 |
+| "Welche Prüfidentifikatoren gibt es für UTILMD" (before #60, no search limit) | — | 6 searches, then stopped at the old step limit of 12 without an answer | — | 98 s, $0.0088 |
+
+The same question took 2 searches in one run and 6 in another: how often the model searches varies from run to run, which is why the limit is a maximum, not a target.
+
+#### Cases and exceptions: passages per search
+
+- **Fewer than `k` passages.** `k` is an upper bound. A search returns fewer when Jev grades candidates below `retrieval_min_grade` (0.9), when vector hits fall under the cosine floor `retrieval_min_score` (0.5), or when the knowledge base has fewer matches. It can return none; the model then says the passages don't cover the question.
+- **At most 2 pieces of one process step.** A long GPKE/WiM/MaBiS table row is split into several chunks; only 2 of them count toward `k`, and the next candidates fill the rest (`per_step`, 6.5). If the candidates run out, fewer than `k` come back.
+- **Query rewrites are not extra searches.** Multi-query rewriting runs up to 4 queries (`MAX_QUERIES`) inside one `search_kb` call. They widen the candidate pool (up to 32 for Jev, `MAX_POOL`), but the call still returns at most `k` passages and counts as one search.
+- **Filter fallback is not an extra search either.** When a metadata filter finds nothing, the same call retries without it (`fallback_used`).
+- **Jev unavailable.** The search falls back to fusion without grading and still returns up to `k`; **RAG steps** shows the grading error.
+- **Citation numbers can skip.** Parallel searches each reserve a block of `k` numbers, so with `k` = 6 a second parallel search starts at [7] even if the first returned only 4 passages.
+- **The evaluation scripts don't read the slider.** `eval/collect.py` and `eval/check_retrieval.py` take `RETRIEVAL_K` from `.env` (default 6).
+
+#### Cases and exceptions: searches per question
+
+- **Only `search_kb` is limited.** `validate_id`, `calc_deadline` and `explain_edifact` are not counted; only the step limit (`MAX_STEPS` = 40) bounds them.
+- **Parallel searches count one by one.** If the model asks for 3 searches in one message with 2 left, 2 run and 1 is blocked.
+- **What a blocked search looks like.** It appears as a failed card under **Tool calls** with "Tool call limit exceeded" (about 0.3 s, no retrieval). The model then gets one more turn to answer and, per the prompt, says a broad list may be incomplete and suggests narrowing it (process, direction, Strom/Gas).
+- **The count starts again with every question.** A follow-up gets its own limit. The history passes only the earlier answers' text, not their passages, so a follow-up that needs passages must search again.
+- **An EDIFACT paste with many error codes.** The prompt asks for one search per APERAK error code. With 5 codes and a limit of 4, the last code is not looked up; raise the slider for such messages.
+- **Refused messages make no searches.** The input guard runs before the agent.
+- **The step limit is the backstop.** A search takes about 3 LangGraph steps (model, limit check, tool), so the highest limit of 8 needs 29–31 steps; `MAX_STEPS` = 40 leaves room for blocked retries and the other tools. A turn that still reaches it ends with "Stopped: the agent hit its step limit…" and is logged as `stopped`.
+- **Changing the slider builds another agent.** The app caches one agent per answer model and search limit (`agent(model_name, max_searches)`), so each setting keeps its own.
 
 ## Retrieval (one `search_kb` call)
 
