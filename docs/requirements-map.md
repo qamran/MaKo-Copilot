@@ -148,7 +148,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | dev-plan task 6.2; TD |
 | **Evidence** | — (offline behaviour) |
 | **Tests** | `tests/test_export.py` (6, incl. `test_passage_texts_never_leave_the_app`); `tests/test_agent.py::test_history_reaches_the_model`; `tests/test_app.py` (`test_sidebar_offers_the_conversation_as_json_and_markdown`, `test_switching_the_model_mid_conversation_keeps_the_history`) |
-| **Demo** | Ask "Welche Prüfidentifikatoren gibt es für UTILMD Anmeldungen?", then the follow-up "und für MSCONS?" (DW › Optional extras); then the sidebar **Export** |
+| **Demo** | Ask "Welche Prüfidentifikatoren gibt es für UTILMD Anmeldungen?", then the follow-up "und für MSCONS?"; in English "Which Prüfidentifikatoren exist for UTILMD Anmeldungen (registrations)?", then "And for MSCONS?" (DW › Optional extras); then the sidebar **Export** |
 
 ### Easy #2 — Visualisation of the RAG process
 
