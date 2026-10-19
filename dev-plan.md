@@ -7,7 +7,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-Done up to 2026-10-19: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57) and 7.11 (documentation set mirroring Sprint 1, #58). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
+Done up to 2026-10-19: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57) 7.11 (documentation set mirroring Sprint 1, #58) and 7.12 (example prompts as a welcome grid, #59). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
 
 1. **Schedule the project review** (course brief `125.md` › Submission). The project is complete; `docs/presentation-guide.md` is the preparation.
 2. **Small follow-ups found while writing the docs** (none blocks the review; each needs an issue first):
@@ -182,6 +182,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.9 Words split at a table-cell line break:** (#50) `Verpflichtungs-<br>anfrage` became "Verpflichtungs- anfrage" (≈ 2,600 in the KB); joined in `clean_markup` (compounds keep the hyphen, "Ein- und" stays); chunker v7, 6,294 chunks; found when the 6.5 RAGAs run lost recall on `wim-geraeteuebernahme-angebot`; BM25 now finds that passage (rank 3), but recall stayed 0.93
 - [x] **7.10 Sprint 1 review gaps:** (#55 automatic fallback answer model `anthropic/claude-haiku-4.5` with its price, #56 "Does the judge discriminate?" with the measured spread (`eval/judge_spread.py`), #57 offline tests fail loudly on an unmocked model call, httpx and httpx2) from `docs/sprint1_review.md`; final review: 3 Important + 2 doc findings fixed (Jev's httpx2 stack guarded, the fallback note kept out of the agent's history, moderation/context-length errors never retried on another provider)
 - [x] **7.11 Documentation set mirroring Sprint 1:** (#58) `docs/project-documentation.md`, `technical-documentation.md`, `code-walkthrough.md`, `core-concepts.md`, `default-settings.md`, `presentation-guide.md`, `testing-results.md`, and `requirements-map.md` rewritten in the Sprint 1 layout; README › Documentation indexes the set; `tests/test_docs.py` checks every document's links (2026-10-19)
+- [x] **7.12 Example prompts as a welcome grid:** (#59) while the chat is empty, a welcome message with the five examples as a 3-column button grid in the main area (like weaviate-magic-chat); cleared as soon as a turn starts; afterwards the examples sit in the sidebar (the demo walkthrough clicks them mid-conversation); docs updated (2026-10-19)
 
 ---
 
