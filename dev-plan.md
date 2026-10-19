@@ -186,6 +186,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.13 Search limit per question:** (#60) a broad question ("Welche Prüfidentifikatoren gibt es für UTILMD") searched six times and hit `MAX_STEPS = 12` without an answer; `ToolCallLimitMiddleware` now caps `search_kb` per turn and the model answers from what it found (prompt rule: say a broad list may be incomplete); sidebar slider **Searches per question** 1–8, default 4; `MAX_STEPS` 12 → 40; a stopped turn is logged as `stopped` (2026-10-19)
 - [x] **7.14 Tooltips for the retrieval controls:** (#61) the four switches and **Passages per search** get a `help=` tooltip (on/off effect, cost), matching default-settings › The four retrieval switches (2026-10-19)
 - [x] **7.15 Prompt inspector:** (#63) sidebar switch **Show prompt inspector** (off by default); per answer, every chat-model call's messages as sent and its reply; `PromptTrace` callback in `src/observability.py`; session only, never logged or exported; tested by the user and merged (2026-10-19)
+- [x] **7.16 New conversation without a reload:** (#64) sidebar button under **Export**: clears history, usage and a pending example, new log session id; keeps the settings and the rate limiter (2026-10-19)
 
 ---
 

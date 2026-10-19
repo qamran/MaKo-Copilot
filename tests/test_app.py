@@ -801,3 +801,40 @@ def test_a_failed_turn_keeps_its_trace_with_the_error(app_env, monkeypatch):
     (call,) = at.session_state.messages[-1]["trace"]
     assert "RuntimeError" in call.error
     assert inspector_expanders(at)
+
+
+def test_new_conversation_button_appears_once_there_is_a_conversation(app_env):
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    assert not [b for b in at.sidebar.button if b.key == "new_conversation"]
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at.chat_input[0].set_value("Frist für die Anmeldung?").run()
+    assert at.sidebar.button(key="new_conversation")
+
+
+def test_new_conversation_clears_history_and_usage_but_keeps_settings_and_rate_limit(app_env):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.sidebar.toggle(key="hybrid").set_value(False).run()
+    at.chat_input[0].set_value("Frist für die Anmeldung?").run()
+    old_session, counted = at.session_state.session_id, len(at.session_state.limiter.calls)
+    at.sidebar.button(key="new_conversation").click().run()
+    assert not at.exception
+    assert at.session_state.messages == []
+    assert at.session_state.session_usage.total_tokens == 0
+    assert at.session_state.session_id != old_session
+    assert len(at.session_state.limiter.calls) == counted == 1  # no way around the rate limit
+    assert at.sidebar.toggle(key="hybrid").value is False
+    assert at.button(key="welcome_example_0")  # the welcome grid is back
+    assert len(at.chat_message) == 1  # only the welcome message
+
+
+def test_after_a_new_conversation_the_model_gets_no_old_history(app_env, monkeypatch):
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    model = ScriptedChatModel(responses=[AIMessage(content="Erste Antwort."), AIMessage(content="Zweite Antwort.")], seen=[])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: model)
+    at = ask("Erste Frage?")
+    at.sidebar.button(key="new_conversation").click().run()
+    at.chat_input[0].set_value("Zweite Frage?").run()
+    sent = [m.content for m in model.seen[-1]]
+    assert "Zweite Frage?" in sent
+    assert "Erste Frage?" not in sent and "Erste Antwort." not in sent

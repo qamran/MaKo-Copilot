@@ -215,7 +215,7 @@ The knowledge base uses public documents only; [`data/raw/SOURCES.md`](data/raw/
 
 See [docs/reflection.md](docs/reflection.md) for the full discussion. In short:
 - Jev thresholds are specific to `typesafe/jev-1.13`, and `langchain-typesafe` is an alpha library.
-- The rate limit is per browser session and resets on reload. Over-long messages are rejected before they count.
+- The rate limit is per browser session and resets on reload (the sidebar's **New conversation** button keeps it). Over-long messages are rejected before they count.
 - PDF extraction is not perfect: one WiM table with merged header cells and picture-text blocks are chunked as plain text, and a heading such as "UTILMD- Nachrichtenbeschreibung" keeps a split word (HTML tags and words split at a table-cell line break are cleaned up since chunker v4 and v7).
 - The KB is German only: English questions get English answers built from German sources.
 - Answer quality is measured on 15 questions only, by one LLM judge (see [docs/evaluation.md](docs/evaluation.md) › Limitations).

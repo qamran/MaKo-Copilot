@@ -98,6 +98,8 @@ def render_usage_box() -> None:
                                "application/json", key="export_json", width="stretch", on_click="ignore")
             st.download_button("Conversation as Markdown", export.to_markdown(messages), "mako-copilot.md",
                                "text/markdown", key="export_md", width="stretch", on_click="ignore")
+            st.button("New conversation", key="new_conversation", icon=":material/add_comment:", width="stretch",
+                      on_click=new_conversation, help="Clears the chat and the session's usage; keeps your settings.")
 
 
 def render_tool_cards(tools) -> None:
@@ -207,6 +209,15 @@ def render_prompt_inspector(trace) -> None:
                     _code(json.dumps(call.reply["tool_calls"], ensure_ascii=False, indent=2), "json")
             if n < len(trace):
                 st.divider()
+
+
+def new_conversation() -> None:
+    """Starts over without a page reload: history, usage and the log's session id are reset; the sidebar settings and
+    the rate limiter stay (resetting the limiter here would be a way around it)."""
+    st.session_state.messages = []
+    st.session_state.session_usage = observability.TurnUsage()
+    st.session_state.session_id = uuid.uuid4().hex[:12]
+    st.session_state.pop("pending_example", None)
 
 
 def choose_example(index: int) -> None:
