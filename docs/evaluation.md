@@ -146,12 +146,12 @@ A judge is only useful if its scores separate good answers from bad ones (Sprint
 
 **What separates:**
 - **Context precision** spreads the most (std. dev. 0.29, 25 scores below 0.5). It tracked every ranking change: 0.65 with sibling steps ranked above the right one, 0.81–0.91 after reranking.
-- **Faithfulness and context recall** sit at 1.00 most of the time, so they are not graded scales. Their low scores fall exactly on the real failures:
+- **Faithfulness and context recall** sit at 1.00 most of the time, so they are not graded scales. Where we checked, their lowest scores fall on real failures:
   - the confidently wrong deadline for `wim-geraeteuebernahme-angebot` (runs 4 and 5) scored **0.00 / 0.00**;
   - the baseline answer that contradicted its source (`gpke-lfa-schweigen`) scored 0.60 / 0.50;
   - the baseline answers with an added "unverzüglich", a wrong ÜT expansion or the wrong language scored 0.50–0.75.
 
-  The four baseline cases were checked by hand (see [What the baseline found](#what-the-baseline-found)); the later 0.67–0.75 scores were not all inspected.
+  The four baseline cases were checked by hand (see [What the baseline found](#what-the-baseline-found)); the later faithfulness scores between 0.50 and 0.80 (runs 4–7) were not inspected one by one, so whether each of them marks a real error is not verified.
 
 **What does not separate:**
 - **Answer relevancy** never fell below 0.70 (std. dev. 0.05). It rated the wrong-deadline answer 0.88 and 0.94: the answer was on topic, just wrong.

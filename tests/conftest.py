@@ -24,16 +24,22 @@ def no_model_network(request, monkeypatch):
         calls.append(f"{req.method} {req.url.host}{req.url.path}")
         raise RuntimeError(f"unmocked network call in an offline test: {req.method} {req.url.host}{req.url.path}")
 
-    sync_send, async_send = httpx.HTTPTransport.handle_request, httpx.AsyncHTTPTransport.handle_async_request
+    import httpx2  # langchain_typesafe (Jev) uses this separate stack (final review 7.10)
 
-    def handle(self, req):
-        return refuse(req) if blocked(req) else sync_send(self, req)
+    def guard(module) -> None:
+        sync_send, async_send = module.HTTPTransport.handle_request, module.AsyncHTTPTransport.handle_async_request
 
-    async def handle_async(self, req):
-        return refuse(req) if blocked(req) else await async_send(self, req)
+        def handle(self, req):
+            return refuse(req) if blocked(req) else sync_send(self, req)
 
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle_async)
+        async def handle_async(self, req):
+            return refuse(req) if blocked(req) else await async_send(self, req)
+
+        monkeypatch.setattr(module.HTTPTransport, "handle_request", handle)
+        monkeypatch.setattr(module.AsyncHTTPTransport, "handle_async_request", handle_async)
+
+    guard(httpx)
+    guard(httpx2)
     yield calls
     if calls:
         pytest.fail(f"unmocked network call(s) in an offline test: {calls}")

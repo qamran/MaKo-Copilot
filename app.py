@@ -189,6 +189,8 @@ if "session_usage" not in st.session_state:
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
+        if message.get("fallback_note"):
+            st.caption(message["fallback_note"])
         if message.get("error"):
             st.error(message["content"])
         else:
@@ -279,6 +281,7 @@ def _run_turn(question: str, usage) -> dict:
         )
         results = []
         tools = []
+        fallback_notes = []  # shown while streaming, stored apart from the answer (it is not the model's own words)
 
         def text_stream():
             models = config.answer_models_with_fallback(settings, answer_model)  # #55: a withdrawn model falls back
@@ -287,6 +290,7 @@ def _run_turn(question: str, usage) -> dict:
             ):
                 if event.kind == "fallback":
                     status.update(label=f"Answer model unavailable, using {event.tool}…")
+                    fallback_notes.append(event.text)
                     yield event.text
                 elif event.kind == "tool_start":
                     status.update(label=f"Running {event.tool}…")
@@ -316,7 +320,11 @@ def _run_turn(question: str, usage) -> dict:
         render_rag_steps(results)
         render_sources(results)
         st.caption(usage_text(usage))
-    st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools, "usage": usage})
+    note = "".join(fallback_notes)
+    if note and isinstance(reply, str) and reply.startswith(note):
+        reply = reply[len(note):]  # the agent's history gets the answer only (final review 7.10)
+    st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools, "usage": usage,
+                                      **({"fallback_note": note.strip()} if note else {})})
     return {"outcome": "answered", "guard": guard_fields(decision), "tools": tool_log(tools)}
 
 

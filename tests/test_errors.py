@@ -82,3 +82,19 @@ def test_only_model_availability_errors_count_as_unavailable(error, unavailable)
     from src.errors import is_model_unavailable
 
     assert is_model_unavailable(error) is unavailable
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        openai.PermissionDeniedError(message="Your chosen model requires moderation and your input was flagged",
+                                     response=httpx.Response(403, request=REQUEST), body=None),
+        openai.BadRequestError(message="This model's maximum context length is 128000 tokens",
+                               response=httpx.Response(400, request=REQUEST), body=None),
+    ],
+)
+def test_content_problems_are_not_model_unavailability(error):
+    """Final review 7.10: a flagged or over-long input must not be re-sent to another provider as a 'fallback'."""
+    from src.errors import is_model_unavailable
+
+    assert is_model_unavailable(error) is False

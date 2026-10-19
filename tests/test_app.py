@@ -662,3 +662,33 @@ def test_a_withdrawn_answer_model_falls_back_and_the_answer_says_so(app_env, mon
     answer = at.chat_message[1].markdown[0].value
     assert "openai/gpt-6-luna is not available" in answer and "anthropic/claude-haiku-4.5" in answer
     assert "Die Anmeldung muss rechtzeitig eingehen [1]." in answer
+
+
+def test_fallback_note_stays_out_of_the_agents_history(app_env, monkeypatch):
+    """Final review 7.10: stored in the answer text, the note became the model's own words on the next turn."""
+    import httpx
+    import openai
+    from langchain_core.language_models.chat_models import BaseChatModel
+
+    class WithdrawnModel(BaseChatModel):
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+            raise openai.NotFoundError(message="No endpoints found", response=httpx.Response(404, request=request), body=None)
+
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        @property
+        def _llm_type(self) -> str:
+            return "withdrawn"
+
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, model=None:
+                        WithdrawnModel() if role == "answer" and model in (None, "openai/gpt-6-luna") else search_then_answer())
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = ask("Frist für die Anmeldung zum Lieferbeginn?")
+
+    stored = at.session_state["messages"][-1]
+    assert "not available" not in stored["content"]
+    assert "openai/gpt-6-luna is not available" in stored["fallback_note"]
+    at.run()  # a rerun renders the stored turn: the note is still shown, as a caption
+    assert any("not available" in c.value for c in at.chat_message[1].caption)

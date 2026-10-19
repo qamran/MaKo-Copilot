@@ -54,7 +54,7 @@ All model calls go through OpenRouter, as the course requires. The decision mode
 
 **Switching the answer model:** the sidebar's **Answer model** box switches between `openai/gpt-6-luna`, `anthropic/claude-haiku-4.5` and `anthropic/claude-sonnet-5.5` at runtime; the conversation continues with the new model. Measured cost of one ID-check question: $0.0005 / $0.0088 / $0.0226. The helper model and Jev stay fixed, because their prompts and thresholds were tuned for them.
 
-If your key cannot use a model (guardrail, unknown id or no endpoint), the app says the model "is not available for your OpenRouter key" or "OpenRouter refused this model". For the answer model, pick another one in the sidebar. For the helper or decision model, set `HELPER_MODEL`/`DECISION_MODEL` in `.env` and restart.
+If your key cannot use a model (guardrail, unknown id or no endpoint), the app says the model "is not available for your OpenRouter key" or "OpenRouter refused this model". For the answer model, the app first retries once with `ANSWER_FALLBACK_MODEL` and says so above the answer; you see the error only if the fallback fails too, and then you can pick another answer model in the sidebar. For the helper or decision model, set `HELPER_MODEL`/`DECISION_MODEL` in `.env` and restart.
 
 The Jev thresholds in `src/config.py` were calibrated for `typesafe/jev-1.13`. Re-calibrate them if you change the decision model (`uv run pytest -m live tests/live/test_guard_live.py -s` prints the table).
 
@@ -166,7 +166,7 @@ uv run pytest            # offline: fake models, a fixture knowledge base, AppTe
 uv run pytest -m live    # real OpenRouter calls (about $0.05), needs the built knowledge base
 ```
 
-The suite has 367 offline and 52 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
+The suite has 391 offline and 53 live tests. On the final check (a fresh clone of the submission repo, 2026-10-14, before the Phase 6 stretch features), all 277 offline and 51 live tests passed. The live suites check:
 - the agent picks the right tool and cites the expected source (`tests/live/test_agent_live.py`, `test_tools_live.py`);
 - the guard refuses every prompt in the adversarial list and passes the normal, follow-up and greeting lists (`test_guard_live.py`, lists in `tests/security_prompts.py`);
 - the helper and Jev behave as calibrated (`test_rag_models.py`).

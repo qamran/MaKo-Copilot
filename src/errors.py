@@ -38,8 +38,19 @@ def describe_error(error: BaseException) -> str:
 
 def is_model_unavailable(error: BaseException) -> bool:
     """A blocked, withdrawn or unknown model (#55): only then is the fallback answer model worth a try. Rate limits,
-    timeouts, credits and server errors would fail the same way on the next model, or cost twice."""
-    return friendly_error(error) in (DENIED, UNAVAILABLE)
+    timeouts, credits and server errors would fail the same way on the next model, or cost twice. Narrower than the
+    DENIED/UNAVAILABLE messages: a moderation 403 or a context-length 400 is about the input, and re-sending that input
+    to another provider would be wrong (final review 7.10)."""
+    if not isinstance(error, openai.APIStatusError):
+        return False
+    text = str(getattr(error, "message", "")).lower()
+    if error.status_code == 404:
+        return True
+    if error.status_code == 403:
+        return not any(word in text for word in ("moderation", "flagged"))
+    if error.status_code == 400:
+        return any(word in text for word in ("not a valid model", "model_not_found", "no endpoints", "is not available"))
+    return False
 
 
 def friendly_error(error: BaseException) -> str:

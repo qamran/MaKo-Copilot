@@ -21,3 +21,12 @@ def test_async_clients_are_guarded_too(no_model_network):
     with pytest.raises(RuntimeError, match="unmocked network call"):
         asyncio.run(_async_get())
     no_model_network.clear()
+
+
+def test_jev_http_stack_is_guarded_too(no_model_network):
+    """Final review 7.10: langchain_typesafe uses httpx2, a separate stack the first guard missed."""
+    import httpx2
+
+    with pytest.raises(RuntimeError, match="unmocked network call"):
+        httpx2.Client().get("https://openrouter.ai/api/v1/systemone")
+    no_model_network.clear()

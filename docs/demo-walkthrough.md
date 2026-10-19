@@ -40,6 +40,6 @@ The embedding calls to OpenRouter make each search take about 9–21 s. For a li
 
 ## If something fails live
 
-- "OpenRouter refused this model" or "not available for your OpenRouter key": the key cannot use that model. Pick another answer model in the sidebar; for the helper or decision model, change `.env` (see the [README](../README.md#models)) and restart the app.
+- "OpenRouter refused this model" or "not available for your OpenRouter key": the key cannot use that model, and for the answer model the automatic fallback (`ANSWER_FALLBACK_MODEL`) failed too. Pick another answer model in the sidebar; for the helper or decision model, change `.env` (see the [README](../README.md#models)) and restart the app.
 - "Input check limited to pattern rules": Jev was unreachable, so only the heuristics decided.
 - "The knowledge base is empty": run `uv run python -m src.rag.sources`, then `uv run python -m src.rag.ingest`.
