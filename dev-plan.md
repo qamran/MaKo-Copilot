@@ -7,10 +7,15 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. Done 2026-10-19: 7.10, the three Sprint 1 review gaps (#55–#57), and 7.11, the documentation set (#58).
-1. Done 2026-10-16: smoke run of the app (Playwright, headless Edge) through the demo walkthrough; every step behaved as described, answers 7–46 s (`docs/demo-walkthrough.md` › Timing); README screenshot 01 retaken.
-2. **Schedule the project review** (course brief `125.md` › Submission). The project is complete.
-3. Optional: the 6.7 review minors (Deferred review findings), e.g. one embedding call per search instead of one per query.
+Done up to 2026-10-19: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57) and 7.11 (documentation set mirroring Sprint 1, #58). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
+
+1. **Schedule the project review** (course brief `125.md` › Submission). The project is complete; `docs/presentation-guide.md` is the preparation.
+2. **Small follow-ups found while writing the docs** (none blocks the review; each needs an issue first):
+   - `tests/test_validation.py`: `test_edifact_paste_above_the_edifact_limit_is_rejected` and `test_prose_around_an_edifact_paste_must_fit_the_normal_limit` pass without reaching the EDIFACT length checks (inputs have fewer than 3 segments); give them real segments (`docs/testing-results.md` › gaps).
+   - `RETRIEVAL_K` only reaches the eval scripts, not the app's slider; `RetrievalOptions.min_score` still defaults to e5's 0.75 (the app passes 0.5) (`docs/default-settings.md`).
+   - Run all 53 live tests once and record the result (the last recorded full run is 51/51; the Qwen and fallback live tests passed on their own).
+   - ÜT in `CONTEXT.md` ("Übertragungstag") vs the agent prompt ("Übermittlungstag"): the sources only define it as "Tag des Empfangs der Übertragungsdatei"; the user decides which wording is right.
+3. Optional: the review minors under Deferred review findings (e.g. one embedding call per search instead of one per query).
 
 ---
 
