@@ -427,7 +427,7 @@ User message
 - `st.chat_input` / `st.chat_message` for the chat, with the answer streamed.
 - `st.status` during the guard and agent steps, as the progress indicator.
 - Three expanders under every answer: **Tool calls**, **RAG steps**, **Fundstellen**, so every answer surfaces its sources and tool calls.
-- A sidebar with the RAG toggles, the answer-model switch, example prompts, session cost, and JSON/Markdown export (`st.download_button`).
+- A welcome message with a grid of example prompts on the empty chat (they move to the sidebar once the chat starts), and a sidebar with the RAG toggles, the answer-model switch, session cost, and JSON/Markdown export (`st.download_button`).
 - `st.cache_resource` for the vector store, BM25 index and model clients, so a Streamlit rerun does not reload them.
 
 **Speed:** with Qwen, an answer takes about 10–45 s; refusals about 7 s ([README › Known limitations](../README.md#known-limitations)).

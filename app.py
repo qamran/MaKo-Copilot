@@ -163,12 +163,14 @@ def render_sources(results) -> None:
             st.caption(c.text[:800])
 
 
+def choose_example(index: int) -> None:
+    # A callback runs before the rerun, so the welcome grid is already gone when the example's turn starts.
+    st.session_state.pending_example = examples.example_prompt(index)
+
+
 with st.sidebar:
     st.info("Operational help, not legal advice. The cited PDF is binding.")
-    st.subheader("Try an example")
-    for i, (label, _) in enumerate(examples.EXAMPLES):
-        if st.button(label, key=f"example_{i}", width="stretch"):
-            st.session_state.pending_example = examples.example_prompt(i)
+    examples_box = st.container()  # filled at the end, once this run's turn is in the history
     st.subheader("Model")
     answer_model = st.selectbox("Answer model", config.answer_model_choices(config.get_settings()), key="answer_model")
     st.subheader("Retrieval")
@@ -337,9 +339,21 @@ if "limiter" not in st.session_state:
 if "session_id" not in st.session_state:
     st.session_state.session_id = uuid.uuid4().hex[:12]
 
+welcome = st.empty()
+if not st.session_state.messages and "pending_example" not in st.session_state:
+    with welcome.container():
+        with st.chat_message("assistant"):
+            st.markdown("Hi! I am the MaKo Copilot. Ask me about GPKE, WiM and MaBiS processes and deadlines, "
+                        "check a MaLo-ID, or paste an EDIFACT message. Try one of these to get started:")
+        columns = st.columns(3)
+        for i, (label, _) in enumerate(examples.EXAMPLES):
+            columns[i % 3].button(label, key=f"welcome_example_{i}", width="stretch", on_click=choose_example, args=(i,))
+
 raw = st.chat_input(
     "Ask about MaKo processes, deadlines or messages…", submit_mode="disable", max_chars=validation.MAX_EDIFACT_CHARS
-) or st.session_state.pop("pending_example", None)  # a sidebar example takes the same path as typed input
+) or st.session_state.pop("pending_example", None)  # an example takes the same path as typed input
+if raw:
+    welcome.empty()  # a typed first question replaces the welcome grid
 started = time.perf_counter()
 checked = validation.check_input(raw) if raw else None
 if checked and not checked.ok and checked.reason != "empty":
@@ -353,4 +367,9 @@ elif checked and checked.ok:
     else:
         run_turn(checked.text, checked.is_edifact, started)
 
+if st.session_state.messages:  # an empty chat shows the examples as a grid in the main area instead
+    with examples_box:
+        st.subheader("Try an example")
+        for i, (label, _) in enumerate(examples.EXAMPLES):
+            st.button(label, key=f"example_{i}", width="stretch", on_click=choose_example, args=(i,))
 render_usage_box()

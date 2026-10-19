@@ -1,4 +1,4 @@
-"""Example prompts for the sidebar: one per capability, so a first-time user (or a grader) sees what the copilot does."""
+"""Example prompts (a welcome grid on the empty chat, then the sidebar): one per capability, so a first-time user (or a grader) sees what the copilot does."""
 
 from pathlib import Path
 

@@ -13,9 +13,9 @@ The app starts at **`app.py`** in the project root. It's a Streamlit app, and th
 1. **Page setup**: `st.set_page_config(page_title="MaKo Copilot", page_icon="⚡")`.
 2. **Settings check**: `config.get_settings()` reads `.env`. If `OPENROUTER_API_KEY` is missing or empty, the page shows one error line and stops. You never see a pydantic traceback.
 3. **Cached resources**: six functions marked `@st.cache_resource` build the heavy objects once: the vector store, the BM25 index, one agent per answer model, the query rewriter, the relevance grader and the input guard (table in section 2).
-4. **Sidebar**: the disclaimer, the example buttons, the answer-model switch, the four retrieval toggles, the "Passages per search" slider, and an empty `usage_box` container that is filled at the very end.
+4. **Sidebar**: the disclaimer, an empty `examples_box` container (filled at the end with the example buttons once a conversation exists), the answer-model switch, the four retrieval toggles, the "Passages per search" slider, and an empty `usage_box` container that is filled at the very end.
 5. **Chat history**: every earlier message in `st.session_state.messages` is drawn again, with its tool cards, RAG steps, sources and usage line.
-6. **New input**: `st.chat_input(...)`, or a waiting example from the sidebar. It is checked by `validation.check_input()`, counted by the rate limiter, and then answered by `run_turn()`.
+6. **Welcome and new input**: while the chat is empty, a welcome message and a 3-column grid of example buttons (keys `welcome_example_N`), drawn in an `st.empty()` slot that is cleared as soon as a turn starts. Then `st.chat_input(...)`, or a waiting example (set by the button's `choose_example` callback). It is checked by `validation.check_input()`, counted by the rate limiter, and then answered by `run_turn()`.
 7. **Usage box**: `render_usage_box()` runs last, so the session totals and the export already include the turn that just finished.
 
 All the logic lives in `src/`. `app.py` only draws the page and calls into `src/`, as `CLAUDE.md` requires.
@@ -50,7 +50,7 @@ Sprint 1 split the page into `sections/` files. This app is one chat, so all UI 
 
 | Part of the page | Code in `app.py` | What it draws |
 |---|---|---|
-| Sidebar | the `with st.sidebar:` block | Disclaimer, **Try an example** buttons, **Answer model** select box, toggles for **Query rewriting**, **Metadata filters**, **Hybrid search** and **Relevance grading (Jev)**, the **Passages per search** slider (3–12, default 6), and the `usage_box` placeholder |
+| Sidebar | the `with st.sidebar:` block | Disclaimer, the `examples_box` placeholder (**Try an example** buttons once a conversation exists), **Answer model** select box, toggles for **Query rewriting**, **Metadata filters**, **Hybrid search** and **Relevance grading (Jev)**, the **Passages per search** slider (3–12, default 6), and the `usage_box` placeholder |
 | Usage and export | `render_usage_box()` | Session tokens and cost (`st.metric`), and two download buttons: **Conversation as JSON** and **Conversation as Markdown** |
 | Chat history | the `for message in st.session_state.messages:` loop | Each earlier message: an optional fallback note, the text (or an `st.error` for a failed turn), then the three expanders and the usage caption |
 | Tool cards | `render_tool_cards(tools)` | The **Tool calls (n)** expander: per call the tool name, its duration, its input (`st.json`) and its output. An EDIFACT result gets a segment table (`st.dataframe`). A `search_kb` call only gets one line, because its details are in the next expander |
@@ -402,7 +402,7 @@ src/rag/ingest.py main()
 | | `errors.py` | Turns provider errors into one friendly sentence; decides when a fallback is worth it |
 | | `observability.py` | Token usage and cost per turn, and the JSON log |
 | | `export.py` | The conversation as JSON or Markdown, without passage texts |
-| | `examples.py` | The sidebar's example prompts |
+| | `examples.py` | The example prompts (welcome grid, then sidebar) |
 | RAG at question time | `rag/search_tool.py` | The `search_kb` tool: arguments, citation numbers, `RagContext` |
 | | `rag/retriever.py` | The pipeline: filters, multi-query, vector + BM25, RRF, grading, per-step cap |
 | | `rag/query_translation.py` | The helper model rewrites a question into 3 search queries |

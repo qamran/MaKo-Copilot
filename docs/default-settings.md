@@ -119,7 +119,7 @@ Embedding calls are not counted in the cost display.
 | Shown to every user | Only in code, `.env` or logs |
 |---|---|
 | The disclaimer "Operational help, not legal advice" (sidebar and page caption) | Temperature, timeouts, retries, step limit |
-| Sidebar: answer model, the four retrieval switches, passages per search, example prompts | The helper model, Jev, the embedding model and its pinned providers |
+| Sidebar: answer model, the four retrieval switches, passages per search, example prompts (welcome grid, then sidebar) | The helper model, Jev, the embedding model and its pinned providers |
 | Per answer: tokens, cost and models used; in the sidebar, session tokens and cost and the JSON / Markdown export | The price table |
 | Tool calls: name, arguments, result, duration | The thresholds (`min_score`, `min_grade`, guard thresholds) |
 | RAG steps: queries, filters, hits per method, Jev grades, RRF ranks, how many passages were dropped or capped, and any skipped step | The guard's injection and off-topic scores (logged in `logs/turns.jsonl`, metadata only, never the message text) |

@@ -424,7 +424,7 @@ def test_example_button_runs_a_turn_like_typed_input(app_env):
 
     app_env.add_documents([CHUNK], ids=["g:00000"])
     at = AppTest.from_file("../app.py", default_timeout=30).run()
-    at.sidebar.button(key="example_0").click().run()
+    at.button(key="welcome_example_0").click().run()
     assert not at.exception
     assert at.session_state.messages[0]["content"] == example_prompt(0)
     assert len(at.chat_message) == 2
@@ -435,7 +435,7 @@ def test_example_button_respects_the_rate_limit(app_env, monkeypatch):
 
     monkeypatch.setattr(validation.RateLimiter, "allow", lambda self: 42.0)
     at = AppTest.from_file("../app.py", default_timeout=30).run()
-    at.sidebar.button(key="example_1").click().run()
+    at.button(key="welcome_example_1").click().run()
     assert "42" in at.warning[0].value
     assert len(at.chat_message) == 0
 
@@ -443,9 +443,31 @@ def test_example_button_respects_the_rate_limit(app_env, monkeypatch):
 def test_example_click_is_used_once(app_env):
     app_env.add_documents([CHUNK], ids=["g:00000"])
     at = AppTest.from_file("../app.py", default_timeout=30).run()
-    at.sidebar.button(key="example_0").click().run()
+    at.button(key="welcome_example_0").click().run()
     at.run()  # a plain rerun (e.g. a toggle) must not ask the example again
     assert len([m for m in at.session_state.messages if m["role"] == "user"]) == 1
+
+
+def test_empty_chat_shows_the_examples_as_a_grid_in_the_main_area(app_env):
+    from src.examples import EXAMPLES
+
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    assert {f"welcome_example_{i}" for i in range(len(EXAMPLES))} <= {b.key for b in at.main.button}
+    assert not [b for b in at.sidebar.button if "example" in b.key]
+    assert len(at.chat_message) == 1  # the welcome message, not stored in the history
+    assert at.session_state.messages == []
+
+
+def test_examples_move_to_the_sidebar_once_the_chat_has_started(app_env):
+    from src.examples import EXAMPLES
+
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    at.button(key="welcome_example_0").click().run()  # no extra rerun: the sidebar has them right after the first answer
+    assert not [b for b in at.main.button if "example" in b.key]
+    assert {f"example_{i}" for i in range(len(EXAMPLES))} <= {b.key for b in at.sidebar.button}
+    at.sidebar.button(key="example_2").click().run()  # still usable mid-conversation (demo walkthrough)
+    assert len([m for m in at.session_state.messages if m["role"] == "user"]) == 2
 
 
 def test_pasted_message_reaches_the_model_delimited(app_env, monkeypatch):

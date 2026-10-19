@@ -128,7 +128,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
-| **Answer** | A Streamlit chat with three expanders under every answer: **Tool calls** (tool, input, result, duration), **RAG steps** and **Fundstellen**. A status line shows progress while a turn runs ("Checking input…", "Running search_kb…"). The sidebar holds example prompts, the answer-model switch, retrieval toggles, the `k` slider, usage and cost, and export. |
+| **Answer** | A Streamlit chat with three expanders under every answer: **Tool calls** (tool, input, result, duration), **RAG steps** and **Fundstellen**. A status line shows progress while a turn runs ("Checking input…", "Running search_kb…"). The empty chat shows a welcome message with a grid of example prompts (later in the sidebar). The sidebar holds the answer-model switch, retrieval toggles, the `k` slider, usage and cost, and export. |
 | **Implemented in** | `app.py` (`render_tool_cards`, `render_rag_steps`, `render_sources`, `render_usage_box`, `st.status`, `st.write_stream`) |
 | **Documented in** | [README › How it works](../README.md#how-it-works); dev-plan Decisions D7 (UI layout); CW |
 | **Evidence** | Playwright smoke run 2026-10-16 (DW › Timing): every step behaved as described, with 4 expanders per answer; [screenshots](screenshots/) |
@@ -176,12 +176,12 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
-| **Answer** | "Try an example" buttons in the sidebar: a German and an English knowledge-base question, the ID check, the deadline, and a pasted APERAK. They take the same input path as typed questions. A [demo walkthrough](demo-walkthrough.md) explains what each step shows. |
-| **Implemented in** | `src/examples.py` (`EXAMPLES`, `example_prompt`); sidebar in `app.py` |
+| **Answer** | Example buttons, as a grid under the welcome message while the chat is empty and under "Try an example" in the sidebar afterwards: a German and an English knowledge-base question, the ID check, the deadline, and a pasted APERAK. They take the same input path as typed questions. A [demo walkthrough](demo-walkthrough.md) explains what each step shows. |
+| **Implemented in** | `src/examples.py` (`EXAMPLES`, `example_prompt`); welcome grid and sidebar in `app.py` |
 | **Documented in** | dev-plan task 7.5; DW |
 | **Evidence** | Smoke run 2026-10-16 (DW › Timing) |
 | **Tests** | `tests/test_examples.py` (3); `tests/test_app.py` (`test_example_button_runs_a_turn_like_typed_input`, `test_example_button_respects_the_rate_limit`, `test_example_click_is_used_once`) |
-| **Demo** | Click any sidebar example |
+| **Demo** | Click any example button |
 
 ### Medium #1 — Multi-model support
 

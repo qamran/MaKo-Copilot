@@ -1,7 +1,7 @@
 # Demo walkthrough
 
 About 10 minutes. Start from a built knowledge base (`uv run python -m src.rag.ingest`), then run `uv run streamlit run app.py`.
-Steps 1, 2, 4, 5 and 6 are also buttons under **Try an example** in the sidebar.
+Steps 1, 2, 4, 5 and 6 are also example buttons: in a grid under the welcome message while the chat is empty, and under **Try an example** in the sidebar once a conversation has started.
 
 | # | Input | What happens | Point at | Pinned by |
 |---|---|---|---|---|

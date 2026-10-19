@@ -47,7 +47,7 @@ From the [design spec](superpowers/specs/2026-10-13-mako-copilot-design.md) §1:
 
 ### User flow
 
-1. **Ask or paste.** Type a question in German or English, paste an EDIFACT message (with or without a question in front), or click one of five **Try an example** buttons in the sidebar. An example takes the same path as typed input.
+1. **Ask or paste.** Type a question in German or English, paste an EDIFACT message (with or without a question in front), or click one of five example buttons (a grid under the welcome message while the chat is empty, then **Try an example** in the sidebar). An example takes the same path as typed input.
 2. **Input checks.** Empty input is ignored; text over 4,000 characters (20,000 for an EDIFACT paste) is rejected; invisible characters are stripped; at most 20 messages per 5 minutes per session.
 3. **Input guard.** DE/EN pattern rules plus one Jev request: is this an injection attempt, and is it on topic? Injections and off-topic questions get a friendly refusal and never reach the agent's history. Greetings and short follow-ups are allowed. If Jev is unreachable, the pattern rules decide alone, and the answer says so.
 4. **Agent.** The answer model picks the tools:
@@ -70,7 +70,7 @@ One chat page with a sidebar (design decision D7, layout A).
 
   A caption under each answer shows its tokens, cost and models.
 - **Progress:** a status line while a turn runs: "Checking input…", "Thinking…", "Running *tool*…", then "Done · *n* tool calls" or "Refused".
-- **Sidebar, top to bottom:** the disclaimer; **Try an example** (MaLo question in German, APERAK Z29 in English, ID check, MSB change deadline, pasted APERAK); **Answer model** (`openai/gpt-6-luna`, `anthropic/claude-haiku-4.5`, `anthropic/claude-sonnet-5.5`); **Retrieval** toggles (query rewriting, metadata filters, hybrid search, Jev grading) and a **Passages per search** slider (3–12); **Usage** (session tokens and cost); **Export** (conversation as JSON or Markdown, once there is a conversation).
+- **Sidebar, top to bottom:** the disclaimer; **Try an example**, once a conversation exists (on the empty chat the same buttons form a grid under the welcome message: MaLo question in German, APERAK Z29 in English, ID check, MSB change deadline, pasted APERAK); **Answer model** (`openai/gpt-6-luna`, `anthropic/claude-haiku-4.5`, `anthropic/claude-sonnet-5.5`); **Retrieval** toggles (query rewriting, metadata filters, hybrid search, Jev grading) and a **Passages per search** slider (3–12); **Usage** (session tokens and cost); **Export** (conversation as JSON or Markdown, once there is a conversation).
 
 The values used when nothing is changed are listed in [default-settings.md](default-settings.md). The [demo walkthrough](demo-walkthrough.md) shows each feature step by step; screenshots are in `docs/screenshots/`.
 
