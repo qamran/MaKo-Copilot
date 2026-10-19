@@ -35,7 +35,7 @@ The embedding calls to OpenRouter make each search take about 9–21 s. For a li
 ## Optional extras
 
 - Paste `data/demo/mscons_falsche_segmentanzahl.edi`: `explain_edifact` reports the wrong `UNT` segment count.
-- After step 2, ask the follow-up "und für MSCONS?": it passes the input guard, because the previous question is part of the guard's input.
+- **Follow-up question (conversation history).** Ask "Welche Prüfidentifikatoren gibt es für UTILMD Anmeldungen?", then the follow-up "und für MSCONS?". The follow-up only makes sense with the first question: it passes the input guard because the previous question is part of the guard's input, and the agent gets the earlier turn as history. In the run of 2026-10-19 the first answer listed 55001, 55077, 55042 and others; the follow-up answered that MSCONS has no Prüfidentifikatoren for an Anmeldung and listed the meter-reading ones instead (31530, 31570, …). About 60 s per answer (three searches each). Same pair as `FOLLOW_UPS` in `tests/security_prompts.py`.
 - Paste 4,001 characters of plain text: rejected with the limit. An EDIFACT paste may be up to 20,000 characters.
 
 ## If something fails live
