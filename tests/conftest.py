@@ -2,6 +2,42 @@ import pytest
 
 from src.config import get_settings
 
+MODEL_HOSTS = ("openrouter.ai", "api.openai.com", "api.anthropic.com")
+
+
+@pytest.fixture(autouse=True)
+def no_model_network(request, monkeypatch):
+    """Sprint 1 review (#57): a forgotten mock must fail the test, not bill a request. Offline tests may not reach a
+    model provider; the call raises, and the test fails at teardown even if a client library swallowed the exception
+    (the openai client wraps it into a connection error and retries)."""
+    calls: list[str] = []
+    if request.node.get_closest_marker("live"):
+        yield calls
+        return
+    import httpx
+
+    def blocked(req) -> bool:
+        host = req.url.host
+        return any(host == h or host.endswith("." + h) for h in MODEL_HOSTS)
+
+    def refuse(req):
+        calls.append(f"{req.method} {req.url.host}{req.url.path}")
+        raise RuntimeError(f"unmocked network call in an offline test: {req.method} {req.url.host}{req.url.path}")
+
+    sync_send, async_send = httpx.HTTPTransport.handle_request, httpx.AsyncHTTPTransport.handle_async_request
+
+    def handle(self, req):
+        return refuse(req) if blocked(req) else sync_send(self, req)
+
+    async def handle_async(self, req):
+        return refuse(req) if blocked(req) else await async_send(self, req)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle_async)
+    yield calls
+    if calls:
+        pytest.fail(f"unmocked network call(s) in an offline test: {calls}")
+
 
 @pytest.fixture
 def api_key_env(monkeypatch):
