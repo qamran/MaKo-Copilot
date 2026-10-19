@@ -104,26 +104,7 @@ flowchart TD
 
 ## Requirement map
 
-| Requirement | Where |
-|---|---|
-| Knowledge base, embeddings, chunking, similarity search | `src/rag/ingest.py`, `chunking.py`, `embeddings.py`, `store.py`, `retriever.py` |
-| Query translation | `src/rag/query_translation.py` (multi-query; sidebar toggle) |
-| Structured retrieval | `search_kb` filter arguments filled by the agent (`src/rag/search_tool.py`, `retriever.py`) |
-| ≥ 3 tool calls | `src/tools/ids.py`, `deadlines.py`, `edifact.py` (plus `search_kb`) |
-| Domain prompts and security | `src/agent.py` (system prompt), `src/security/` |
-| LangChain + OpenRouter | `src/llm.py`, `src/agent.py` |
-| Error handling, input validation | `src/errors.py`, `src/security/validation.py`, `app.py` |
-| UI: sources, tool results, progress | `app.py` (expanders under each answer, `st.status` while a turn runs) |
-| *Easy:* source citations; interactive help | `[n]` citations mapped to **Fundstellen**; sidebar example prompts (`src/examples.py`) |
-| *Easy:* visualisation of the RAG process | **RAG steps** expander |
-| *Medium:* prompt-injection protection | `src/security/injection.py` |
-| *Medium:* token usage and cost | `src/observability.py`, sidebar **Usage** |
-| *Medium:* logging | `src/observability.py` (`log_turn`) |
-| *Medium:* multi-model support | sidebar **Answer model** (`src/config.py` `ANSWER_MODELS`, `src/llm.py`) |
-| *Easy/Medium:* conversation export (JSON, Markdown) | `src/export.py`, sidebar **Export** (sources and tool calls included, passage texts left out) |
-| *Hard:* hybrid search | `src/rag/bm25.py`, `retriever.py` (RRF) |
-| *Hard:* multi-language | answers in the question's language (DE/EN) over a German KB |
-| *Hard:* evaluation of the RAG system | RAGAs with a Claude Sonnet 5.5 judge: `eval/`, [docs/evaluation.md](docs/evaluation.md) |
+[docs/requirements-map.md](docs/requirements-map.md) lists every core and optional requirement from the task description with its status (done, partial, not done), the code that implements it and where to see it, plus the features built beyond the brief. In short: all core requirements are done; optional tasks: 4 of 4 easy, 4 of 10 medium done and 3 partial, 3 of 7 hard (hybrid search, multi-language, RAG evaluation).
 
 **Where to see sources and tool calls:** every answer has three expanders:
 - **Tool calls**: tool, input, result, duration;
