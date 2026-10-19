@@ -134,7 +134,7 @@ The sidebar shows the session's tokens and cost.
 
 ## Evaluation
 
-The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 English), with `anthropic/claude-sonnet-5.5` as the judge. Method, per-question results and limitations: [docs/evaluation.md](docs/evaluation.md).
+The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 English), with `anthropic/claude-sonnet-5.5` as the judge. Method, per-question results and limitations: [docs/evaluation.md](docs/evaluation.md). Whether the judge actually separates good from bad answers, with the measured spread: [Does the judge discriminate?](docs/evaluation.md#does-the-judge-discriminate).
 
 | Run | Faithfulness | Answer relevancy | Context precision | Context recall |
 |---|---|---|---|---|

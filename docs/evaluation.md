@@ -133,6 +133,40 @@ The goal of the work, precision above 0.71 with recall 1.00, is half met: **prec
 - **The ingest did not get faster:** 67 min with Qwen against about an hour with e5. PDF extraction and chunking, not embedding, take most of the time, and the ingest's Python worker still held about 950 MB. Searches, the app and the evaluation no longer load e5.
 - **Money:** about $0.03 for the re-embed; per search negligible.
 
+### Does the judge discriminate?
+
+A judge is only useful if its scores separate good answers from bad ones (Sprint 1 review). The spread below comes from the 7 committed runs × 15 questions; `uv run python -m eval.judge_spread` reproduces it from `eval/results/*.json` without new judge calls.
+
+| Metric | Scores | Min | Max | Std. dev. | At 1.00 | Below 0.5 |
+|---|---|---|---|---|---|---|
+| Faithfulness | 105 | 0.00 | 1.00 | 0.17 | 89 | 2 |
+| Answer relevancy | 105 | 0.70 | 1.00 | 0.05 | 2 | 0 |
+| Context precision | 105 | 0.00 | 1.00 | 0.29 | 57 | 25 |
+| Context recall | 105 | 0.00 | 1.00 | 0.15 | 101 | 2 |
+
+**What separates:**
+- **Context precision** spreads the most (std. dev. 0.29, 25 scores below 0.5). It tracked every ranking change: 0.65 with sibling steps ranked above the right one, 0.81–0.91 after reranking.
+- **Faithfulness and context recall** sit at 1.00 most of the time, so they are not graded scales. Their low scores fall exactly on the real failures:
+  - the confidently wrong deadline for `wim-geraeteuebernahme-angebot` (runs 4 and 5) scored **0.00 / 0.00**;
+  - the baseline answer that contradicted its source (`gpke-lfa-schweigen`) scored 0.60 / 0.50;
+  - the baseline answers with an added "unverzüglich", a wrong ÜT expansion or the wrong language scored 0.50–0.75.
+
+  The four baseline cases were checked by hand (see [What the baseline found](#what-the-baseline-found)); the later 0.67–0.75 scores were not all inspected.
+
+**What does not separate:**
+- **Answer relevancy** never fell below 0.70 (std. dev. 0.05). It rated the wrong-deadline answer 0.88 and 0.94: the answer was on topic, just wrong.
+- Its scale also depends on the embedding model (0.86 with Qwen, 0.93 with e5 for the same answers).
+
+So answer relevancy is reported, but no decision in this project rests on it. Decisions rest on faithfulness and recall (is it right and supported?) and on precision (is it ranked first?).
+
+**Constraint vs decision:**
+- **The constraint:** the course key's allow-list decides which models can be called at all.
+- **The engineering decision** is everything else:
+  - a judge from **another model family** than the answer model (`claude-sonnet-5.5` judging `gpt-6-luna`), against self-preference;
+  - **claim-by-claim metrics** instead of a 1–5 score: faithfulness splits the answer into statements and checks each one, so a single wrong deadline costs the whole answer instead of disappearing in a "4/5";
+  - a **probe** with RAGAs' exact request shape before the first run.
+- Jev's relevance grading, the other model that scores in this project, uses an **anchored rubric**: four levels, each described ("unrelated", "same topic but does not help", "contains part of the answer", "answers the question directly"). Its thresholds were calibrated on measured grades (Decisions › Retrieval thresholds).
+
 ### What we would change next
 
 1. **Measure variance:** run each configuration two or three times and compare averages, so single-question swings stop looking like effects.
