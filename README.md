@@ -102,6 +102,23 @@ flowchart TD
 - **Errors:** provider failures are shown as friendly messages (`src/errors.py`).
 - **Logs:** `logs/turns.jsonl` holds metadata only, never message text or keys.
 
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Project documentation](docs/project-documentation.md) | overview, goals, users, features, requirements tracker, decisions log, known limitations |
+| [Requirements map](docs/requirements-map.md) | where each requirement is implemented, documented and proven (code, docs, live evidence, tests, demo) |
+| [Technical documentation](docs/technical-documentation.md) | architecture, files and functions, configuration, security, dependencies, changelog |
+| [Code walkthrough](docs/code-walkthrough.md) | a guided tour from `app.py`; every click followed through the code |
+| [Core concepts](docs/core-concepts.md) | study guide: RAG, embeddings, hybrid search, reranking, tool calling, security, evaluation, glossary |
+| [Default settings](docs/default-settings.md) | every default value and why, checked against the code by script |
+| [Testing results](docs/testing-results.md) | test strategy, inventory, measured coverage, live checks, gaps |
+| [Evaluation](docs/evaluation.md) | the RAGAs runs, what moved and why, whether the judge discriminates |
+| [Embedding-model decision](docs/embedding-model-decision.md) | local e5 vs Qwen via OpenRouter, the problems, how decisions are made |
+| [Reflection](docs/reflection.md) | failure modes, edge cases, improvements |
+| [Demo walkthrough](docs/demo-walkthrough.md) and [presentation guide](docs/presentation-guide.md) | the demo script with timings; talking points and likely questions |
+| [dev-plan.md](dev-plan.md) | plan, progress, decisions, risks, deferred review findings |
+
 ## Requirement map
 
 [docs/requirements-map.md](docs/requirements-map.md) lists every core and optional requirement from the task description with its status (done, partial, not done), the code that implements it and where to see it, plus the features built beyond the brief. In short: all core requirements are done; optional tasks: 4 of 4 easy, 4 of 10 medium done and 3 partial, 3 of 7 hard (hybrid search, multi-language, RAG evaluation).
@@ -185,7 +202,7 @@ The knowledge base uses public documents only; [`data/raw/SOURCES.md`](data/raw/
 See [docs/reflection.md](docs/reflection.md) for the full discussion. In short:
 - Jev thresholds are specific to `typesafe/jev-1.13`, and `langchain-typesafe` is an alpha library.
 - The rate limit is per browser session and resets on reload. Over-long messages are rejected before they count.
-- PDF extraction leaves `<br>` and `<mark>` tags in some passage texts.
+- PDF extraction is not perfect: one WiM table with merged header cells and picture-text blocks are chunked as plain text, and a heading such as "UTILMD- Nachrichtenbeschreibung" keeps a split word (HTML tags and words split at a table-cell line break are cleaned up since chunker v4 and v7).
 - The KB is German only: English questions get English answers built from German sources.
 - Answer quality is measured on 15 questions only, by one LLM judge (see [docs/evaluation.md](docs/evaluation.md) › Limitations).
 - Speed: with embeddings via OpenRouter, an answer takes about 10–45 s (smoke run 2026-10-16: 12 s for an ID check, 22–25 s for a knowledge-base question, 46 s for a pasted APERAK with two searches); refusals take about 7 s.

@@ -1,0 +1,136 @@
+# Default Settings
+
+> Which settings the MaKo Copilot uses by default, the normal user experience, and why. There is no developer mode: everyone sees the same sidebar, with the answer model, four retrieval switches and the number of passages. Everything else (temperature, timeouts, thresholds, the embedding provider, prices) lives in code or in `.env` and is never shown. Issue [#58](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5/issues/58).
+>
+> **Last updated:** 2026-10-19 · Values checked against the code by script on that date.
+
+The script imported `src.config`, `src.llm`, `src.agent`, `src.observability`, `src/rag/*` and `src/security/*`, built the clients without calling them, and read the sidebar widgets from `app.py`. The `.env` on that date set only `OPENROUTER_API_KEY`, so every value below is the code default. The reasons come from the Decisions table in [dev-plan.md](../dev-plan.md).
+
+## Main calls (the answer)
+
+| Setting | Default | Where | Why |
+|---|---|---|---|
+| Answer model | `openai/gpt-6-luna` | `Settings.answer_model` in `src/config.py` | Cheap ($0.10 / $0.50 per 1M tokens, about $0.0005 per ID-check question) and verified with German tool calls (D2). The first choice, `anthropic/claude-haiku-5.5`, is blocked by the course key's guardrail |
+| Fallback answer model | `anthropic/claude-haiku-4.5` | `Settings.answer_fallback_model` | Another provider family, so one provider's outage or guardrail change does not hit both; about $0.009 per question; verified with the course key by a live test (7.10, #55). See [Fallback order](#fallback-order) |
+| Agent | one `create_agent` with 4 tools: `search_kb`, `validate_id`, `calc_deadline`, `explain_edifact` | `TOOLS` in `src/agent.py` | Least code that fits the budget (Agent architecture, option A) |
+| Step limit | 12 | `MAX_STEPS` in `src/agent.py` (LangGraph `recursion_limit`) | Caps agent loops and their cost (Risks › cost blow-up). When it is hit, the answer ends with "Stopped: the agent hit its step limit…" |
+| Temperature | 0.2 | `get_chat_model()` in `src/llm.py` | Same value for helper and answer model; no reason is recorded in the Decisions |
+| Request timeout | 60 seconds | `get_chat_model()` | A slow call ends with a friendly error instead of hanging |
+| Retries | 2 | `get_chat_model()` | Retries by the OpenAI client within one call; no reason beyond that is recorded |
+| Streaming usage | on (`stream_usage=True`) | `get_chat_model()` | Token counts arrive with the stream, so each answer can show its tokens and cost |
+| Gateway | `https://openrouter.ai/api/v1`, header `X-Title: MaKo Copilot` | `OPENROUTER_BASE_URL` in `src/llm.py` | Course requirement: every call goes through OpenRouter |
+
+### Fallback order
+
+`answer_models_with_fallback()` in `src/config.py` puts the selected model first and one backup after it:
+
+| Selected in the sidebar | Tried next |
+|---|---|
+| `openai/gpt-6-luna` | `anthropic/claude-haiku-4.5` |
+| `anthropic/claude-haiku-4.5` | `openai/gpt-6-luna` (the fallback cannot back itself up, so the default takes its place) |
+| `anthropic/claude-sonnet-5.5` | `anthropic/claude-haiku-4.5` |
+
+The backup is tried only when the first model is blocked, withdrawn or unknown (OpenRouter 403, 404, or 400 for an unknown model), and only before any text or tool call was streamed, so nothing runs twice. Rate limits, timeouts, credit errors and server errors are not retried: they would fail the same way or cost twice (Decisions › Fallback answer model).
+
+## User choices in the sidebar
+
+Everyone sees and can change these.
+
+| Setting | Default | Where | Options |
+|---|---|---|---|
+| Answer model | `openai/gpt-6-luna` | `st.selectbox("Answer model", …)` in `app.py`, filled by `answer_model_choices()` | `openai/gpt-6-luna`, `anthropic/claude-haiku-4.5`, `anthropic/claude-sonnet-5.5` (`ANSWER_MODELS` in `src/config.py`). Only the answer model can be switched: the helper model and Jev stay fixed because their prompts and thresholds were tuned for them (6.3) |
+| Query rewriting (multi-query) | on | `st.toggle(…, value=True)` | on, off |
+| Metadata filters | on | `st.toggle(…, value=True)` | on, off |
+| Hybrid search (BM25 + vector) | on | `st.toggle(…, value=True)` | on, off |
+| Relevance grading (Jev) | on | `st.toggle(…, value=True)` | on, off |
+| Passages per search (k) | 6 | `st.slider(…, min_value=3, max_value=12, value=6)` | 3 to 12 |
+| Example prompts | none selected | `examples.EXAMPLES` | One button per example; a click sends the example through the same path as typed input (7.5) |
+
+All four switches are on by default because together they are the advanced-RAG pipeline that the evaluation measured (see [evaluation.md](evaluation.md)). Turning one off shows its effect in the RAG-steps panel.
+
+## Retrieval (one `search_kb` call)
+
+These are the values a search uses with the sidebar defaults. The app builds `RetrievalOptions` from the sidebar plus the two thresholds in `Settings` (`app.py`, `_run_turn`).
+
+| Setting | Default | Where | Why |
+|---|---|---|---|
+| Queries per search | the question + up to 3 rewrites, at most 4 | `MAX_QUERIES` in `src/rag/retriever.py`; the rewriter prompt in `src/rag/query_translation.py` asks for exactly 3 German queries (abbreviations expanded, formal terms, a step-back query) | Clerks write abbreviations (LFW, NB, MaLo); the documents use the formal terms (3.1) |
+| Vector noise floor (`min_score`) | 0.5 cosine | `Settings.retrieval_min_score` | Calibrated 2026-10-16 for Qwen: the top hit of the 15 golden questions scored 0.64–0.83, of 6 off-topic questions 0.31–0.49. It only drops noise; Jev decides relevance |
+| Relevance threshold (`min_grade`) | 0.9 on Jev's 0–3 rubric | `Settings.retrieval_min_grade` | Calibrated 2026-10-13: Jev grades off-topic passages about 0.00 and on-topic ones from about 1. A threshold of 1.5 would have dropped every passage for the Lieferbeginn deadline question (grades 0.96–1.65) |
+| Candidate pool for grading | RRF top 15, plus the top 3 of every single vector and BM25 list, at most 32 | `RetrievalOptions.pool = 15`, `per_list = 3`, `MAX_POOL = 32` | Jev ranks well but was first used only as a filter: the deadline chunk for the Lieferbeginn question ranked 15th by vector, outside the top 6 (6.5). The per-list top 3 keep a passage that only BM25 finds from being outvoted (6.6, #51). 32 is the most Jev grades in one request |
+| List depth | 30 hits per list with grading (2 × pool), 12 without (2 × k) | `search()` in `src/rag/retriever.py` | Grading looks deeper because the answer can sit at vector rank 15 |
+| Ranking | by Jev grade, ties in RRF order; RRF over all lists with constant 60 | `search()`, `rrf(k=60)` | Jev graded the `gpke-lfa-schweigen` rule chunk highest (2.98 of 3) while RRF listed it 5th (6.5) |
+| Pieces per process step | at most 2 | `RetrievalOptions.per_step = 2` | One long GPKE step had 11 pieces and flooded the top k. With cap 2 both target chunks of the retrieval check ranked first, so a cap of 1 was not needed. The cap also applies with grading off (6.5) |
+| Zero hits with filters | searches once more without filters | `search()` | Limits the damage of a wrong filter from the agent (D4) |
+
+The `RetrievalOptions` dataclass itself still defaults `min_score` to 0.75, the old e5 noise floor. The app, the eval scripts and the live tests always pass the 0.5 from `Settings`, so 0.75 is never used there.
+
+## Calls in the background
+
+| Call | When | Model | Settings | If it fails | Where |
+|---|---|---|---|---|---|
+| Input guard (D8, D11) | Every accepted message, before the agent | `typesafe/jev-1.13` (Jev), one request with an injection `Noul` and a topic `Choice` (`mako`, `smalltalk`, `off_topic`), plus 5 regex pattern groups (DE + EN) | Refuses when a pattern matches, injection ≥ 0.5, or off-topic ≥ 0.7. Jev sees the previous question (≤ 1,000 characters) and the message (≤ 4,000), with a pasted EDIFACT body cut to its first 500 characters | **Fails open** to the regex patterns, with a caption "Input check limited to pattern rules" | `src/security/injection.py`, `Settings.guard_*` |
+| Query rewriting (3.1) | Each search, when the toggle is on | helper model `openai/gpt-6-luna` | temperature 0.2, timeout 20 s, 1 retry | Searches with the original question only; the RAG steps show "query rewriting skipped" | `src/rag/query_translation.py`, `get_chat_model("helper")` |
+| Embeddings (D1, 6.7) | Each query of each search (and the whole KB at ingest) | `qwen/qwen3-embedding-8b` via OpenRouter | Queries carry the instruction "Given a question about German energy-market communication, retrieve passages that answer it"; passages carry none. Providers pinned to Nebius, then DeepInfra, no other provider allowed, no data collection, zero data retention; a response from any other host raises. Batch 64, timeout 60 s, 3 retries | Keyword search (BM25) only; the RAG steps show "vector search skipped" | `src/rag/embeddings.py` |
+| Relevance grading (3.7, 6.5) | Each search, when the toggle is on | `typesafe/jev-1.13` | One `Score` per candidate on a 4-step rubric, from "unrelated to the question" (0) to "answers the question directly" (3), all in one request | The fused ranking without grading, as if the toggle were off; the RAG steps show "grading skipped" | `src/rag/grading.py` |
+
+The guard thresholds were calibrated on 2026-10-14 on `tests/security_prompts.py` (Decisions › Guard thresholds). Jev scored legitimate questions at most 0.07 for injection, including near-misses with "ignoriert", "System" and "Anweisungen", and attacks at least 0.91. For off-topic, legitimate messages scored at most 0.37 (the follow-up "And in English please?") and off-topic ones 1.00; a re-run measured that follow-up at 0.51, so this margin is watched. A `smalltalk` message (greeting, thanks, "what can you do?") passes; only `off_topic` refuses, and the previous question goes into the guard so short follow-ups are read in context (Decisions › Input guard details). The regex patterns are anchored phrases, not bare keywords, so "Wie ignoriert der NB …" stays clean (comment in `src/security/injection.py`).
+
+The helper model and Jev are fixed (`HELPER_MODEL`, `DECISION_MODEL` in `.env`), not in the sidebar. The helper gives up sooner than the answer model (20 s and 1 retry against 60 s and 2) because it only runs retrieval steps that fail soft (comment in `src/llm.py`).
+
+## Knowledge base build
+
+| Setting | Default | Where | Why |
+|---|---|---|---|
+| Chunk body | at most 400 tokens, 60 overlapping | `CHUNK_TOKENS`, `CHUNK_OVERLAP_TOKENS` in `src/rag/chunking.py` | e5 reads at most 512 tokens and silently drops the rest; with a 1,400-character cap, 2,177 of 4,292 chunks were longer (Decisions › Chunk size). Tokens are counted with the e5 tokenizer (`intfloat/multilingual-e5-base`), also now that Qwen embeds |
+| Heading prefix | at most 200 characters ("title › heading path") | `MAX_PREFIX_CHARS` | The prefix helps BM25 and embeddings (D3) |
+| Process-table step line | `Nr. N · Aktion · Frist: …`, at most 300 characters | `MAX_ROW_PREFIX_CHARS` | One chunk per process step, every piece headed by its step and deadline; a longer deadline opens the body in full instead of being cut (7.8) |
+| Chunker version | `7` | `CHUNKER_VERSION` | Changing it re-indexes every file; v7 joins words hyphenated at a table-cell line break (7.9, #50) |
+| Embedding model | `qwen/qwen3-embedding-8b` | `Settings.embedding_model` | Switched from local e5 on 2026-10-16 after low-memory kills, once the licence decision D0 allowed zero-retention providers. Setting `intfloat/multilingual-e5-base` embeds locally again (needs a re-ingest). See [embedding-model-decision.md](embedding-model-decision.md) |
+
+## Limits per session
+
+| Limit | Value | Where |
+|---|---|---|
+| Messages | 20 per 5 minutes (sliding window) | `RateLimiter(max_calls=20, window_s=300)` in `src/security/validation.py` |
+| Question length | 4,000 characters | `MAX_CHARS` |
+| Message with an EDIFACT paste | 20,000 characters, with at most 4,000 characters of text around the paste | `MAX_EDIFACT_CHARS`; the chat box itself stops at 20,000 (`st.chat_input(max_chars=…)`) |
+| What counts as an EDIFACT paste | at least 3 segments, each starting with a 3-letter tag | `MIN_SEGMENTS`, `edifact_part()` |
+| Invisible characters | control, zero-width and bidi-override characters removed | `_INVISIBLE` in `src/security/validation.py` |
+| Agent steps per answer | 12 | `MAX_STEPS` in `src/agent.py` |
+
+The length limits come from the spec (§9 Security and error handling) and D8; the EDIFACT rule stops a bare `UNB+` in front of prose from claiming the larger limit (Decisions › Input guard details).
+
+## Prices used for the cost display
+
+USD per 1M tokens, from OpenRouter's model list on 2026-10-14 (`PRICES_PER_MTOK` in `src/observability.py`):
+
+| Model | Input | Output |
+|---|---|---|
+| `openai/gpt-6-luna` | 0.10 | 0.50 |
+| `anthropic/claude-haiku-4.5` | 1.00 | 5.00 |
+| `anthropic/claude-sonnet-5.5` | 2.00 | 10.00 |
+| `typesafe/jev-1.13` | 0.04 | 0.00 (not published; the shown cost is a floor) |
+
+Embedding calls are not counted in the cost display.
+
+## What users see and don't see
+
+| Shown to every user | Only in code, `.env` or logs |
+|---|---|
+| The disclaimer "Operational help, not legal advice" (sidebar and page caption) | Temperature, timeouts, retries, step limit |
+| Sidebar: answer model, the four retrieval switches, passages per search, example prompts | The helper model, Jev, the embedding model and its pinned providers |
+| Per answer: tokens, cost and models used; in the sidebar, session tokens and cost and the JSON / Markdown export | The price table |
+| Tool calls: name, arguments, result, duration | The thresholds (`min_score`, `min_grade`, guard thresholds) |
+| RAG steps: queries, filters, hits per method, Jev grades, RRF ranks, how many passages were dropped or capped, and any skipped step | The guard's injection and off-topic scores (logged in `logs/turns.jsonl`, metadata only, never the message text) |
+| Fundstellen: each passage with title, section, page, cosine score and grade | |
+| The refusal text, the "limited to pattern rules" note when Jev fails, and the note when the fallback model answered | |
+
+## Known behaviour
+
+- **`RETRIEVAL_K` in `.env` does not change the app.** `Settings.retrieval_k = 6` is read only by `eval/collect.py` and `eval/check_retrieval.py`. The sidebar slider has its own default of 6 in `app.py`, so both agree today, but changing one does not change the other.
+- **The sidebar choices last for one browser session.** A refresh starts a new session with the defaults above and a fresh rate-limit window. Over-long messages are rejected before they count toward the limit (by design, see the README).
+- **The shown cost is a floor.** Jev's output price is 0 (Deferred review findings, final review M5). Embedding calls are not counted either: `src/rag/embeddings.py` calls the `openai` client directly and records no usage.
+- **One embedding call per query.** A search with 4 queries makes 4 embedding requests; batching them is an open minor from the 6.7 review.
+
+More failure modes and limits are in [reflection.md](reflection.md) and the README's known limitations ([README.md](../README.md)).

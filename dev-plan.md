@@ -7,7 +7,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-1. Done 2026-10-19: 7.10, the three Sprint 1 review gaps (#55–#57).
+1. Done 2026-10-19: 7.10, the three Sprint 1 review gaps (#55–#57), and 7.11, the documentation set (#58).
 1. Done 2026-10-16: smoke run of the app (Playwright, headless Edge) through the demo walkthrough; every step behaved as described, answers 7–46 s (`docs/demo-walkthrough.md` › Timing); README screenshot 01 retaken.
 2. **Schedule the project review** (course brief `125.md` › Submission). The project is complete.
 3. Optional: the 6.7 review minors (Deferred review findings), e.g. one embedding call per search instead of one per query.
@@ -176,6 +176,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.8 Row-level chunks for process tables:** (#48) GPKE/WiM/MaBiS `Nr. | Aktion | Frist` rows reassembled across continuation lines and page breaks, one chunk per row, every piece prefixed with step, action and deadline (chunker v6; v5 cut long deadline cells, caught by a live test); re-ingest: 6,303 chunks; 51 live tests pass; RAGAs: recall 1.00 on `gpke-lfa-schweigen` and on all 15, faithfulness 1.00, but precision 0.71 → 0.65 (ranking among sibling steps)
 - [x] **7.9 Words split at a table-cell line break:** (#50) `Verpflichtungs-<br>anfrage` became "Verpflichtungs- anfrage" (≈ 2,600 in the KB); joined in `clean_markup` (compounds keep the hyphen, "Ein- und" stays); chunker v7, 6,294 chunks; found when the 6.5 RAGAs run lost recall on `wim-geraeteuebernahme-angebot`; BM25 now finds that passage (rank 3), but recall stayed 0.93
 - [x] **7.10 Sprint 1 review gaps:** (#55 automatic fallback answer model `anthropic/claude-haiku-4.5` with its price, #56 "Does the judge discriminate?" with the measured spread (`eval/judge_spread.py`), #57 offline tests fail loudly on an unmocked model call, httpx and httpx2) from `docs/sprint1_review.md`; final review: 3 Important + 2 doc findings fixed (Jev's httpx2 stack guarded, the fallback note kept out of the agent's history, moderation/context-length errors never retried on another provider)
+- [x] **7.11 Documentation set mirroring Sprint 1:** (#58) `docs/project-documentation.md`, `technical-documentation.md`, `code-walkthrough.md`, `core-concepts.md`, `default-settings.md`, `presentation-guide.md`, `testing-results.md`, and `requirements-map.md` rewritten in the Sprint 1 layout; README › Documentation indexes the set; `tests/test_docs.py` checks every document's links (2026-10-19)
 
 ---
 

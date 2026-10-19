@@ -28,7 +28,10 @@ def test_commands_point_at_real_modules():
 
 
 def test_relative_links_resolve():
-    for doc in (README, DEMO, ROOT / "docs" / "reflection.md", ROOT / "docs" / "requirements-map.md"):
+    docs = ["reflection.md", "requirements-map.md", "project-documentation.md", "technical-documentation.md",
+            "code-walkthrough.md", "core-concepts.md", "default-settings.md", "presentation-guide.md", "testing-results.md",
+            "evaluation.md", "embedding-model-decision.md"]
+    for doc in (README, DEMO, *(ROOT / "docs" / name for name in docs)):
         if doc.exists():
             for link in relative_links(doc):
                 assert (doc.parent / link).exists(), f"{doc.name}: {link}"
