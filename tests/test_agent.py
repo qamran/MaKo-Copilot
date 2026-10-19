@@ -40,6 +40,39 @@ def test_runaway_agent_stops_with_a_message(make_corpus):
     assert events[-1].kind == "stopped"
 
 
+def test_broad_question_answers_after_the_search_cap_instead_of_stopping(make_corpus):
+    """Live 2026-10-19: "Welche Prüfidentifikatoren gibt es für UTILMD" searched six times and hit the step limit."""
+    from src.agent import MAX_SEARCHES
+
+    model = ScriptedChatModel(responses=[*(search_call(str(i)) for i in range(MAX_SEARCHES + 2)), AIMessage(content="Antwort [1].")])
+    events = list(stream_turn(build_agent(model), [], "Welche Prüfidentifikatoren gibt es für UTILMD?", context(make_corpus)))
+    assert "stopped" not in [e.kind for e in events]
+    assert "".join(e.text for e in events if e.kind == "text") == "Antwort [1]."
+    ran = [e for e in events if e.kind == "tool_result" and e.ok]
+    assert len(ran) == MAX_SEARCHES
+    blocked = [e for e in events if e.kind == "tool_result" and not e.ok]
+    assert blocked and all("limit" in e.content for e in blocked)
+
+
+def test_search_cap_is_a_build_option(make_corpus):
+    model = ScriptedChatModel(responses=[*(search_call(str(i)) for i in range(4)), AIMessage(content="Antwort.")])
+    events = list(stream_turn(build_agent(model, max_searches=2), [], "Breite Frage?", context(make_corpus)))
+    assert len([e for e in events if e.kind == "tool_result" and e.ok]) == 2
+    assert events[-1].kind == "text"
+
+
+def test_the_slider_maximum_still_leaves_steps_to_answer(make_corpus):
+    """MAX_STEPS must cover the sidebar's highest search limit (8) plus the blocked call and the answer."""
+    model = ScriptedChatModel(responses=[*(search_call(str(i)) for i in range(10)), AIMessage(content="Antwort.")])
+    events = list(stream_turn(build_agent(model, max_searches=8), [], "Breite Frage?", context(make_corpus)))
+    assert len([e for e in events if e.kind == "tool_result" and e.ok]) == 8
+    assert events[-1].kind == "text"
+
+
+def test_prompt_says_what_to_do_at_the_search_cap():
+    assert "search limit" in AGENT_PROMPT
+
+
 def test_prompt_states_the_rules():
     for rule in ["search_kb", "[n]", "language of the question", "<quelle>", "not legal advice", "message_type"]:
         assert rule in AGENT_PROMPT

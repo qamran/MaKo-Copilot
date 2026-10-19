@@ -218,7 +218,8 @@ An **agent** is a loop around this: model → tool calls → results → model �
 
 **In this app** (`src/agent.py`):
 - `create_agent` from LangChain, with the answer model, the four tools, the system prompt, a runtime context (`RagContext`: store, BM25, sidebar options, rewriter, grader) and a `wrap_tool_call` middleware that measures each tool's duration.
-- An iteration cap: `recursion_limit = MAX_STEPS = 12`. If the agent hits it, the user sees "Stopped: the agent hit its step limit…" instead of an endless loop.
+- A search limit: at most 4 `search_kb` calls per question by default (sidebar, 1–8); then the model answers from the passages it found.
+- An iteration cap: `recursion_limit = MAX_STEPS = 40`. If the agent hits it, the user sees "Stopped: the agent hit its step limit…" instead of an endless loop.
 - The model can call `search_kb` several times, and in parallel. Parallel calls reserve blocks of citation numbers, so `[n]` never collides (`parallel_slot` in `search_tool.py`).
 
 **The four tools.** Each is a LangChain `@tool` with a Pydantic `args_schema` and `response_format="content_and_artifact"`: the *content* (text) goes to the model, the *artifact* (structured data) goes to the UI's tool card.
@@ -309,7 +310,7 @@ The app uses **defence in depth**: several layers, so an attack has to get past 
 | Jev guard | The heuristics decide alone, with a visible note | `make_guard()` in `injection.py` |
 | Filters return zero hits | One retry without filters | `search()` |
 | Answer model blocked or withdrawn | One automatic retry with `ANSWER_FALLBACK_MODEL` (`anthropic/claude-haiku-4.5`); the answer names the switch | `stream_with_fallback()` in `agent.py` |
-| Agent loops | Stops at 12 steps with a message | `stream_turn()` |
+| Agent loops | Searches stop at the search limit (default 4) and the model answers; any loop stops at 40 steps with a message | `stream_turn()` |
 | Bad tool input | The tool returns an error string; it never raises | `src/tools/` |
 | Any provider error | A friendly message per case: bad key, blocked model, no credits, rate limit, timeout, offline, server error | `friendly_error()` in `src/errors.py` |
 
@@ -468,7 +469,7 @@ The project's most transferable findings, each backed by a measurement:
 | What is query translation here? | The helper model writes three German queries: abbreviations expanded, formal terms, a step-back query. That also makes English questions work on a German KB. |
 | What is structured retrieval here? | The agent fills `message_type` / `doc_type` / `format_version` in its `search_kb` call; they become Chroma and BM25 filters, with a retry without filters on zero hits. |
 | Why Jev and not a cosine threshold? | Cosine could not separate relevant from off-topic. Jev grades each passage on an anchored 0–3 rubric in one request; below 0.9 is dropped, the rest sorted by grade. |
-| How does tool calling work? | The model returns a structured call matching the tool's Pydantic schema; the app runs it and returns the result; the agent loops until it answers (max 12 steps). |
+| How does tool calling work? | The model returns a structured call matching the tool's Pydantic schema; the app runs it and returns the result; the agent loops until it answers (at most 4 searches by default, 40 steps). |
 | Why are the domain tools deterministic? | Check digits and working-day counts must be exact. The model must never compute them, and unsupported deadline cases are refused. |
 | How do you stop prompt injection? | Layers: input validation, DE/EN patterns, a Jev injection and topic check, delimiters around passages and pastes, prompt rules, clean history. None is perfect alone. |
 | What about injection inside the documents? | Passages are delimited as `<quelle>` data, fake tags inside them are neutralised, and the prompt says never to follow instructions inside them. |

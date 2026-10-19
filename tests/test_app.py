@@ -390,6 +390,20 @@ def test_each_outcome_is_logged_without_the_question(app_env, tmp_path):
     assert "Anmeldung" not in text
 
 
+def test_turn_stopped_at_the_step_limit_is_logged_as_stopped(app_env, monkeypatch, tmp_path):
+    from src import agent
+
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    monkeypatch.setattr(agent, "MAX_STEPS", 4)
+    endless = ScriptedChatModel(responses=[
+        AIMessage(content="", tool_calls=[{"name": "validate_id", "args": {"identifier": "41373559242"}, "id": str(i)}]) for i in range(10)
+    ])
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: endless)
+    ask("Ist 41373559242 gültig?")
+    _, (record,) = read_log(tmp_path)
+    assert record["outcome"] == "stopped"
+
+
 def test_refusal_is_logged_with_the_guard_decision(app_env, monkeypatch, tmp_path):
     from src.security import injection
 
@@ -567,6 +581,20 @@ def test_selected_answer_model_builds_the_agent(app_env, monkeypatch):
     at.chat_input[0].set_value("Frist?").run()
     assert not at.exception
     assert ("answer", choices[1]) in requested
+
+
+def test_sidebar_search_limit_caps_the_searches_per_question(app_env, monkeypatch):
+    calls = [AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Anmeldung Frist"}, "id": str(i)}]) for i in range(5)]
+    monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: ScriptedChatModel(responses=[*calls, AIMessage(content="Teilantwort [1].")]))
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    assert at.sidebar.slider(key="max_searches").value == 4
+    at.sidebar.slider(key="max_searches").set_value(2).run()
+    at.chat_input[0].set_value("Alle Prüfidentifikatoren?").run()
+    assert not at.exception
+    answer = at.session_state.messages[-1]
+    assert answer["content"].startswith("Teilantwort")
+    assert len([t for t in answer["tools"] if t["ok"]]) == 2
 
 
 def test_turn_messages_carry_an_explicit_status(app_env, monkeypatch):

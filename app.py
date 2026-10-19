@@ -46,9 +46,9 @@ def current_bm25():
 
 
 @st.cache_resource
-def agent(model_name: str):
-    """One agent per answer model; the sidebar picks which one answers."""
-    return copilot.build_agent(llm.get_chat_model("answer", model=model_name))
+def agent(model_name: str, max_searches: int = copilot.MAX_SEARCHES):
+    """One agent per answer model and search limit; the sidebar picks both."""
+    return copilot.build_agent(llm.get_chat_model("answer", model=model_name), max_searches=max_searches)
 
 
 @st.cache_resource
@@ -179,6 +179,10 @@ with st.sidebar:
     hybrid = st.toggle("Hybrid search (BM25 + vector)", value=True, key="hybrid")
     grade = st.toggle("Relevance grading (Jev)", value=True, key="grade")
     k = st.slider("Passages per search", min_value=3, max_value=12, value=6, key="k")
+    max_searches = st.slider(
+        "Searches per question", min_value=1, max_value=8, value=copilot.MAX_SEARCHES, key="max_searches",
+        help="After this many knowledge-base searches the agent answers from the passages it has found.",
+    )
     usage_box = st.container()
 
 st.title("MaKo Copilot")
@@ -284,11 +288,12 @@ def _run_turn(question: str, usage) -> dict:
         results = []
         tools = []
         fallback_notes = []  # shown while streaming, stored apart from the answer (it is not the model's own words)
+        stopped = []  # set when the agent hit its step limit, so the log does not call the turn answered
 
         def text_stream():
             models = config.answer_models_with_fallback(settings, answer_model)  # #55: a withdrawn model falls back
             for event in copilot.stream_with_fallback(
-                agent, models, history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
+                lambda name: agent(name, max_searches), models, history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
             ):
                 if event.kind == "fallback":
                     status.update(label=f"Answer model unavailable, using {event.tool}…")
@@ -302,6 +307,8 @@ def _run_turn(question: str, usage) -> dict:
                     if isinstance(event.artifact, RetrievalResult):
                         results.append(event.artifact)
                 elif event.kind in ("text", "stopped"):
+                    if event.kind == "stopped":
+                        stopped.append(True)
                     yield event.text
 
         try:
@@ -327,7 +334,7 @@ def _run_turn(question: str, usage) -> dict:
         reply = reply[len(note):]  # the agent's history gets the answer only (final review 7.10)
     st.session_state.messages.append({"role": "assistant", "content": reply, "results": results, "tools": tools, "usage": usage,
                                       **({"fallback_note": note.strip()} if note else {})})
-    return {"outcome": "answered", "guard": guard_fields(decision), "tools": tool_log(tools)}
+    return {"outcome": "stopped" if stopped else "answered", "guard": guard_fields(decision), "tools": tool_log(tools)}
 
 
 def tool_log(tools) -> list[dict]:

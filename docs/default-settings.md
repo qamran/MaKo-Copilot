@@ -13,7 +13,7 @@ The script imported `src.config`, `src.llm`, `src.agent`, `src.observability`, `
 | Answer model | `openai/gpt-6-luna` | `Settings.answer_model` in `src/config.py` | Cheap ($0.10 / $0.50 per 1M tokens, about $0.0005 per ID-check question) and verified with German tool calls (D2). The first choice, `anthropic/claude-haiku-5.5`, is blocked by the course key's guardrail |
 | Fallback answer model | `anthropic/claude-haiku-4.5` | `Settings.answer_fallback_model` | Another provider family, so one provider's outage or guardrail change does not hit both; about $0.009 per question; verified with the course key by a live test (7.10, #55). See [Fallback order](#fallback-order) |
 | Agent | one `create_agent` with 4 tools: `search_kb`, `validate_id`, `calc_deadline`, `explain_edifact` | `TOOLS` in `src/agent.py` | Least code that fits the budget (Agent architecture, option A) |
-| Step limit | 12 | `MAX_STEPS` in `src/agent.py` (LangGraph `recursion_limit`) | Caps agent loops and their cost (Risks › cost blow-up). When it is hit, the answer ends with "Stopped: the agent hit its step limit…" |
+| Step limit | 40 | `MAX_STEPS` in `src/agent.py` (LangGraph `recursion_limit`) | Caps agent loops and their cost (Risks › cost blow-up). A search takes about 3 steps, so 40 covers the highest search limit (8, which needs 29–31) with room to spare. When it is hit, the answer ends with "Stopped: the agent hit its step limit…" and the log records `stopped` |
 | Temperature | 0.2 | `get_chat_model()` in `src/llm.py` | Same value for helper and answer model; no reason is recorded in the Decisions |
 | Request timeout | 60 seconds | `get_chat_model()` | A slow call ends with a friendly error instead of hanging |
 | Retries | 2 | `get_chat_model()` | Retries by the OpenAI client within one call; no reason beyond that is recorded |
@@ -44,6 +44,7 @@ Everyone sees and can change these.
 | Hybrid search (BM25 + vector) | on | `st.toggle(…, value=True)` | on, off |
 | Relevance grading (Jev) | on | `st.toggle(…, value=True)` | on, off |
 | Passages per search (k) | 6 | `st.slider(…, min_value=3, max_value=12, value=6)` | 3 to 12 |
+| Searches per question | 4 | `st.slider(…, min_value=1, max_value=8, value=MAX_SEARCHES)`; `MAX_SEARCHES` in `src/agent.py` | 1 to 8. After this many `search_kb` calls, further searches are blocked (`ToolCallLimitMiddleware`, `exit_behavior="continue"`) and the model answers from the passages it has, saying a broad list may be incomplete. Answered turns in `logs/turns.jsonl` used at most 3 searches; "Welche Prüfidentifikatoren gibt es für UTILMD" used 6 and hit the old step limit of 12 (2026-10-19) |
 | Example prompts | none selected | `examples.EXAMPLES` | One button per example; a click sends the example through the same path as typed input (7.5) |
 
 All four switches are on by default because together they are the advanced-RAG pipeline that the evaluation measured (see [evaluation.md](evaluation.md)). Turning one off shows its effect in the RAG-steps panel.
@@ -97,7 +98,8 @@ The helper model and Jev are fixed (`HELPER_MODEL`, `DECISION_MODEL` in `.env`),
 | Message with an EDIFACT paste | 20,000 characters, with at most 4,000 characters of text around the paste | `MAX_EDIFACT_CHARS`; the chat box itself stops at 20,000 (`st.chat_input(max_chars=…)`) |
 | What counts as an EDIFACT paste | at least 3 segments, each starting with a 3-letter tag | `MIN_SEGMENTS`, `edifact_part()` |
 | Invisible characters | control, zero-width and bidi-override characters removed | `_INVISIBLE` in `src/security/validation.py` |
-| Agent steps per answer | 12 | `MAX_STEPS` in `src/agent.py` |
+| Agent steps per answer | 40 | `MAX_STEPS` in `src/agent.py` |
+| Knowledge-base searches per answer | 4 (sidebar, 1–8) | `MAX_SEARCHES` in `src/agent.py` |
 
 The length limits come from the spec (§9 Security and error handling) and D8; the EDIFACT rule stops a bare `UNB+` in front of prose from claiming the larger limit (Decisions › Input guard details).
 

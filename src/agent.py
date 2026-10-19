@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import wrap_tool_call
+from langchain.agents.middleware import ToolCallLimitMiddleware, wrap_tool_call
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langgraph.errors import GraphRecursionError
 
@@ -17,7 +17,8 @@ from src.tools.deadlines import calc_deadline
 from src.tools.edifact import explain_edifact
 from src.tools.ids import validate_id
 
-MAX_STEPS = 12
+MAX_SEARCHES = 4  # default per turn (sidebar slider, 1–8); answered turns in logs/turns.jsonl used at most 3, one broad question used 6 and hit MAX_STEPS
+MAX_STEPS = 40  # LangGraph steps: a search takes about 3 (model, limit check, tool); search cap 8 needs 29–31, so this leaves room for blocked retries and other tools
 TOOLS = [search_kb, validate_id, calc_deadline, explain_edifact]
 
 AGENT_PROMPT = """You are MaKo Copilot, an assistant for clerks (MaKo-Sachbearbeiter) at German metering point operators and network operators. You explain market-communication processes, deadlines and EDIFACT messages.
@@ -26,6 +27,7 @@ How to work:
 - Before answering any question about rules, processes, deadlines, message formats or error codes, call search_kb.
 - Fill search_kb's filters when the question clearly names them: message_type for UTILMD, MSCONS or APERAK; doc_type "festlegung" for process rules and deadlines, "ahb" for use-case rules and APERAK error codes, "mig" for message structure, "law" for the MsbG. Leave a filter empty when unsure.
 - You may search more than once, e.g. with a different query or filter, if the first passages do not answer the question.
+- search_kb allows a limited number of searches per question. When search_kb returns "Tool call limit exceeded" (the search limit), do not search again: answer from the passages you already have, and for a broad question (e.g. "all Prüfidentifikatoren of UTILMD") say that the list may be incomplete and suggest narrowing it (process, direction, Strom/Gas).
 - For any ID (MaLo, MeLo, MP-ID, NeLo, TR/SR, Paket-ID), call validate_id. Never compute a check digit yourself.
 - For a deadline question, call calc_deadline with the matching rule and anchor date. Never count Werktage yourself. If no rule fits (EEG variants, gas, Neuanlage, Ersatz-/Grundversorgung), say the case is not covered by the tool, then answer only from search_kb passages.
 - When the user pastes an EDIFACT message, call explain_edifact with an empty message argument (it reads the pasted text itself), then call search_kb for each APERAK error code or AHB rule you need to explain.
@@ -51,9 +53,15 @@ def time_tools(request, handler):
     return result
 
 
-def build_agent(model, tools: list | None = None):
+def search_cap(max_searches: int = MAX_SEARCHES) -> ToolCallLimitMiddleware:
+    """Blocks search_kb calls past the cap with an error message, so the model answers from what it has
+    instead of the turn running into MAX_STEPS and being thrown away (live finding 2026-10-19)."""
+    return ToolCallLimitMiddleware(tool_name="search_kb", run_limit=max_searches, exit_behavior="continue")
+
+
+def build_agent(model, tools: list | None = None, max_searches: int = MAX_SEARCHES):
     return create_agent(
-        model=model, tools=tools or TOOLS, system_prompt=AGENT_PROMPT, context_schema=RagContext, middleware=[time_tools]
+        model=model, tools=tools or TOOLS, system_prompt=AGENT_PROMPT, context_schema=RagContext, middleware=[time_tools, search_cap(max_searches)]
     )
 
 
