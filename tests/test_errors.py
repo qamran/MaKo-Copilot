@@ -63,3 +63,22 @@ def test_model_errors_point_at_the_sidebar_switch_too():
 
     for text in (DENIED, UNAVAILABLE):
         assert "sidebar" in text and ".env" in text
+
+
+@pytest.mark.parametrize(
+    ("error", "unavailable"),
+    [
+        (status_error(openai.PermissionDeniedError, 403), True),
+        (status_error(openai.NotFoundError, 404), True),
+        (openai.BadRequestError(message="openai/gone is not a valid model ID", response=httpx.Response(400, request=REQUEST), body=None), True),
+        (status_error(openai.RateLimitError, 429), False),
+        (openai.APITimeoutError(request=REQUEST), False),
+        (status_error(openai.InternalServerError, 500), False),
+        (ValueError("x"), False),
+    ],
+)
+def test_only_model_availability_errors_count_as_unavailable(error, unavailable):
+    """#55: the fallback model is tried for a blocked or withdrawn model only, never for outages or limits."""
+    from src.errors import is_model_unavailable
+
+    assert is_model_unavailable(error) is unavailable

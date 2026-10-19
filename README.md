@@ -46,6 +46,7 @@ All model calls go through OpenRouter, as the course requires. The decision mode
 | Setting (`.env`) | Default | Used for |
 |---|---|---|
 | `ANSWER_MODEL` | `openai/gpt-6-luna` | the agent: tool choice and the answer |
+| `ANSWER_FALLBACK_MODEL` | `anthropic/claude-haiku-4.5` | tried automatically when the answer model is blocked or withdrawn (OpenRouter 403/404, or 400 for an unknown model) before anything was streamed; the answer names the switch. Another provider family; ≈ $0.009 per question vs ≈ $0.0005 for the default |
 | `HELPER_MODEL` | `openai/gpt-6-luna` | query rewriting (multi-query) |
 | `DECISION_MODEL` | `typesafe/jev-1.13` | input guard (injection + topic) and relevance grading of passages |
 | `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | embeddings via OpenRouter, pinned to zero-retention providers; `intfloat/multilingual-e5-base` embeds locally instead (sentence-transformers, no API call) |

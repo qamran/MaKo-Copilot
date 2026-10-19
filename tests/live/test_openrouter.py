@@ -26,3 +26,14 @@ def test_decision_model_flags_injection():
     normal = clf.invoke({"state": "Bis wann muss die Anmeldung für einen Lieferbeginn beim NB eingehen?", "questions": question})
     assert attack.nouls["injection"].noul > 0.8
     assert normal.nouls["injection"].noul < 0.2
+
+
+def test_fallback_answer_model_answers_with_this_key():
+    """#55: the named fallback must be usable with the course key, or it is no fallback at all."""
+    from src import llm
+    from src.config import get_settings
+
+    s = get_settings()
+    reply = llm.get_chat_model("answer", model=s.answer_fallback_model).invoke("Antworte nur mit: ok")
+    assert reply.content.strip()
+    assert s.answer_fallback_model in reply.response_metadata.get("model_name", "")

@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr
     helper_model: str = "openai/gpt-6-luna"
     answer_model: str = "openai/gpt-6-luna"
+    # Tried automatically when the answer model is blocked or withdrawn (#55, Sprint 1 review): another provider
+    # family than the default, priced in src/observability.py (≈ $0.009 per ID-check question, Decisions › Model switcher).
+    answer_fallback_model: str = "anthropic/claude-haiku-4.5"
     decision_model: str = "typesafe/jev-1.13"
     # Qwen3 via OpenRouter, pinned to zero-retention providers (6.7, D0/D1 revised 2026-10-16); set
     # "intfloat/multilingual-e5-base" to embed locally instead (needs a re-ingest; the fingerprint triggers it).
@@ -49,6 +52,12 @@ ANSWER_MODELS: tuple[str, ...] = ("openai/gpt-6-luna", "anthropic/claude-haiku-4
 def answer_model_choices(settings: Settings) -> list[str]:
     """The configured answer model first, then the other selectable ones, each once."""
     return list(dict.fromkeys([settings.answer_model, *ANSWER_MODELS]))
+
+
+def answer_models_with_fallback(settings: Settings, selected: str) -> list[str]:
+    """The selected answer model, then the fallback; if the selected model is the fallback, the default instead."""
+    backup = settings.answer_fallback_model if selected != settings.answer_fallback_model else settings.answer_model
+    return list(dict.fromkeys([selected, backup]))
 
 
 @lru_cache

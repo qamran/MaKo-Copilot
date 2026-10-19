@@ -79,6 +79,7 @@ Each item reads **failure → why → what was done → what I'd change next**. 
 
 - **Cost:** an answered question cost $0.0005–0.0019 in the demo rehearsal, depending on the number of searches. A refused message costs only its Jev check, a few hundredths of a cent. The sidebar shows tokens and cost per answer and per session.
 - **Rate limit:** per browser session, so it resets on reload. There is no authentication.
+- **Model availability is a dependency** (Sprint 1 review): a reseller can block or withdraw a model. Every helper call already failed soft (rewriter → original query, Jev → heuristics or fusion order, embeddings → BM25). The answer model now has a named fallback too: `anthropic/claude-haiku-4.5`, another provider family, ≈ $0.009 per question against ≈ $0.0005. It is tried only for a blocked, withdrawn or unknown model, and only before anything was streamed, so no tool runs twice; rate limits, timeouts and outages are not retried, because they would fail the same way or cost twice. The answer names the switch, and a live test checks that the key can use the fallback (#55).
 - **For a real deployment:** user accounts, a per-user and per-key limit on the server, and a monthly cost cap.
 
 ## 9. Licensing is a product risk, not a footnote

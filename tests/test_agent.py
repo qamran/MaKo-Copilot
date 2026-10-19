@@ -164,3 +164,82 @@ def test_prompt_has_the_answer_discipline_rules_from_the_ragas_run():
     assert "unverzüglich" in prompt  # no qualifiers the passage does not give for that step
     assert "never state the opposite" in prompt
     assert "even when the passages are german" in prompt
+
+
+class FakeAgent:
+    """Stands in for a compiled agent: streams one answer, or raises before or after a tool call."""
+
+    def __init__(self, error=None, after_tool=False, text="Antwort"):
+        self.error, self.after_tool, self.text = error, after_tool, text
+
+    def stream(self, inputs, context=None, stream_mode=None, config=None):
+        if self.after_tool:
+            yield AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "q"}, "id": "c1"}]), {"langgraph_node": "model"}
+        if self.error:
+            raise self.error
+        yield AIMessage(content=self.text), {"langgraph_node": "model"}
+
+
+def _status(cls, code):
+    import httpx
+
+    request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+    return cls(message="boom", response=httpx.Response(code, request=request), body=None)
+
+
+def _run(agents, models):
+    from src.agent import stream_with_fallback
+
+    built = []
+
+    def build(model):
+        built.append(model)
+        return agents[model]
+
+    return built, stream_with_fallback(build, models, [], "Frage?", context=None)
+
+
+def test_unavailable_model_falls_back_and_says_so():
+    import openai
+
+    agents = {"a/one": FakeAgent(error=_status(openai.NotFoundError, 404)), "b/two": FakeAgent(text="Antwort von b")}
+    built, events = _run(agents, ["a/one", "b/two"])
+    events = list(events)
+    assert built == ["a/one", "b/two"]
+    assert events[0].kind == "fallback" and events[0].tool == "b/two"
+    assert "a/one" in events[0].text and "b/two" in events[0].text
+    assert [e.text for e in events if e.kind == "text"] == ["Antwort von b"]
+
+
+def test_no_fallback_after_a_tool_already_ran():
+    import openai
+    import pytest
+
+    agents = {"a/one": FakeAgent(error=_status(openai.NotFoundError, 404), after_tool=True), "b/two": FakeAgent()}
+    built, events = _run(agents, ["a/one", "b/two"])
+    with pytest.raises(openai.NotFoundError):
+        list(events)
+    assert built == ["a/one"]
+
+
+def test_no_fallback_for_a_rate_limit():
+    import openai
+    import pytest
+
+    agents = {"a/one": FakeAgent(error=_status(openai.RateLimitError, 429)), "b/two": FakeAgent()}
+    built, events = _run(agents, ["a/one", "b/two"])
+    with pytest.raises(openai.RateLimitError):
+        list(events)
+    assert built == ["a/one"]
+
+
+def test_when_the_fallback_is_unavailable_too_its_error_surfaces():
+    import openai
+    import pytest
+
+    agents = {"a/one": FakeAgent(error=_status(openai.NotFoundError, 404)),
+              "b/two": FakeAgent(error=_status(openai.PermissionDeniedError, 403))}
+    built, events = _run(agents, ["a/one", "b/two"])
+    with pytest.raises(openai.PermissionDeniedError):
+        list(events)
+    assert built == ["a/one", "b/two"]

@@ -116,3 +116,12 @@ def test_every_selectable_answer_model_has_a_price(api_key_env):
 
     for model in answer_model_choices(Settings(_env_file=None)):
         assert obs.price_for(model) is not None, model
+
+
+def test_every_model_in_a_fallback_order_has_a_price(api_key_env):
+    from src.config import Settings, answer_model_choices, answer_models_with_fallback
+
+    s = Settings(_env_file=None)
+    for selected in answer_model_choices(s):
+        for model in answer_models_with_fallback(s, selected):
+            assert obs.price_for(model) is not None, model

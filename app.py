@@ -281,10 +281,14 @@ def _run_turn(question: str, usage) -> dict:
         tools = []
 
         def text_stream():
-            for event in copilot.stream_turn(
-                agent(answer_model), history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
+            models = config.answer_models_with_fallback(settings, answer_model)  # #55: a withdrawn model falls back
+            for event in copilot.stream_with_fallback(
+                agent, models, history, validation.delimit_paste(question), context, callbacks=[observability.UsageCallback(usage)]
             ):
-                if event.kind == "tool_start":
+                if event.kind == "fallback":
+                    status.update(label=f"Answer model unavailable, using {event.tool}…")
+                    yield event.text
+                elif event.kind == "tool_start":
                     status.update(label=f"Running {event.tool}…")
                 elif event.kind == "tool_result":
                     tools.append({"tool": event.tool, "artifact": event.artifact, "duration_s": event.duration_s,

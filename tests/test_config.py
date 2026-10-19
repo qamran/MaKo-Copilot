@@ -65,3 +65,15 @@ def test_env_example_lines_are_safe_to_uncomment():
         if "=" in stripped and stripped.split("=", 1)[0].isupper():
             value = stripped.split("=", 1)[1]
             assert " " not in value.strip(), line
+
+
+def test_fallback_order_names_another_model_and_never_itself(api_key_env):
+    """#55 (Sprint 1 review): a named fallback answer model, never the failing model again."""
+    from src.config import answer_models_with_fallback
+
+    s = Settings(_env_file=None)
+    assert s.answer_fallback_model == "anthropic/claude-haiku-4.5"
+    assert answer_models_with_fallback(s, "openai/gpt-6-luna") == ["openai/gpt-6-luna", "anthropic/claude-haiku-4.5"]
+    assert answer_models_with_fallback(s, "anthropic/claude-haiku-4.5") == ["anthropic/claude-haiku-4.5", "openai/gpt-6-luna"]
+    same = Settings(_env_file=None, answer_fallback_model="openai/gpt-6-luna")
+    assert answer_models_with_fallback(same, "openai/gpt-6-luna") == ["openai/gpt-6-luna"]

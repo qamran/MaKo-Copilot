@@ -628,3 +628,37 @@ def test_embedding_failure_is_shown_in_rag_steps(app_env, monkeypatch):
     assert not at.exception
     steps = " ".join(m.value for m in expander(at, "RAG steps").markdown)
     assert "vector search skipped" in steps and "OpenRouter" in steps
+
+
+def test_a_withdrawn_answer_model_falls_back_and_the_answer_says_so(app_env, monkeypatch):
+    """#55 (Sprint 1 review): a blocked or withdrawn model keeps the flow working instead of failing the turn."""
+    import httpx
+    import openai
+    from langchain_core.language_models.chat_models import BaseChatModel
+
+    class WithdrawnModel(BaseChatModel):
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+            raise openai.NotFoundError(message="No endpoints found", response=httpx.Response(404, request=request), body=None)
+
+        def bind_tools(self, tools, **kwargs):
+            return self
+
+        @property
+        def _llm_type(self) -> str:
+            return "withdrawn"
+
+    def chat_model(role, settings=None, model=None):
+        if role == "answer" and model in (None, "openai/gpt-6-luna"):
+            return WithdrawnModel()
+        return search_then_answer()
+
+    monkeypatch.setattr(llm, "get_chat_model", chat_model)
+    app_env.add_documents([CHUNK], ids=["g:00000"])
+    at = ask("Frist für die Anmeldung zum Lieferbeginn?")
+
+    assert not at.exception
+    assert not at.error
+    answer = at.chat_message[1].markdown[0].value
+    assert "openai/gpt-6-luna is not available" in answer and "anthropic/claude-haiku-4.5" in answer
+    assert "Die Anmeldung muss rechtzeitig eingehen [1]." in answer

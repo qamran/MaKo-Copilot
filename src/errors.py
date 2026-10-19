@@ -36,6 +36,12 @@ def describe_error(error: BaseException) -> str:
     return f"{type(error).__name__}: {error}"
 
 
+def is_model_unavailable(error: BaseException) -> bool:
+    """A blocked, withdrawn or unknown model (#55): only then is the fallback answer model worth a try. Rate limits,
+    timeouts, credits and server errors would fail the same way on the next model, or cost twice."""
+    return friendly_error(error) in (DENIED, UNAVAILABLE)
+
+
 def friendly_error(error: BaseException) -> str:
     # Timeouts subclass connection errors in both SDKs, so they come first.
     if isinstance(error, (openai.APITimeoutError, TypeSafeAPITimeoutError)):

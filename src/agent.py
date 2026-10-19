@@ -1,7 +1,7 @@
 """The MaKo Copilot agent: one create_agent with the knowledge-base search and the three domain tools."""
 
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -10,6 +10,7 @@ from langchain.agents.middleware import wrap_tool_call
 from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
 from langgraph.errors import GraphRecursionError
 
+from src.errors import is_model_unavailable
 from src.rag.answer import iter_text
 from src.rag.search_tool import RagContext, search_kb
 from src.tools.deadlines import calc_deadline
@@ -58,7 +59,7 @@ def build_agent(model, tools: list | None = None):
 
 @dataclass
 class TurnEvent:
-    kind: Literal["text", "tool_start", "tool_result", "stopped"]
+    kind: Literal["text", "tool_start", "tool_result", "stopped", "fallback"]  # fallback: text = note, tool = next model
     text: str = ""
     tool: str = ""
     artifact: Any = None
@@ -99,3 +100,24 @@ def stream_turn(
                     yield TurnEvent("text", text=text)
     except GraphRecursionError:
         yield TurnEvent("stopped", text="\n\n_(Stopped: the agent hit its step limit without a final answer. Please rephrase or narrow the question.)_")
+
+
+def stream_with_fallback(
+    build: Callable[[str], Any], models: list[str], history: list[tuple[str, str]], question: str, context: RagContext,
+    callbacks: list | None = None,
+) -> Iterator[TurnEvent]:
+    """Sprint 1 review (#55): keep the flow working when a model is blocked or withdrawn. Moves to the next model only
+    on a model-availability error raised before anything was streamed, so no answer text or tool call repeats."""
+    for i, model in enumerate(models):
+        produced = False
+        try:
+            for event in stream_turn(build(model), history, question, context, callbacks):
+                produced = True
+                yield event
+            return
+        except Exception as error:
+            if produced or i == len(models) - 1 or not is_model_unavailable(error):
+                raise
+            backup = models[i + 1]
+            yield TurnEvent("fallback", text=f"_({model} is not available for this OpenRouter key; answered with {backup}.)_\n\n",
+                            tool=backup)
