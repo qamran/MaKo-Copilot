@@ -60,7 +60,7 @@ Each switch turns one stage of a `search_kb` call on or off. They act inside eve
 | **Hybrid search (BM25 + vector)** | Vector search and BM25 keyword search run for every query; reciprocal rank fusion merges the lists | Vector search only | "BM25: N" when on, "BM25: off" when off. In **Fundstellen**, a passage only BM25 found shows "BM25 only" | none (BM25 runs locally) |
 | **Relevance grading (Jev)** | Jev grades up to 32 candidates (the RRF top 15 plus each list's top 3) from 0 to 3 in one request; passages below 0.9 are dropped and the rest sorted by grade | The fusion order decides; nothing is dropped except vector hits under the cosine floor (0.5). Each list is fetched 12 deep (2 × `k`) instead of 30 | "Jev graded N candidates · below threshold · kept by grade · RRF ranks" when on; no grade line when off. **Fundstellen** shows "grade 2.98" per passage when on | 1 Jev request per search |
 
-Each switch and both sliders have a tooltip (the ⓘ next to the label) with a one-line version of this table.
+Each switch and both sliders have a tooltip (the circled question mark next to the label) with a one-line version of this table.
 
 All four are on by default: together they are the pipeline the RAGAs evaluation measured ([evaluation.md](evaluation.md)). There are no RAGAs runs with a switch off; the examples below are single searches.
 
