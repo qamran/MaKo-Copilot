@@ -174,11 +174,30 @@ with st.sidebar:
     st.subheader("Model")
     answer_model = st.selectbox("Answer model", config.answer_model_choices(config.get_settings()), key="answer_model")
     st.subheader("Retrieval")
-    multi_query = st.toggle("Query rewriting (multi-query)", value=True, key="multi_query")
-    use_filters = st.toggle("Metadata filters", value=True, key="use_filters")
-    hybrid = st.toggle("Hybrid search (BM25 + vector)", value=True, key="hybrid")
-    grade = st.toggle("Relevance grading (Jev)", value=True, key="grade")
-    k = st.slider("Passages per search", min_value=3, max_value=12, value=6, key="k")
+    multi_query = st.toggle(
+        "Query rewriting (multi-query)", value=True, key="multi_query",
+        help="Rewrites your question into 3 German search queries (abbreviations expanded, formal terms) and searches all 4. "
+             "Off: only the question as typed. Costs one helper-model call per search.",
+    )
+    use_filters = st.toggle(
+        "Metadata filters", value=True, key="use_filters",
+        help="Searches only the message type and document type the agent picked (e.g. APERAK, AHB). "
+             "Off: the whole knowledge base. No hits with a filter: searched again without it.",
+    )
+    hybrid = st.toggle(
+        "Hybrid search (BM25 + vector)", value=True, key="hybrid",
+        help="Adds keyword search (BM25) to meaning-based vector search, so exact codes like Z29 or 55001 are found. "
+             "Off: vector search only.",
+    )
+    grade = st.toggle(
+        "Relevance grading (Jev)", value=True, key="grade",
+        help="Jev scores each candidate passage against your question, drops unrelated ones and puts the best first. "
+             "Off: ranking by search scores only. Costs one Jev request per search.",
+    )
+    k = st.slider(
+        "Passages per search", min_value=3, max_value=12, value=6, key="k",
+        help="The most passages one search returns to the model. A search can return fewer when passages are graded unrelated.",
+    )
     max_searches = st.slider(
         "Searches per question", min_value=1, max_value=8, value=copilot.MAX_SEARCHES, key="max_searches",
         help="After this many knowledge-base searches the agent answers from the passages it has found.",

@@ -7,7 +7,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-Done up to 2026-10-19: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57) 7.11 (documentation set mirroring Sprint 1, #58) and 7.12 (example prompts as a welcome grid, #59) and 7.13 (search limit per question, #60). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
+Done up to 2026-10-19: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57) 7.11 (documentation set mirroring Sprint 1, #58) and 7.12 (example prompts as a welcome grid, #59) 7.13 (search limit per question, #60) and 7.14 (tooltips for the retrieval controls, #61). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
 
 1. **Schedule the project review** (course brief `125.md` › Submission). The project is complete; `docs/presentation-guide.md` is the preparation.
 2. **Small follow-ups found while writing the docs** (none blocks the review; each needs an issue first):
@@ -184,6 +184,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.11 Documentation set mirroring Sprint 1:** (#58) `docs/project-documentation.md`, `technical-documentation.md`, `code-walkthrough.md`, `core-concepts.md`, `default-settings.md`, `presentation-guide.md`, `testing-results.md`, and `requirements-map.md` rewritten in the Sprint 1 layout; README › Documentation indexes the set; `tests/test_docs.py` checks every document's links (2026-10-19)
 - [x] **7.12 Example prompts as a welcome grid:** (#59) while the chat is empty, a welcome message with the five examples as a 3-column button grid in the main area (like weaviate-magic-chat); cleared as soon as a turn starts; afterwards the examples sit in the sidebar (the demo walkthrough clicks them mid-conversation); docs updated (2026-10-19)
 - [x] **7.13 Search limit per question:** (#60) a broad question ("Welche Prüfidentifikatoren gibt es für UTILMD") searched six times and hit `MAX_STEPS = 12` without an answer; `ToolCallLimitMiddleware` now caps `search_kb` per turn and the model answers from what it found (prompt rule: say a broad list may be incomplete); sidebar slider **Searches per question** 1–8, default 4; `MAX_STEPS` 12 → 40; a stopped turn is logged as `stopped` (2026-10-19)
+- [x] **7.14 Tooltips for the retrieval controls:** (#61) the four switches and **Passages per search** get a `help=` tooltip (on/off effect, cost), matching default-settings › The four retrieval switches (2026-10-19)
 
 ---
 

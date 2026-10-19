@@ -583,6 +583,14 @@ def test_selected_answer_model_builds_the_agent(app_env, monkeypatch):
     assert ("answer", choices[1]) in requested
 
 
+def test_every_retrieval_control_has_a_tooltip(app_env):
+    at = AppTest.from_file("../app.py", default_timeout=30).run()
+    for key in ("multi_query", "use_filters", "hybrid", "grade"):
+        assert len(at.sidebar.toggle(key=key).help or "") > 20, key
+    for key in ("k", "max_searches"):
+        assert len(at.sidebar.slider(key=key).help or "") > 20, key
+
+
 def test_sidebar_search_limit_caps_the_searches_per_question(app_env, monkeypatch):
     calls = [AIMessage(content="", tool_calls=[{"name": "search_kb", "args": {"query": "Anmeldung Frist"}, "id": str(i)}]) for i in range(5)]
     monkeypatch.setattr(llm, "get_chat_model", lambda role, settings=None, **_: ScriptedChatModel(responses=[*calls, AIMessage(content="Teilantwort [1].")]))
