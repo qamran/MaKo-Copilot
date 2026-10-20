@@ -2,12 +2,13 @@
 
 > Where each task from [task-description.md](../task-description.md) is **implemented**, **documented** and **proven**. Use it to find the evidence for a requirement quickly, for example during the presentation.
 >
-> **Last updated:** 2026-10-19
+> **Last updated:** 2026-10-20
 
 Every entry follows the same pattern:
 
 | Row | Meaning |
 |---|---|
+| **Requirement** | What the task description asks for, quoted from [task-description.md](../task-description.md), with the section it comes from |
 | **Answer** | What was built or found, in one line |
 | **Implemented in** | Code (files and functions) |
 | **Documented in** | Where the design and decisions are explained |
@@ -62,6 +63,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Create a knowledge base relevant to your domain. Implement standard document retrieval with embeddings. Use chunking strategies and similarity search. *(task description › Core requirements › 1. RAG implementation)* |
 | **Answer** | A knowledge base of 12 public MaKo documents (BNetzA determinations GPKE, WiM, MaBiS; EDI@Energy guides for UTILMD, MSCONS, APERAK; the MsbG), turned into 6,294 chunks. Embeddings use `qwen/qwen3-embedding-8b` via OpenRouter, pinned to zero-data-retention providers, with local e5 as the fallback. Chunks are split at headings, capped at 400 tokens, with one chunk per process-table step. Search is vector similarity in Chroma, fused with BM25. |
 | **Implemented in** | `data/raw/manifest.yaml`; `src/rag/sources.py` (download); `src/rag/pdf.py` (`pdf_to_pages`, `clean_markup`); `src/rag/chunking.py` (`split_sections`, `chunk_document`, `CHUNKER_VERSION`); `src/rag/embeddings.py` (`OpenRouterEmbeddings`, `E5Embeddings`, `make_embeddings`); `src/rag/store.py` (`open_store`, `collection_name`); `src/rag/ingest.py` (`ingest`, `state_entry`); `src/rag/retriever.py` (`vector_hits`, `search`) |
 | **Documented in** | [README › How it works](../README.md#how-it-works); TD; CW; [embedding-model decision](embedding-model-decision.md); dev-plan Decisions D1 (embeddings), D3 / "Chunk size" (chunking), "Process-table chunking (7.8)"; RF sections 1–2 |
@@ -73,6 +75,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Implement advanced RAG with **query translation** and structured retrieval. *(task description › What the chatbot will do)* |
 | **Answer** | The helper model rewrites each question into up to three German search queries: abbreviations expanded, formal terms used, one step-back query, codes kept as they are. Together with the original question, that makes up to four queries per search. English questions find German passages. This can be switched off in the sidebar. |
 | **Implemented in** | `src/rag/query_translation.py` (`make_rewriter`, `QueryVariants`); `src/rag/retriever.py` `search` (`MAX_QUERIES`); sidebar toggle in `app.py` |
 | **Documented in** | [README › How it works](../README.md#how-it-works) step 1; TD; dev-plan task 3.1 |
@@ -84,6 +87,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Implement advanced RAG with query translation and **structured retrieval**. *(task description › What the chatbot will do)* |
 | **Answer** | The agent fills metadata filters (`message_type`, `doc_type`, `format_version`) in its `search_kb` call. They become a Chroma `where` clause and a BM25 pre-filter. If the filters return nothing, the search retries once without them. |
 | **Implemented in** | `src/rag/search_tool.py` (`SearchKbArgs`, `search_kb`); `src/rag/retriever.py` (`Filters`, `Filters.where`, the zero-hit fallback in `search`); `src/rag/bm25.py` (`where`) |
 | **Documented in** | dev-plan Decisions D4 (`search_kb` contract); TD; CW |
@@ -95,17 +99,19 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Implement at least 3 different tool calls. Functions should be relevant to your domain. Examples: data analysis, calculations, API integrations. *(task description › Core requirements › 2. Tool calling)* |
 | **Answer** | Four tools. **`validate_id`**: MaLo-ID check digit (BDEW, not Luhn), other 11-character IDs, MeLo format. **`calc_deadline`**: GPKE and WiM deadlines in working days, with a calendar of all 16 Bundesländer's holidays plus 24.12 and 31.12. **`explain_edifact`**: tokenizes a pasted message, checks its structure, extracts APERAK error codes. **`search_kb`**: the knowledge-base search. Each is a LangChain `@tool` with a Pydantic schema and returns an error the agent can read instead of raising. |
 | **Implemented in** | `src/tools/ids.py` (`validate_id`); `src/tools/deadlines.py` (`calc_deadline`), `src/tools/mako_calendar.py`; `src/tools/edifact.py` (`explain_edifact`); `src/rag/search_tool.py` (`search_kb`); `src/agent.py` (`build_agent`, `TOOLS`, `time_tools`) |
 | **Documented in** | dev-plan Decisions D5 (EDIFACT), D6 (deadlines), "ID validator"; [deadline verification](research/2026-10-13-deadline-verification.md); TD; CW |
 | **Evidence** | `tests/live/test_tools_live.py` (`test_id_question_uses_validate_id`, `test_deadline_question_uses_calc_deadline`, `test_pasted_aperak_is_explained_with_the_ahb`, `test_uncovered_deadline_is_not_guessed`); smoke run, DW › Timing steps 4–6 |
 | **Tests** | `tests/test_ids.py` (11), `tests/test_deadlines.py` (10), `tests/test_mako_calendar.py` (6), `tests/test_edifact.py` (17), `tests/test_agent.py` (`test_agent_has_the_domain_tools_and_prompt_rules`, `test_tool_results_carry_call_id_and_duration`, `test_failed_tool_calls_carry_their_error`) |
-| **Demo** | DW steps 4, 5, 6 (the sidebar buttons "Check a MaLo-ID", "MSB change deadline", "Explain a pasted APERAK"); open **Tool calls** |
+| **Demo** | DW steps 4, 5, 6 (the example buttons "Check a MaLo-ID", "MSB change deadline", "Explain a pasted APERAK"); open **Tool calls** |
 
 ### Core #3 — Domain specialisation
 
 | | |
 |---|---|
+| **Requirement** | Choose a specific domain or use case. Create a focused knowledge base. Implement domain-specific prompts and responses. Add relevant security measures for your domain. *(task description › Core requirements › 3. Domain specialisation)* |
 | **Answer** | The MaKo Copilot, for clerks at German metering-point operators and grid operators. It has a focused knowledge base, a domain prompt (cite every claim, deadline wording as in the source, "say so plainly" when the passages don't cover a question, answer in the question's language, not legal advice), and domain security: the licensed text stays out of git and is embedded only through zero-retention providers. |
 | **Implemented in** | `src/agent.py` (`AGENT_PROMPT`); `src/rag/answer.py` (passages in `<quelle>` delimiters as untrusted data); `src/security/` (guard, validation); `data/raw/manifest.yaml`, `data/raw/SOURCES.md` |
 | **Documented in** | [selected domain](ideation/selected-domain.md), [domain options](ideation/domain-options.md); [CONTEXT.md](../CONTEXT.md) (glossary); dev-plan Decisions (Domain, Target user, Language, D0 licence); [README › Sources and licences](../README.md#sources-and-licences); PD |
@@ -117,6 +123,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Use LangChain with OpenRouter (OpenAI-compatible SDK) for LLM integration. Implement proper error handling. Include user input validation. *(task description › Core requirements › 4. Technical implementation)* |
 | **Answer** | LangChain `create_agent` with `ChatOpenAI` pointed at OpenRouter; the Jev decision model through OpenRouter as well. Errors are mapped to specific friendly messages (bad key, blocked model, no credits, rate limit, timeout, offline, server error), never a traceback. Input is validated: empty input, 4,000 characters (20,000 for EDIFACT pastes), control characters, and a per-session rate limit. |
 | **Implemented in** | `src/llm.py` (`get_chat_model`, `get_decision_model`); `src/agent.py` (`build_agent`, `stream_turn`); `src/errors.py` (`friendly_error`, `describe_error`, `is_model_unavailable`); `src/security/validation.py` (`check_input`, `edifact_part`, `delimit_paste`, `RateLimiter`); `app.py` (the `try` around every turn) |
 | **Documented in** | TD; CW; dev-plan Decisions D2 (chat model), D8 (security), "Input guard details"; RF section 7 (edge cases) |
@@ -128,6 +135,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Create an intuitive interface using Streamlit or Next.js. Show relevant context and sources. Display tool call results. Include progress indicators for long operations. *(task description › Core requirements › 5. User interface)* |
 | **Answer** | A Streamlit chat with three expanders under every answer: **Tool calls** (tool, input, result, duration), **RAG steps** and **Fundstellen**. A status line shows progress while a turn runs ("Checking input…", "Running search_kb…"). The empty chat shows a welcome message with a grid of example prompts (later in the sidebar). The sidebar holds the answer-model switch, retrieval toggles, the `k` slider, usage and cost, and export. |
 | **Implemented in** | `app.py` (`render_tool_cards`, `render_rag_steps`, `render_sources`, `render_usage_box`, `st.status`, `st.write_stream`) |
 | **Documented in** | [README › How it works](../README.md#how-it-works); dev-plan Decisions D7 (UI layout); CW |
@@ -143,6 +151,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Add conversation history and export functionality. *(task description › Optional tasks › Easy)* |
 | **Answer** | The conversation is kept for the session, and earlier answered turns go to the agent, so follow-up questions work. Refused and failed turns are left out of the history. Export is JSON or Markdown with sources, tool calls and usage; passage texts are left out (licence). |
 | **Implemented in** | `app.py` (`history_for_agent`, `st.session_state.messages`); `src/export.py` (`export_records`, `to_json`, `to_markdown`) |
 | **Documented in** | dev-plan task 6.2; TD |
@@ -154,6 +163,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Add visualisation of the RAG process. *(task description › Optional tasks › Easy)* |
 | **Answer** | The **RAG steps** expander shows every search: rewritten queries, filters (and whether the zero-hit fallback ran), vector and BM25 hits, how many candidates Jev graded, how many fell below the threshold, the per-step cap, the kept grades, the fusion rank of each kept passage, and any skipped step (rewriting, vector search, grading) with its reason. |
 | **Implemented in** | `app.py` `render_rag_steps`; the data comes from `src/rag/retriever.py` `RetrievalSteps` |
 | **Documented in** | [README › Requirement map](../README.md#requirement-map); EV › Reranking and split words |
@@ -165,6 +175,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Include source citations in responses. *(task description › Optional tasks › Easy)* |
 | **Answer** | Every factual sentence carries `[n]`. **Fundstellen** maps each `[n]` to the document, section, page, score, grade and the passage text. Numbering continues across several searches in one turn, including parallel ones. |
 | **Implemented in** | `src/rag/answer.py` (`format_context`); `src/rag/search_tool.py` (`citation_offset`, `parallel_slot`); `app.py` `render_sources` |
 | **Documented in** | dev-plan task 3.5; TD |
@@ -176,6 +187,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Add an interactive help feature or chatbot guide. *(task description › Optional tasks › Easy)* |
 | **Answer** | Example buttons, as a grid under the welcome message while the chat is empty and under "Try an example" in the sidebar afterwards: a German and an English knowledge-base question, the ID check, the deadline, and a pasted APERAK. They take the same input path as typed questions. A [demo walkthrough](demo-walkthrough.md) explains what each step shows. |
 | **Implemented in** | `src/examples.py` (`EXAMPLES`, `example_prompt`); welcome grid and sidebar in `app.py` |
 | **Documented in** | dev-plan task 7.5; DW |
@@ -187,6 +199,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Implement multi-model support (OpenAI, Anthropic, etc.). *(task description › Optional tasks › Medium)* |
 | **Answer** | The answer model can be switched in the sidebar: `openai/gpt-6-luna` (default), `anthropic/claude-haiku-4.5` or `anthropic/claude-sonnet-5.5`, each priced. A named fallback (`ANSWER_FALLBACK_MODEL`, Haiku 4.5) is tried automatically when the answer model is blocked or withdrawn before anything was streamed; the answer names the switch. The helper and Jev stay fixed, because their prompts and thresholds were tuned for them. |
 | **Implemented in** | `src/config.py` (`ANSWER_MODELS`, `answer_model_choices`, `answer_fallback_model`, `answer_models_with_fallback`); `src/llm.py` (`get_chat_model(model=…)`); `src/agent.py` (`stream_with_fallback`); `src/errors.py` (`is_model_unavailable`); `app.py` (`agent` cached per model) |
 | **Documented in** | dev-plan Decisions "Model switcher (6.3)" and "Fallback answer model (7.10)"; RF section 8; [README › Models](../README.md#models) |
@@ -198,6 +211,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Protect the app against prompt injection. *(task description › Optional tasks › Medium)* |
 | **Answer** | Every message passes two checks before the agent runs: German and English pattern heuristics, and the Jev classifier (injection probability plus a topic choice, in one request). Thresholds were calibrated on an adversarial list. Pasted EDIFACT is still checked. If Jev fails, the guard falls back to the heuristics with a visible note. Retrieved passages and pastes are delimited as untrusted data. |
 | **Implemented in** | `src/security/injection.py` (`heuristic_flags`, `guard_state`, `make_guard`, `GuardDecision`); `src/security/validation.py` (`delimit_paste`); `src/rag/answer.py` (`<quelle>` delimiters) |
 | **Documented in** | dev-plan Decisions D8, D11, "Guard thresholds", "Input guard details"; RF sections 3 and 4 |
@@ -209,6 +223,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Calculate and display token usage and costs. *(task description › Optional tasks › Medium)* |
 | **Answer** | Tokens and cost per model for every turn, shown under each answer and summed for the session in the sidebar. Prices come from a price table; an unknown model makes the cost "n/a" instead of a wrong number. Jev's input tokens are counted too (its output is priced at 0, so the shown cost is a floor). |
 | **Implemented in** | `src/observability.py` (`TurnUsage`, `UsageCallback`, `price_for`, `record_classifier`, `recording`); `app.py` (`usage_text`, `render_usage_box`) |
 | **Documented in** | dev-plan task 5.5; RF section 8 |
@@ -220,6 +235,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Add visualisation of tool call results. *(task description › Optional tasks › Medium)* |
 | **Answer** | 🟨 **Partial.** Tool cards show structured results: the deadline with its rule and the skipped days, the EDIFACT segments and findings, the ID verdict with the expected check digit. There are no charts or interactive elements. |
 | **Implemented in** | `app.py` `render_tool_cards` |
 | **Documented in** | dev-plan task 4.5 |
@@ -231,6 +247,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Implement conversation export in various formats (PDF, CSV, JSON). *(task description › Optional tasks › Medium)* |
 | **Answer** | 🟨 **Partial.** JSON and Markdown; no PDF or CSV. |
 | **Implemented in** | `src/export.py` |
 | **Documented in** | dev-plan task 6.2 |
@@ -242,6 +259,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Implement rate limiting and API key management. *(task description › Optional tasks › Medium)* |
 | **Answer** | 🟨 **Partial.** 20 messages per window per browser session; the 21st gets the waiting time. The key comes only from `.env`, is the only secret, and never appears in logs or the UI. There are no per-user or per-key limits and no key rotation. |
 | **Implemented in** | `src/security/validation.py` `RateLimiter`; `src/config.py` (`SecretStr` key); `src/observability.py` `log_turn` (metadata only) |
 | **Documented in** | dev-plan task 5.1; RF section 8 |
@@ -253,6 +271,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Add logging and monitoring. *(task description › Optional tasks › Medium)* |
 | **Answer** | One JSON line per turn in `logs/turns.jsonl`: outcome, latency, tokens, cost, guard decision, tools and their durations. It never holds the message text or secrets; unknown fields are rejected, so no message body can slip in. A logging failure never breaks the answer. |
 | **Implemented in** | `src/observability.py` `log_turn`; `app.py` `log` |
 | **Documented in** | dev-plan task 5.6 |
@@ -264,6 +283,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Employ hybrid search. *(task description › Optional tasks › Hard)* |
 | **Answer** | BM25 and vector hits from every query are fused with reciprocal rank fusion. BM25 finds exact codes that vectors miss (for example `Z29`). Jev then reranks a wider candidate pool (the top 15 by fusion plus each list's top 3), and at most 2 pieces of one process step are kept. If embeddings fail, BM25 carries the search on its own. |
 | **Implemented in** | `src/rag/bm25.py` (`BM25Index`, `tokenize`); `src/rag/retriever.py` (`rrf`, `_fused`, `_ranked`, `_candidates`, `_cap_per_step`, `search`); `src/rag/grading.py` (`make_grader`) |
 | **Documented in** | EV › Reranking and split words, Candidate pool; dev-plan Decisions "Ranking (6.5)", "Ranking details (6.5)"; RF section 1 |
@@ -275,6 +295,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Add multi-language support. *(task description › Optional tasks › Hard)* |
 | **Answer** | Answers come in the question's language (German or English) and keep the German MaKo terms. The knowledge base stays German; the query rewriter turns English questions into German search queries. |
 | **Implemented in** | `src/agent.py` `AGENT_PROMPT` (the answer-language rule); `src/rag/query_translation.py` |
 | **Documented in** | dev-plan Decisions "Language", task 3.6; RF section 10 ("Multi-language is thin") |
@@ -286,6 +307,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 
 | | |
 |---|---|
+| **Requirement** | Implement an evaluation of your RAG system (RAGAs or otherwise). *(task description › Optional tasks › Hard)* |
 | **Answer** | RAGAs on 15 golden questions (11 German, 4 English), 7 runs, each changing one thing. It measures faithfulness, answer relevancy, context precision and context recall, with `claude-sonnet-5.5` as the judge (another model family than the answer model). Success criteria were written down before each run. A section measures whether the judge discriminates. Latest run: recall 1.00, precision 0.91, faithfulness 0.93. |
 | **Implemented in** | `eval/golden.yaml`; `eval/collect.py` (the real agent, samples); `eval/score.py` (an isolated uv project, the judge, the cache); `eval/report.py`; `eval/judge_spread.py`; `eval/check_retrieval.py` |
 | **Documented in** | **EV** (the whole document, incl. [Does the judge discriminate?](evaluation.md#does-the-judge-discriminate)); dev-plan Decisions "RAGAs setup", "RAGAs judge", and the RAGAs results rows; [RAGAs API research](research/2026-10-14-ragas-api.md) |
