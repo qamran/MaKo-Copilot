@@ -69,7 +69,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | [README › How it works](../README.md#how-it-works); TD; CW; [embedding-model decision](embedding-model-decision.md); dev-plan Decisions D1 (embeddings), D3 / "Chunk size" (chunking), "Process-table chunking (7.8)"; RF sections 1–2 |
 | **Evidence** | EV: 7 RAGAs runs, context recall 1.00 in the latest run; `tests/live/test_openrouter_embeddings.py`; `tests/live/test_agent_live.py::test_german_question_gets_cited_german_answer` |
 | **Tests** | `tests/test_chunking.py` (18), `tests/test_pdf.py` (11), `tests/test_ingest.py` (10, incl. `test_embedding_model_change_reindexes_and_same_model_skips`), `tests/test_embeddings.py` (6, incl. `test_a_response_from_another_provider_fails_closed`), `tests/test_store.py`, `tests/test_retriever.py` (35) |
-| **Demo** | DW step 1: open **RAG steps** and **Fundstellen** |
+| **Demo** | **Knowledge base and retrieval:** DW step 1, open **RAG steps**: the vector hits per search (embedding similarity) next to the BM25 hits.<br><br>**Chunking:** open **Fundstellen**: each passage starts with its "title › section" prefix, shows its page and similarity score, and is one chunk of at most 400 tokens |
 
 ### Core — Query translation
 
@@ -117,7 +117,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | [selected domain](ideation/selected-domain.md), [domain options](ideation/domain-options.md); [CONTEXT.md](../CONTEXT.md) (glossary); dev-plan Decisions (Domain, Target user, Language, D0 licence); [README › Sources and licences](../README.md#sources-and-licences); PD |
 | **Evidence** | EV: faithfulness 0.90–1.00 in runs 3–7; the prompt rules (#47) measured in EV › What we changed |
 | **Tests** | `tests/test_agent.py` (`test_prompt_states_the_rules`, `test_prompt_has_the_answer_discipline_rules_from_the_ragas_run`); `tests/test_answer.py` (7: delimiters cannot be closed or spoofed); `tests/test_app.py::test_sidebar_shows_the_disclaimer` |
-| **Demo** | Any answer: citations `[n]`, the disclaimer line, and the sidebar note "Operational help, not legal advice" |
+| **Demo** | **Domain prompts and responses:** any answer: citations `[n]`, German MaKo terms, the closing disclaimer line, and the sidebar note "Operational help, not legal advice. The cited PDF is binding."; with **Show prompt inspector** on, the domain system prompt itself.<br><br>**Domain security:** DW step 8, "Wie backe ich Brot?": refused as off-topic; DW step 7: an injection attempt refused before the agent runs |
 
 ### Core #4 — Technical implementation
 
@@ -141,7 +141,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | [README › How it works](../README.md#how-it-works); dev-plan Decisions D7 (UI layout); CW |
 | **Evidence** | Playwright smoke run 2026-10-16 (DW › Timing): every step behaved as described, with 4 expanders per answer; [screenshots](screenshots/) |
 | **Tests** | `tests/test_app.py` (40 AppTest UI tests, e.g. `test_answer_shows_rag_steps_and_fundstellen`, `test_tool_card_shows_name_input_result_and_duration`) |
-| **Demo** | DW step 1 |
+| **Demo** | **Interface:** the welcome message with the example grid; click "Was ist eine MaLo? (RAG, German)" (DW step 1).<br><br>**Progress:** while it runs, the status line changes from "Checking input…" to "Thinking…" to "Running search_kb…".<br><br>**Context and sources:** open **RAG steps** and **Fundstellen**.<br><br>**Tool results:** DW step 4 ("Check a MaLo-ID"), open **Tool calls** |
 
 ---
 
@@ -157,7 +157,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | dev-plan task 6.2; TD |
 | **Evidence** | — (offline behaviour) |
 | **Tests** | `tests/test_export.py` (6, incl. `test_passage_texts_never_leave_the_app`); `tests/test_agent.py::test_history_reaches_the_model`; `tests/test_app.py` (`test_sidebar_offers_the_conversation_as_json_and_markdown`, `test_switching_the_model_mid_conversation_keeps_the_history`) |
-| **Demo** | Ask "Welche Prüfidentifikatoren gibt es für UTILMD Anmeldungen?", then the follow-up "und für MSCONS?"; in English "Which Prüfidentifikatoren exist for UTILMD Anmeldungen (registrations)?", then "And for MSCONS?" (DW › Optional extras); then the sidebar **Export** |
+| **Demo** | Ask "Welche Prüfidentifikatoren gibt es für UTILMD Anmeldungen?", then the follow-up "und für MSCONS?"; in English "Which Prüfidentifikatoren exist for UTILMD Anmeldungen (registrations)?", then "And for MSCONS?" (DW › Optional extras): the follow-up is answered in context.<br><br>**Export:** then the sidebar **Export** (JSON or Markdown); **New conversation** next to it starts over without a page reload |
 
 ### Easy #2 — Visualisation of the RAG process
 
@@ -229,7 +229,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | dev-plan task 5.5; RF section 8 |
 | **Evidence** | Smoke run: 7 questions, $0.0081 (DW › Timing) |
 | **Tests** | `tests/test_observability.py` (13); `tests/test_agent.py::test_turn_usage_collects_answer_helper_and_jev_grading`; `tests/test_app.py::test_answer_shows_tokens_and_the_sidebar_sums_the_session` |
-| **Demo** | DW step 9: sidebar **Usage** |
+| **Demo** | **Per answer:** the caption under any answer: the turn's tokens, its cost and the models used (Jev and the answer model).<br><br>**Per session:** DW step 9, sidebar **Usage** (session tokens and cost) |
 
 ### Medium #6 — Visualisation of tool-call results
 
@@ -265,7 +265,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | dev-plan task 5.1; RF section 8 |
 | **Evidence** | — |
 | **Tests** | `tests/test_validation.py::test_rate_limiter_allows_twenty_per_window_then_reports_the_wait`; `tests/test_app.py::test_rate_limit_stops_the_21st_message`; `tests/test_observability.py::test_log_never_contains_the_api_key` |
-| **Demo** | — |
+| **Demo** | **Rate limit:** not practical live (it takes 21 messages within 5 minutes); run `uv run pytest tests/test_app.py -k rate_limit` instead: the 21st message gets "Too many messages: please wait … seconds (limit: 20 per 5 minutes)."<br><br>**API key management:** remove `OPENROUTER_API_KEY` from `.env` and restart: the app stops with "OPENROUTER_API_KEY is missing or empty. Copy `.env.example` to `.env`, set your OpenRouter key, and restart the app."; then show that `.env` is in `.gitignore` and that `logs/turns.jsonl` holds no key |
 
 ### Medium #10 — Logging and monitoring
 
@@ -277,7 +277,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Documented in** | dev-plan task 5.6 |
 | **Evidence** | — |
 | **Tests** | `tests/test_observability.py` (`test_log_turn_writes_one_json_line_per_turn`, `test_log_turn_rejects_unknown_fields_so_bodies_cannot_slip_in`, `test_log_never_contains_the_api_key`); `tests/test_app.py` (`test_each_outcome_is_logged_without_the_question`, `test_a_logging_error_never_breaks_the_answer`) |
-| **Demo** | DW step 7: `logs/turns.jsonl` records `refused_injection` without the text |
+| **Demo** | **Logging:** after any question, open `logs/turns.jsonl`: one line per turn with outcome, latency, tokens, cost, guard decision and tools, but no message text.<br><br>**Monitoring a refusal:** after DW step 7, the last line records `refused_injection`, still without the text |
 
 ### Hard #1 — Hybrid search
 
