@@ -7,7 +7,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-Done up to 2026-10-19: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57) 7.11 (documentation set mirroring Sprint 1, #58) and 7.12 (example prompts as a welcome grid, #59) 7.13 (search limit per question, #60) and 7.14 (tooltips for the retrieval controls, #61). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
+Done up to 2026-10-20: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57), 7.11 (documentation set mirroring Sprint 1, #58), 7.12 (example prompts as a welcome grid, #59), 7.13 (search limit per question, #60), 7.14 (tooltips for the retrieval controls, #61), 7.15 (prompt inspector, #63), 7.16 (New conversation, #64) and 7.17 (helper tokens counted; the switches end to end, #65). The requirements map quotes the brief for every entry and its Demo rows cover every part of each requirement (2026-10-20). A call-graph page was built and dropped unmerged (#62, not planned). The bonus challenges are assessed in `docs/bonus-challenges.md` (none taken on; the file is not committed yet). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
 
 1. **Schedule the project review** (course brief `125.md` › Submission). The project is complete; `docs/presentation-guide.md` is the preparation.
 2. **Small follow-ups found while writing the docs** (none blocks the review; each needs an issue first):
