@@ -130,6 +130,7 @@ flowchart TD
 | [Evaluation](docs/evaluation.md) | the RAGAs runs, what moved and why, whether the judge discriminates |
 | [Embedding-model decision](docs/embedding-model-decision.md) | local e5 vs Qwen via OpenRouter, the problems, how decisions are made |
 | [Reflection](docs/reflection.md) | failure modes, edge cases, improvements |
+| [Supported queries](docs/supported-queries.md) | every query type, one row per variation (message type, ID kind, process), two example prompts each |
 | [Demo walkthrough](docs/demo-walkthrough.md) and [presentation guide](docs/presentation-guide.md) | the demo script with timings; talking points and likely questions |
 | [dev-plan.md](dev-plan.md) | plan, progress, decisions, risks, deferred review findings |
 

@@ -7,7 +7,7 @@ Requirements live in [task-description.md](task-description.md). Domain notes an
 
 ## Next steps
 
-Done up to 2026-10-20: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57), 7.11 (documentation set mirroring Sprint 1, #58), 7.12 (example prompts as a welcome grid, #59), 7.13 (search limit per question, #60), 7.14 (tooltips for the retrieval controls, #61), 7.15 (prompt inspector, #63), 7.16 (New conversation, #64) and 7.17 (helper tokens counted; the switches end to end, #65). The requirements map quotes the brief for every entry and its Demo rows cover every part of each requirement (2026-10-20). A call-graph page was built and dropped unmerged (#62, not planned). The bonus challenges are assessed in `docs/bonus-challenges.md` (none taken on; the file is not committed yet). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
+Done up to 2026-10-20: all phases, the stretch items 6.1–6.7, 7.10 (Sprint 1 review gaps, #55–#57), 7.11 (documentation set mirroring Sprint 1, #58), 7.12 (example prompts as a welcome grid, #59), 7.13 (search limit per question, #60), 7.14 (tooltips for the retrieval controls, #61), 7.15 (prompt inspector, #63), 7.16 (New conversation, #64) and 7.17 (helper tokens counted; the switches end to end, #65) and 7.18 (supported queries, #66). The requirements map quotes the brief for every entry and its Demo rows cover every part of each requirement (2026-10-20). A call-graph page was built and dropped unmerged (#62, not planned). The bonus challenges are assessed in `docs/bonus-challenges.md` (none taken on; the file is not committed yet). Smoke run 2026-10-16 passed (`docs/demo-walkthrough.md` › Timing).
 
 1. **Schedule the project review** (course brief `125.md` › Submission). The project is complete; `docs/presentation-guide.md` is the preparation.
 2. **Small follow-ups found while writing the docs** (none blocks the review; each needs an issue first):
@@ -188,6 +188,7 @@ The tasks below are deliberately **not** bite-sized yet. The step-by-step implem
 - [x] **7.15 Prompt inspector:** (#63) sidebar switch **Show prompt inspector** (off by default); per answer, every chat-model call's messages as sent and its reply; `PromptTrace` callback in `src/observability.py`; session only, never logged or exported; tested by the user and merged (2026-10-19)
 - [x] **7.16 New conversation without a reload:** (#64) sidebar button under **Export**: clears history, usage and a pending example, new log session id; keeps the settings and the rate limiter (2026-10-19)
 - [x] **7.17 Helper tokens and the switches end to end:** (#65) the rewriter's tokens were missing from the cost and the prompt inspector (a streamed structured-output call inside the agent ends without usage); the helper no longer streams (`disable_streaming`); default-settings › The four retrieval switches › End to end: the Z29 question through the full agent with each switch off, two runs each (system prompt and first call never change; only the passages and the answer's detail do) (2026-10-19)
+- [x] **7.18 Supported queries:** (#66) `docs/supported-queries.md`: 16 query types, 36 variations (message type, ID kind, process) with two English example prompts each; ID examples checked against `check_id`; demo files linked; README › Documentation indexes it (2026-10-20)
 
 ---
 
