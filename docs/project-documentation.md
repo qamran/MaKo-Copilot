@@ -4,7 +4,7 @@
 > Technical details (files, functions, configuration) live in [technical-documentation.md](technical-documentation.md).
 
 **Course:** AI Engineering — Sprint 2 (RAG and tool calling)
-**Repository:** https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5
+**Repository:** https://github.com/qamran/MaKo-Copilot
 **Brief:** [task-description.md](../task-description.md)
 **Last updated:** 2026-10-19
 

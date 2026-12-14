@@ -650,5 +650,4 @@ Each tool is a LangChain `@tool` with a Pydantic args schema and `response_forma
 
 - `eval/`: the RAGAs evaluation (`collect.py` runs the real agent on the golden questions, `score.py` scores them in a separate uv project). See [evaluation.md](evaluation.md) and [testing-results.md](testing-results.md).
 - `tests/`: the offline unit tests and the opt-in live suite (`@pytest.mark.live`).
-- `scripts/gh-both.sh`: keeps the two GitHub repos' issues in step.
 - The contents of `data/raw/manifest.yaml` and the source PDFs: listed in `data/raw/SOURCES.md` after `src.rag.sources` has run.

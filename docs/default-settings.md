@@ -1,6 +1,6 @@
 # Default Settings
 
-> Which settings the MaKo Copilot uses by default, the normal user experience, and why. There is no developer mode: everyone sees the same sidebar, with the answer model, four retrieval switches, the number of passages per search and the number of searches per question. Everything else (temperature, timeouts, thresholds, the embedding provider, prices) lives in code or in `.env` and is never shown. Issue [#58](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5/issues/58).
+> Which settings the MaKo Copilot uses by default, the normal user experience, and why. There is no developer mode: everyone sees the same sidebar, with the answer model, four retrieval switches, the number of passages per search and the number of searches per question. Everything else (temperature, timeouts, thresholds, the embedding provider, prices) lives in code or in `.env` and is never shown. Issue [#58](https://github.com/qamran/MaKo-Copilot/issues/58).
 >
 > **Last updated:** 2026-10-19 · Values checked against the code by script on that date.
 

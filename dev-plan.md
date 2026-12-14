@@ -28,15 +28,15 @@ Each phase follows the same loop and uses the skills from `CLAUDE.md`:
 3. **Verify:** `superpowers:verification-before-completion` before ticking a box; `superpowers:systematic-debugging` for failures.
 4. **Review:** an independent review after each major milestone (each phase): a fresh reviewer subagent on the most capable model checks the phase's commits against the plan and spec. Critical and Important findings are fixed test-first before the next phase starts.
 
-**Issue tracking:** every task below has a GitHub issue (`(#N)` after its title) in a milestone per phase, labelled `phase-N` plus a type label. Two repos are kept **fully mirrored**, with identical commits and identical issue numbers:
-- `origin` = [qamran/sprint2_project](https://github.com/qamran/sprint2_project) (branch `master`)
-- `turing` = [TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5) (branch `main`, the course submission)
+**Issue tracking:** every task below has a GitHub issue (`(#N)` after its title) in a milestone per phase, labelled `phase-N` plus a type label. The only remote is `origin` = [qamran/MaKo-Copilot](https://github.com/qamran/MaKo-Copilot) (branch `master`; renamed from `qamran/sprint2_project` on 2026-12-14).
+
+The course submission repo [TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5](https://github.com/TuringCollegeSubmissions/qshahz-AE.AFA.updated0209.2.5) (`main`) was a full mirror up to `03d5870` (#66), with the same issue numbers. Its `turing` remote was removed on 2026-12-14 and it is no longer pushed to. Older plans and docs still mention `git push turing master:main` and `scripts/gh-both.sh`; ignore those.
 
 Rules:
 - Every commit references its task's issue, e.g. `feat(tools): MaLo check digit (#22)`.
-- The commit that finishes a task ends its message with `Closes #N`; tick the box here in the same commit. Pushing that commit closes the issue in both repos.
-- Push after each finished task, to both: `git push origin master && git push turing master:main`.
-- Every other issue change (create, comment, close by hand, label) goes through `scripts/gh-both.sh`, e.g. `scripts/gh-both.sh issue comment 22 --body "…"`. It runs the same `gh` command on both repos and checks that new issues got the same number.
+- The commit that finishes a task ends its message with `Closes #N`; tick the box here in the same commit.
+- Push after each finished task: `git push origin master`.
+- Make every other issue change (create, comment, close by hand, label) with `gh` on `qamran/MaKo-Copilot` only, not with `scripts/gh-both.sh`.
 - New work found along the way gets its own issue (and a task line here) before it is built.
 
 The tasks below are deliberately **not** bite-sized yet. The step-by-step implementation tasks (with tests and file paths) come out of the approved spec via `writing-plans`, one phase at a time.

@@ -121,7 +121,6 @@ sprint2_project/
 │   ├── conftest.py, fakes.py, security_prompts.py
 │   └── fixtures/edifact/       # hupe1980/mako fixtures with LICENSE-MIT
 ├── docs/                       # this file, evaluation, reflection, requirements map, spec, plans, research
-├── scripts/gh-both.sh          # runs one gh command on both mirrored repos
 ├── logs/                       # turns.jsonl (gitignored)
 ├── .env.example
 ├── pyproject.toml, uv.lock
