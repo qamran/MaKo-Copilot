@@ -18,7 +18,7 @@
 
 **Tech Stack:** as Phases 1–5. Screenshots: Node `npx playwright` with `channel: "chrome"` (scratchpad only).
 
-**Spec:** [`docs/superpowers/specs/2026-10-13-mako-copilot-design.md`](../specs/2026-10-13-mako-copilot-design.md):
+**Spec:** [`docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md`](../specs/2026-10-13-1254-mako-copilot-design.md):
 - §1 success criteria
 - §2 requirement mapping
 - §8 sidebar example prompts
@@ -59,7 +59,7 @@ Requirements: [`task-description.md`](../../../task-description.md) (evaluation 
 | `src/examples.py` | `EXAMPLES` (label, prompt) and `example_prompt(index)` | 1 |
 | `app.py` | sidebar example buttons; pending prompt fed into the input path | 1 |
 | `docs/demo-script.md` | step-by-step demo with expected tools and the live test per step | 2 |
-| `docs/superpowers/specs/2026-10-13-mako-copilot-design.md` | appended **Amendments (2026-10-14)** section | 3 |
+| `docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md` | appended **Amendments (2026-10-14)** section | 3 |
 | `docs/screenshots/*.png` | 4 screenshots of the real app | 4 |
 | `README.md` | setup, architecture, requirement map, licences, limitations | 5 (numbers finalised in 7) |
 | `tests/test_docs.py` | README, demo-script and link checks | 5 |
@@ -106,7 +106,7 @@ Under 7.4 in `dev-plan.md`:
 ```
 
 ```bash
-git add dev-plan.md docs/superpowers/plans/2026-10-14-phase7-polish-submission.md
+git add dev-plan.md docs/superpowers/plans/2026-10-14-1031-phase7-polish-submission.md
 git commit -m "docs(plan): Phase 7 plan; tasks 7.5 and 7.6 (#44, #45)"
 git push origin master && git push turing master:main
 ```
@@ -337,7 +337,7 @@ git push origin master && git push turing master:main
 ### Task 3: Spec amendments (#5)
 
 **Files:**
-- Modify: `docs/superpowers/specs/2026-10-13-mako-copilot-design.md` (append only), `dev-plan.md` (0.5 box)
+- Modify: `docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md` (append only), `dev-plan.md` (0.5 box)
 
 - [ ] **Step 1: Append the Amendments section**
 
@@ -370,7 +370,7 @@ In `dev-plan.md` 0.5, change `- [ ] Short stress-test with mattpocock-skills:gri
 - [ ] **Step 3: Commit and push**
 
 ```bash
-git add docs/superpowers/specs/2026-10-13-mako-copilot-design.md dev-plan.md
+git add docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md dev-plan.md
 git commit -m "docs(spec): dated amendments for the changes made during the build (#5)
 
 Closes #5"

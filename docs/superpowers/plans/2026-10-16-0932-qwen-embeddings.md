@@ -13,7 +13,7 @@
 
 **Tech Stack:** as before; no new dependencies. `sentence-transformers` stays, for the e5 rollback path and the chunker's tokenizer.
 
-**Spec:** issues #52, #53, #54; [`docs/embedding-model-decision.md`](../../embedding-model-decision.md); [`docs/research/2026-10-16-openrouter-embeddings.md`](../../research/2026-10-16-openrouter-embeddings.md); the user's D0 revision of 2026-10-16: licensed passages may be embedded via OpenRouter, **zero-data-retention providers only**.
+**Spec:** issues #52, #53, #54; [`docs/embedding-model-decision.md`](../../embedding-model-decision.md); [`docs/research/2026-10-16-0909-openrouter-embeddings.md`](../../research/2026-10-16-0909-openrouter-embeddings.md); the user's D0 revision of 2026-10-16: licensed passages may be embedded via OpenRouter, **zero-data-retention providers only**.
 
 ## Global Constraints
 

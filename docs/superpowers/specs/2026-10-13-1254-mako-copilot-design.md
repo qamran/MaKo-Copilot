@@ -2,7 +2,7 @@
 
 - **Date:** 2026-10-13
 - **Status:** approved by the user on 2026-10-13 ("good for now")
-- **Inputs:** [task-description.md](../../../task-description.md), [dev-plan.md](../../../dev-plan.md) (Decisions D0–D9), [selected-domain.md](../../ideation/selected-domain.md) (option tables), [research](../../research/2026-10-13-mako-facts-and-licences.md), [CONTEXT.md](../../../CONTEXT.md) (glossary)
+- **Inputs:** [task-description.md](../../../task-description.md), [dev-plan.md](../../../dev-plan.md) (Decisions D0–D9), [selected-domain.md](../../ideation/selected-domain.md) (option tables), [research](../../research/2026-10-13-1254-mako-facts-and-licences.md), [CONTEXT.md](../../../CONTEXT.md) (glossary)
 
 ## 1. Goal
 
@@ -150,7 +150,7 @@ All tools are LangChain `@tool`s with a Pydantic args schema. They are determini
 - Tokenizer: honours a `UNA` service string or the default delimiters, and the `?` release character; splits segments, elements and components.
 - Recognises UTILMD, MSCONS and APERAK from `UNH`.
 - Segment dictionary of about 30 common segments and qualifiers, giving plain-language labels.
-- Structural checks: `UNT` segment count; `UNH`/`UNT` and `UNB`/`UNZ` reference match; envelope segments present; the `DTM` value matches its format code (accepted: 303 with offset `+00`, 102, 104, 106, 304, 602, 610, 802, Z01; 203 is flagged as legacy, see the [sample-message research](../../research/2026-10-13-edifact-sample-messages.md)).
+- Structural checks: `UNT` segment count; `UNH`/`UNT` and `UNB`/`UNZ` reference match; envelope segments present; the `DTM` value matches its format code (accepted: 303 with offset `+00`, 102, 104, 106, 304, 602, 610, 802, Z01; 203 is flagged as legacy, see the [sample-message research](../../research/2026-10-13-1316-edifact-sample-messages.md)).
 - APERAK: extracts `ERC` (error code) and `RFF` (referenced message), so the agent can look up the meaning with `search_kb`.
 - Returns: message type and version, a segment table (tag, label, values), findings (severity, segment, text), and APERAK details.
 - Extensions (out of scope): Prüfidentifikator-specific AHB rules; LLM interpretation of segments outside the dictionary.

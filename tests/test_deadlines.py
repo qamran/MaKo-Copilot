@@ -9,7 +9,7 @@ from src.tools.deadlines import RULES, calc_deadline, compute
 @pytest.mark.parametrize(
     ("key", "anchor", "latest"),
     [
-        # Test cases from docs/research/2026-10-13-deadline-verification.md and the Phase 0 research
+        # Test cases from docs/research/2026-10-13-1552-deadline-verification.md and the Phase 0 research
         ("wim.anmeldung", date(2026, 12, 1), "2026-11-09"),
         ("wim.anmeldung.erstmalig", date(2026, 12, 1), "2026-11-20"),
         ("wim.abmeldung", date(2026, 12, 1), "2026-11-02"),

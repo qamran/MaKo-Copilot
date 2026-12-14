@@ -5,9 +5,10 @@
 2. the problems that choice caused;
 3. why Qwen would be the pick today;
 4. how decisions are made in this project;
-5. what the switch changed, measured.
+5. what the switch changed, measured;
+6. model vs provider: which companies run Qwen for us, and why only two.
 
-Related records: [`dev-plan.md`](../dev-plan.md) › Decisions (D0, D1, "Chunk size", "Retrieval thresholds") and › Risks › "Low memory kills long background jobs"; the [OpenRouter embeddings research](research/2026-10-16-openrouter-embeddings.md); [evaluation](evaluation.md); [reflection](reflection.md).
+Related records: [`dev-plan.md`](../dev-plan.md) › Decisions (D0, D1, "Chunk size", "Retrieval thresholds") and › Risks › "Low memory kills long background jobs"; the [OpenRouter embeddings research](research/2026-10-16-0909-openrouter-embeddings.md); [evaluation](evaluation.md); [reflection](reflection.md).
 
 ---
 
@@ -26,7 +27,7 @@ The embedding model turns every passage and every question into a vector, so the
 | **Strong German** | The knowledge base is German. A multilingual model also matches English questions to German passages. |
 | **Exact codes are handled elsewhere** | BM25 finds codes such as `Z29` or `UTILMD` that embeddings handle poorly, so the embedding model only needs to be good at meaning. |
 
-The alternatives compared at the time are not recorded in the repo; only the decision and its reasons are. The model went into the spec ([design](superpowers/specs/2026-10-13-mako-copilot-design.md) §4) with the `passage:` / `query:` prefixes it expects.
+The alternatives compared at the time are not recorded in the repo; only the decision and its reasons are. The model went into the spec ([design](superpowers/specs/2026-10-13-1254-mako-copilot-design.md) §4) with the `passage:` / `query:` prefixes it expects.
 
 ## 2. The problems we ran into
 
@@ -43,7 +44,7 @@ Problems 1 and 2 were solved within the design. Problems 3 and 4 are the price o
 
 ## 3. If we switched today: why Qwen
 
-On 2026-10-16 we checked which embedding models the course key can use. The research used primary sources (OpenRouter's API and docs, the providers' model cards) and one test call per model with the single word "Lieferbeginn"; the three calls cost $0.00000065 in total. Details and sources: [OpenRouter embeddings research](research/2026-10-16-openrouter-embeddings.md).
+On 2026-10-16 we checked which embedding models the course key can use. The research used primary sources (OpenRouter's API and docs, the providers' model cards) and one test call per model with the single word "Lieferbeginn"; the three calls cost $0.00000065 in total. Details and sources: [OpenRouter embeddings research](research/2026-10-16-0909-openrouter-embeddings.md).
 
 The key is the **basic tier**, which offers three embedding models. All three accepted the test call.
 
@@ -140,3 +141,45 @@ The same loop produced D1 in 2026-10 and the Qwen recommendation now:
 **Next ideas:**
 - embed all queries of one search in a single API call (today one call per query);
 - measure the app's memory with Qwen, to confirm the saving outside the ingest.
+
+---
+
+## 6. Model vs provider: who runs Qwen
+
+Two separate choices were made, and they are easy to mix up:
+1. **Which model:** Qwen3-Embedding-8B, against OpenAI's text-embedding-3-large and -small ([section 3](#3-if-we-switched-today-why-qwen)).
+2. **Which provider runs it:** OpenRouter does not run models itself. It forwards each request to a **provider**, a company that runs the model on its own servers. Alibaba publishes the Qwen weights but does not host them on OpenRouter.
+
+Three providers serve the same Qwen model on OpenRouter ([research › 6](research/2026-10-16-0909-openrouter-embeddings.md)):
+
+| Provider | Zero data retention | Precision | Price per 1M tokens | Decision |
+|---|---|---|---|---|
+| **Nebius** | yes | full | $0.01 | **allowed, tried first** (it served the test call) |
+| **DeepInfra** | yes | full | $0.01 | **allowed, the backup** |
+| SiliconFlow | yes | **fp8** (compressed weights, slightly different numbers) | $0.04 | **excluded** |
+
+**Why SiliconFlow is excluded.** Vector search only works if passages (embedded at ingest) and questions (embedded at search time) come from **the same weights**. If the ingest ran on Nebius and a later question on SiliconFlow's compressed version, the vectors would no longer be quite comparable, and the scores would drift without any error.
+
+**Why providers are pinned at all: the licence (D0).** The embedding model receives *all* 6,294 passages, including the licensed EDI@Energy text; the answer model and Jev see only the few passages retrieved per question. D0, as revised on 2026-10-16, allows this only through providers on OpenRouter's **zero-data-retention** list: providers that neither store nor train on the data. The OpenAI models would have qualified only when routed via Azure, one more point against them in section 3.
+
+**How the code enforces it** (`src/rag/embeddings.py`):
+
+```python
+PROVIDER_ROUTING = {"order": ["nebius", "deepinfra"], "allow_fallbacks": False,
+                    "data_collection": "deny", "zdr": True}
+ALLOWED_PROVIDERS = ("Nebius", "DeepInfra")
+```
+
+| Setting | Effect |
+|---|---|
+| `order` | try Nebius, then DeepInfra |
+| `allow_fallbacks: False` | never route anywhere else, even when both are down |
+| `data_collection: "deny"`, `zdr: True` | only providers that keep no data |
+| `ALLOWED_PROVIDERS` | after every response the code checks who actually answered; anyone else raises an error ("fails closed"), so licensed text never lands in the store from an unvetted host |
+
+**What happens when the pin bites:**
+- **At search time**, the error is caught: the search continues with **BM25 only** and the RAG steps say so (#53).
+- **At ingest**, the error stops the run; `index_state.json` keeps the documents already done, so a re-run resumes.
+- **If a provider is renamed** on OpenRouter, the check fails closed too, so searches drop to BM25 until `ALLOWED_PROVIDERS` is updated. DeepInfra's display name has not yet been seen in a live response (dev-plan › Deferred review findings, 6.7).
+
+Tests: `tests/test_embeddings.py` checks the routing pin (`test_allowed_providers_match_the_routing_pin`) and that a response from another provider fails closed (`test_a_response_from_another_provider_fails_closed`).

@@ -5,7 +5,7 @@ Runs in the isolated eval environment (eval/pyproject.toml), from the repository
     uv run --project eval python -m eval.score --run eval/runs/<run-id> [--limit N]
 
 Writes eval/results/<run-id>.json (scores, flags, meta) and eval/results/<run-id>.md. Both are committed, so they hold
-no answers and no passages (checked before writing). API and pitfalls: docs/research/2026-10-14-ragas-api.md.
+no answers and no passages (checked before writing). API and pitfalls: docs/research/2026-10-14-1439-ragas-api.md.
 """
 
 import os

@@ -90,11 +90,15 @@ The EDI@Energy documents are what clerks need most, and their publisher grants n
 
 Answers follow the question's language, but the knowledge base and the citations are German. An English-speaking user gets English text built from German passages. That is honest, but it is not a translated KB.
 
+## 11. Rules change, and the app knows only one release
+
+EDI@Energy publishes a new format release about twice a year, and BNetzA amends its determinations. The KB holds one release (valid from 01.10.2026), so today no answer can come from the wrong one. Added naively, a second release would break that: old and new passages are near-identical, the model isn't told today's date, and nothing maps a pasted message's version to its release, so an answer could cite the wrong release or mix two, exactly on the rules a clerk asks about because they changed. The chunks already carry `format_version` and `search_kb` can filter on it; what is missing is code that picks the release. The design (a release table, the release resolved from a date in the question, the message version or today's date, filtered by default and named in the answer) and the interim rule (replace the old release instead of adding the new one) are in [how to handle future updates](how-to-handle-future-updates.md), which also covers changed deadlines, the calendar, models, embeddings and libraries. Not a course requirement; filed under dev-plan › Later.
+
 ## Improvements, ranked by value for a real clerk
 
 1. **Evaluation at scale:** the 15-question RAGAs set ([evaluation](evaluation.md)) grown with real clerk questions, including "not covered" ones, and run on every KB or prompt change.
 2. **AHB rule checks per Prüfidentifikator** in `explain_edifact`. The tool would say *which* field is missing, not only that APERAK Z29 means "missing" (D5 option b).
-3. **Automated KB updates** when a new format release is published, with a diff of changed rules.
+3. **Automated KB updates** when a new format release is published, with a diff of changed rules, built on format-release selection (see 11 and [how to handle future updates](how-to-handle-future-updates.md)).
 4. **More processes:** gas (GeLi Gas, WiM Gas) and EEG deadline variants.
 5. **Accounts and server-side limits,** then a pilot with 3–5 metering point operators, once the licence question is solved.
 6. **Calibration as a job,** not a one-off (see 4).

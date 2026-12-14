@@ -185,6 +185,39 @@ These are the values a search uses with the sidebar defaults. The app builds `Re
 
 The `RetrievalOptions` dataclass itself still defaults `min_score` to 0.75, the old e5 noise floor. The app, the eval scripts and the live tests always pass the 0.5 from `Settings`, so 0.75 is never used there.
 
+## Switching the embedding model
+
+The app can embed with either of two models. Switching is a **setting in `.env` plus a restart**, not a code change and not a sidebar control.
+
+| | Qwen (default) | e5 (local fallback) |
+|---|---|---|
+| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | `intfloat/multilingual-e5-base` |
+| `RETRIEVAL_MIN_SCORE` | `0.5` | `0.75` |
+| Chroma collection (already built, 6,294 chunks each) | `mako_kb__qwen-qwen3-embedding-8b` | `mako_kb` |
+| Runs | OpenRouter, pinned to Nebius and DeepInfra | on the laptop (sentence-transformers) |
+| Memory | no model in memory | about 1 GB of model weights; the first question waits while e5 loads (and downloads, about 1.1 GB, if it was never used on this machine) |
+| Network for embeddings | yes; on failure, searches fall back to BM25 only | no |
+| Measured quality (RAGAs, 15 questions) | precision 0.91, recall 1.00 | precision 0.89, recall 1.00 |
+
+**To switch to e5:**
+1. Stop the app.
+2. Add both lines to `.env`:
+   ```
+   EMBEDDING_MODEL=intfloat/multilingual-e5-base
+   RETRIEVAL_MIN_SCORE=0.75
+   ```
+3. Start the app again (`uv run streamlit run app.py`).
+
+**To switch back to Qwen:** remove both lines (Qwen and 0.5 are the defaults in `src/config.py`) and restart.
+
+**Rules:**
+- **Change both lines together.** Each noise floor was calibrated for its model (e5 2026-10-13, Qwen 2026-10-16; see [Retrieval](#retrieval-one-search_kb-call)). With e5 and 0.5, nothing breaks, because Jev still filters, but the floor stops working: e5 scores even off-topic text above 0.75.
+- **No re-ingest.** Both collections are complete, and `open_store()` opens the one named after `EMBEDDING_MODEL` (`collection_name()` in `src/rag/store.py`). The BM25 corpus (`chunks.jsonl`) is the same for both.
+- **Don't run the ingest after switching.** `index_state.json` is shared by both collections, so an ingest with the other model would re-embed all 12 documents (about an hour) although its collection is already complete (dev-plan › Deferred review findings, 6.7). Run the ingest only when the PDFs, the manifest or the chunker change, and then with the model you mean to keep.
+- **A model with no collection yet** (a third model) does need an ingest and a new noise-floor calibration: [how to handle future updates › 5](how-to-handle-future-updates.md#5-a-new-embedding-model).
+
+**When to choose e5:** to embed offline, or if OpenRouter's embedding providers are down for a longer time. Otherwise keep Qwen: it needs less memory on the laptop, and only Qwen's scores separate on-topic from off-topic questions.
+
 ## Calls in the background
 
 | Call | When | Model | Settings | If it fails | Where |

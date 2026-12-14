@@ -9,10 +9,17 @@ Built for Turing College Sprint 2 (RAG + tool calling) with LangChain, OpenRoute
 
 ![A German question answered with citations; the RAG steps show the rewritten queries, filters, hit counts and Jev grades](docs/screenshots/01-rag-answer.png)
 
-More screenshots:
-- [deadline tool card](docs/screenshots/02-tool-card.png)
-- [pasted APERAK explained](docs/screenshots/03-aperak-paste.png)
-- [refusals and session cost](docs/screenshots/04-refusal-and-usage.png)
+**Deadline tool card:** `calc_deadline` returns the latest transmission date, the skipped weekends and holidays, and the cited source.
+
+![The answer to an MSB-change deadline question; the Tool calls card shows search_kb and calc_deadline with its arguments, the skipped days and the BNetzA source](docs/screenshots/02-tool-card.png)
+
+**Pasted APERAK explained:** `explain_edifact` parses the message and extracts the error code Z29 and its free text; the agent looks up the rule in the knowledge base.
+
+![A pasted APERAK rejection explained in German; the Tool calls card shows explain_edifact's parse with message type, version, error code Z29, its text and references](docs/screenshots/03-aperak-paste.png)
+
+**Refusals and session cost:** an injection attempt and an off-topic question are refused; each answer shows its tokens and cost, and the sidebar adds up the session.
+
+![An invalid MaLo-ID answered with tokens and cost, an injection attempt refused, an off-topic question refused; the sidebar shows session tokens and session cost](docs/screenshots/04-refusal-and-usage.png)
 
 ## Quick start
 
@@ -51,7 +58,7 @@ The settings below are **roles**, not different models: the answer model (the ma
 | `ANSWER_FALLBACK_MODEL` | `anthropic/claude-haiku-4.5` | tried automatically when the answer model is blocked or withdrawn (OpenRouter 403/404, or 400 for an unknown model) before anything was streamed; the answer names the switch. Another provider family; ≈ $0.009 per question vs ≈ $0.0005 for the default |
 | `HELPER_MODEL` | `openai/gpt-6-luna` | query rewriting (multi-query) |
 | `DECISION_MODEL` | `typesafe/jev-1.13` | input guard (injection + topic) and relevance grading of passages |
-| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | embeddings via OpenRouter, pinned to zero-retention providers; `intfloat/multilingual-e5-base` embeds locally instead (sentence-transformers, no API call) |
+| `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | embeddings via OpenRouter, pinned to zero-retention providers; `intfloat/multilingual-e5-base` embeds locally instead (sentence-transformers, no API call); set `RETRIEVAL_MIN_SCORE=0.75` with it, no re-ingest needed ([switching the embedding model](docs/default-settings.md#switching-the-embedding-model)) |
 | `LOG_DIR` | `logs` | JSON turn logs |
 
 Which models one question calls, with all switches on:
@@ -130,8 +137,13 @@ flowchart TD
 | [Evaluation](docs/evaluation.md) | the RAGAs runs, what moved and why, whether the judge discriminates |
 | [Embedding-model decision](docs/embedding-model-decision.md) | local e5 vs Qwen via OpenRouter, the problems, how decisions are made |
 | [Reflection](docs/reflection.md) | failure modes, edge cases, improvements |
+| [Tool calling](docs/tools-calling.md) | the four tools: arguments, checks, outputs, limits, and example prompts with their results |
+| [How to handle future updates](docs/how-to-handle-future-updates.md) | new EDI@Energy releases (format-release selection design), changed rules, calendar, models, embeddings, libraries |
+| [What's inside the vector store](docs/whats-inside-the-vectorstore.md) | every file under `data/vectorstore/`: the two Chroma collections, its tables and index files, `chunks.jsonl`, `index_state.json` |
+| [Embedding benchmarks](docs/embedding-benchmarks.md) | the knowledge base in numbers (documents, pages, chunks, sizes), RAGAs scores, Qwen vs e5 |
 | [Supported queries](docs/supported-queries.md) | every query type, one row per variation (message type, ID kind, process), two example prompts each |
 | [Demo walkthrough](docs/demo-walkthrough.md) and [presentation guide](docs/presentation-guide.md) | the demo script with timings; talking points and likely questions |
+| [Demo prep](docs/demo-prep.md) | review Q&A: where the vector database lives, how the LLM reaches it, which calls go through OpenRouter |
 | [dev-plan.md](dev-plan.md) | plan, progress, decisions, risks, deferred review findings |
 
 ## Requirement map
@@ -170,7 +182,22 @@ The RAG system is evaluated with RAGAs on 15 golden questions (11 German, 4 Engl
 ```bash
 uv run python -m eval.collect                                         # answers from the real agent (~$0.02)
 uv run --project eval python -m eval.score --run eval/runs/<run-id>    # RAGAs in an isolated env (cold run ~$2)
+uv run --project eval python -m eval.score --run eval/runs/<run-id> --limit 2   # smoke test: first 2 questions only, writes <run-id>-first2.*
 ```
+
+Two helpers, run from the app environment:
+
+```bash
+# Does the judge discriminate? Spread of every metric over all committed results (no model calls, free)
+uv run python -m eval.judge_spread
+
+# Which passages does a question retrieve? Search only: no agent, no answer model; writes nothing
+uv run python -m eval.check_retrieval                                  # the three questions that once missed their passage
+uv run python -m eval.check_retrieval "Bis wann muss der Netzbetreiber im WiM-Prozess auf die Anmeldung antworten?"
+uv run python -m eval.check_retrieval "What is the Werktag?" "Wo sind die APERAK-Fehlercodes definiert?"   # several at once
+```
+
+`check_retrieval` calls the helper model, the embeddings and Jev (fractions of a cent per question) and searches with the filter `doc_type = festlegung`. For each question it prints the queries, the graded candidate pool in RRF order, and the final passages with chunk id, page, RRF rank and grade.
 
 ## Tests
 

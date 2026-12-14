@@ -1,6 +1,6 @@
 # MaKo deadlines: visual verification (2026-10-13)
 
-This follows up on [2026-10-13-mako-facts-and-licences.md](2026-10-13-mako-facts-and-licences.md), section 4 and "Open points" item 5. That research marked several WiM and GPKE deadlines as **partially verified**, because text extraction interleaved the columns of the PDF tables.
+This follows up on [2026-10-13-1254-mako-facts-and-licences.md](2026-10-13-1254-mako-facts-and-licences.md), section 4 and "Open points" item 5. That research marked several WiM and GPKE deadlines as **partially verified**, because text extraction interleaved the columns of the PDF tables.
 
 **Method.** I rendered the relevant pages of the local PDFs to PNG at 2x zoom with PyMuPDF and read the *Frist* column from the images. Every quote below is from those images. Page numbers are the printed "Seite X von Y", which matches the PDF page index in all three files. The reference implementation is `hupe1980/mako`, crate `crates/mako-fristen`, at commit `a06c825` (2026-10-10), files `src/lib.rs`, `src/vorlauf.rs`, `src/antwort.rs` and `src/abmeldung.rs`. When a statement is my interpretation or my own calculation rather than the source's wording, it is marked **(interpretation)**. None of this is legal advice.
 

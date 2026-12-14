@@ -201,7 +201,7 @@ These use real OpenRouter calls or a real browser, so they are run on purpose, n
 | Guard threshold calibration | Injection: legitimate ≤ 0.07, attacks ≥ 0.91 → threshold 0.5. Off-topic: legitimate ≤ 0.37 (one re-run measured 0.51), off-topic 1.00 → threshold 0.7 | dev-plan › Decisions › Guard thresholds |
 | Retrieval threshold calibration | Jev grade threshold 0.9; e5 cosine could not separate on-topic from off-topic; with Qwen, top-1 cosine 0.64–0.83 for golden questions and 0.31–0.49 for off-topic, so the floor is now 0.50 | dev-plan › Decisions › Retrieval thresholds; [evaluation.md](evaluation.md) › Qwen embeddings |
 | Model switcher (6.3) | All three answer models answer with the right tool: $0.0005 / $0.0088 / $0.0226 per ID-check question | dev-plan › Decisions › Model switcher |
-| Deadline rules | All 23 rules verified from page images of the determinations, cross-checked against `mako-fristen` | `docs/research/2026-10-13-deadline-verification.md` |
+| Deadline rules | All 23 rules verified from page images of the determinations, cross-checked against `mako-fristen` | `docs/research/2026-10-13-1552-deadline-verification.md` |
 
 ---
 

@@ -27,7 +27,7 @@ It is built with LangChain (`create_agent`), OpenRouter for every model call, an
 
 ## 2. Goals
 
-From the [design spec](superpowers/specs/2026-10-13-mako-copilot-design.md) §1:
+From the [design spec](superpowers/specs/2026-10-13-1254-mako-copilot-design.md) §1:
 - A clerk asks in German or English and gets an answer in the same language, with **Fundstellen** that point to the right passage.
 - Each domain tool can be triggered from chat, and its call shows in the UI with arguments, result and duration.
 - The sidebar toggles for the retrieval steps visibly change the retrieved passages.

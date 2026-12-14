@@ -3,7 +3,7 @@
 Primary-source research for the `explain_edifact` tool of the MaKo Copilot. The tool parses pasted UTILMD, MSCONS and APERAK messages, labels the segments and runs structural checks: the UNT segment count, the UNH/UNT and UNB/UNZ reference match, and the DTM format codes.
 All facts below were read directly from the source on 2026-10-13: the PDFs from bdew-mako.de, the GitHub API, and the raw files in each repository. When a statement is my interpretation rather than the source's wording, it is marked **(interpretation)**. None of this is legal advice.
 
-Reference release (valid from 01.10.2026): UTILMD MIG Strom S2.2 / AHB Strom 2.2, MSCONS MIG 2.5 / AHB 3.2, APERAK MIG 2.2 / AHB 1.1, CONTRL MIG 2.0b / AHB 1.0, Allgemeine Festlegungen (AF) 6.1d. See [2026-10-13-mako-facts-and-licences.md](2026-10-13-mako-facts-and-licences.md).
+Reference release (valid from 01.10.2026): UTILMD MIG Strom S2.2 / AHB Strom 2.2, MSCONS MIG 2.5 / AHB 3.2, APERAK MIG 2.2 / AHB 1.1, CONTRL MIG 2.0b / AHB 1.0, Allgemeine Festlegungen (AF) 6.1d. See [2026-10-13-1254-mako-facts-and-licences.md](2026-10-13-1254-mako-facts-and-licences.md).
 
 ---
 
@@ -109,7 +109,7 @@ Short excerpts:
 - §3.9: format 304 (`CCYYMMDDHHMMSSZZZ`) allows a leap second.
 
 ### 1d Licence context
-See [2026-10-13-mako-facts-and-licences.md §1b](2026-10-13-mako-facts-and-licences.md): there is no licence, and `bdew-mako.de/legal` forbids copying, distribution and *"in eigenen Produkten verwendet werden"* without permission. **(interpretation)** The short segment quotations above, with their source, are kept to a minimum on purpose. The PDFs and their full example lists must not be committed or turned into fixtures.
+See [2026-10-13-1254-mako-facts-and-licences.md §1b](2026-10-13-1254-mako-facts-and-licences.md): there is no licence, and `bdew-mako.de/legal` forbids copying, distribution and *"in eigenen Produkten verwendet werden"* without permission. **(interpretation)** The short segment quotations above, with their source, are kept to a minimum on purpose. The PDFs and their full example lists must not be committed or turned into fixtures.
 
 ---
 

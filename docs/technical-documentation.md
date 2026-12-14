@@ -5,7 +5,7 @@
 
 **Last updated:** 2026-10-19
 
-Related documents: [project-documentation.md](project-documentation.md) (what the app does and why), [code-walkthrough.md](code-walkthrough.md), [core-concepts.md](core-concepts.md), [default-settings.md](default-settings.md), [testing-results.md](testing-results.md), [presentation-guide.md](presentation-guide.md), [requirements-map.md](requirements-map.md), [evaluation.md](evaluation.md). The design spec is [2026-10-13-mako-copilot-design.md](superpowers/specs/2026-10-13-mako-copilot-design.md); decisions and progress are in [dev-plan.md](../dev-plan.md); MaKo terms are in [CONTEXT.md](../CONTEXT.md).
+Related documents: [project-documentation.md](project-documentation.md) (what the app does and why), [code-walkthrough.md](code-walkthrough.md), [core-concepts.md](core-concepts.md), [default-settings.md](default-settings.md), [testing-results.md](testing-results.md), [presentation-guide.md](presentation-guide.md), [requirements-map.md](requirements-map.md), [evaluation.md](evaluation.md). The design spec is [2026-10-13-1254-mako-copilot-design.md](superpowers/specs/2026-10-13-1254-mako-copilot-design.md); decisions and progress are in [dev-plan.md](../dev-plan.md); MaKo terms are in [CONTEXT.md](../CONTEXT.md).
 
 ## 1. Architecture
 
@@ -71,48 +71,52 @@ Versions are the ones locked in `uv.lock`.
 
 ## 3. Directory structure
 
-```
+Linked names jump to their entry in §4 Files and functions.
+
+<pre>
 sprint2_project/
-├── app.py                      # Streamlit UI only
+├── <a href="#ui-apppy">app.py</a>                      # Streamlit UI only
 ├── src/
-│   ├── config.py               # Settings from .env (pydantic-settings), answer-model list
-│   ├── llm.py                  # OpenRouter chat models and the Jev classifier
-│   ├── agent.py                # agent, system prompt, tool registry, streaming, model fallback
-│   ├── errors.py               # provider errors → friendly text
-│   ├── observability.py        # token usage, cost, JSON turn logs
-│   ├── export.py               # conversation export (JSON, Markdown)
-│   ├── examples.py             # sidebar example prompts
+│   ├── <a href="#srcconfigpy">config.py</a>               # Settings from .env (pydantic-settings), answer-model list
+│   ├── <a href="#srcllmpy">llm.py</a>                  # OpenRouter chat models and the Jev classifier
+│   ├── <a href="#srcagentpy">agent.py</a>                # agent, system prompt, tool registry, streaming, model fallback
+│   ├── <a href="#srcerrorspy">errors.py</a>               # provider errors → friendly text
+│   ├── <a href="#srcobservabilitypy">observability.py</a>        # token usage, cost, JSON turn logs
+│   ├── <a href="#srcexportpy">export.py</a>               # conversation export (JSON, Markdown)
+│   ├── <a href="#srcexamplespy">examples.py</a>             # sidebar example prompts
 │   ├── rag/
-│   │   ├── sources.py          # manifest, PDF download, SOURCES.md (CLI)
-│   │   ├── pdf.py              # PDF → Markdown pages, markup and header/footer cleanup
-│   │   ├── chunking.py         # heading sections, process-table rows, token-capped chunks
-│   │   ├── embeddings.py       # e5 (local) and Qwen3 via OpenRouter
-│   │   ├── store.py            # Chroma collection per embedding model
-│   │   ├── ingest.py           # idempotent ingest (CLI)
-│   │   ├── bm25.py             # keyword index over chunks.jsonl
-│   │   ├── retriever.py        # hybrid search, filters, RRF, grading, per-step cap
-│   │   ├── query_translation.py# multi-query rewriting (helper model)
-│   │   ├── grading.py          # Jev relevance grading
-│   │   ├── search_tool.py      # search_kb tool and RagContext
-│   │   └── answer.py           # <quelle> formatting, text from model streams
+│   │   ├── <a href="#srcragsourcespy">sources.py</a>          # manifest, PDF download, SOURCES.md (CLI)
+│   │   ├── <a href="#srcragpdfpy">pdf.py</a>              # PDF → Markdown pages, markup and header/footer cleanup
+│   │   ├── <a href="#srcragchunkingpy">chunking.py</a>         # heading sections, process-table rows, token-capped chunks
+│   │   ├── <a href="#srcragembeddingspy">embeddings.py</a>       # e5 (local) and Qwen3 via OpenRouter
+│   │   ├── <a href="#srcragstorepy">store.py</a>            # Chroma collection per embedding model
+│   │   ├── <a href="#srcragingestpy">ingest.py</a>           # idempotent ingest (CLI)
+│   │   ├── <a href="#srcragbm25py">bm25.py</a>             # keyword index over chunks.jsonl
+│   │   ├── <a href="#srcragretrieverpy">retriever.py</a>        # hybrid search, filters, RRF, grading, per-step cap
+│   │   ├── <a href="#srcragquery_translationpy">query_translation.py</a># multi-query rewriting (helper model)
+│   │   ├── <a href="#srcraggradingpy">grading.py</a>          # Jev relevance grading
+│   │   ├── <a href="#srcragsearch_toolpy">search_tool.py</a>      # search_kb tool and RagContext
+│   │   └── <a href="#srcraganswerpy">answer.py</a>           # &lt;quelle&gt; formatting, text from model streams
 │   ├── tools/
-│   │   ├── common.py           # ToolRecord
-│   │   ├── ids.py              # validate_id
-│   │   ├── mako_calendar.py    # MaKo Werktag calendar
-│   │   ├── deadlines.py        # calc_deadline (23 GPKE/WiM rules)
-│   │   └── edifact.py          # explain_edifact
+│   │   ├── <a href="#srctoolscommonpy">common.py</a>           # ToolRecord
+│   │   ├── <a href="#srctoolsidspy">ids.py</a>              # validate_id
+│   │   ├── <a href="#srctoolsmako_calendarpy">mako_calendar.py</a>    # MaKo Werktag calendar
+│   │   ├── <a href="#srctoolsdeadlinespy">deadlines.py</a>        # calc_deadline (23 GPKE/WiM rules)
+│   │   └── <a href="#srctoolsedifactpy">edifact.py</a>          # explain_edifact
 │   └── security/
-│       ├── validation.py       # input checks, EDIFACT detection, rate limiter
-│       └── injection.py        # heuristics + Jev input guard
-├── eval/
-│   ├── golden.yaml             # 15 golden questions with reference answers
-│   ├── collect.py              # step 1: run the agent, save samples (gitignored eval/runs/)
-│   ├── score.py                # step 2: RAGAs scoring (separate uv project)
-│   ├── report.py               # aggregation, Markdown report, leak check
-│   ├── judge_spread.py         # spread per metric over committed results
-│   ├── check_retrieval.py      # retrieval check without the answer model
-│   ├── pyproject.toml, uv.lock # isolated environment for ragas
-│   └── results/                # committed scores (no passages, no answers)
+│       ├── <a href="#srcsecurityvalidationpy">validation.py</a>       # input checks, EDIFACT detection, rate limiter
+│       └── <a href="#srcsecurityinjectionpy">injection.py</a>        # heuristics + Jev input guard
+├── <a href="#eval-the-evaluation-flow">eval/</a>                       # in flow order: golden → collect → runs → score + report → results → judge_spread
+│   ├── __init__.py             # empty; makes `python -m eval.&lt;module&gt;` work
+│   ├── <a href="#evalgoldenyaml">golden.yaml</a>             # input: 15 golden questions with reference answers
+│   ├── <a href="#evalcollectpy">collect.py</a>              # step 1: run the agent, save samples
+│   ├── <a href="#evalresults-and-evalruns">runs/</a>                   # step 1 output, step 2 input (gitignored: quotes licensed passages)
+│   ├── <a href="#evalpyprojecttoml-and-evaluvlock">pyproject.toml, uv.lock</a> # environment for step 2 (ragas kept out of the app's lock)
+│   ├── <a href="#evalscorepy">score.py</a>                # step 2: RAGAs scoring with the judge
+│   ├── <a href="#evalreportpy">report.py</a>               # called by step 2: aggregation, Markdown report, leak check
+│   ├── <a href="#evalresults-and-evalruns">results/</a>                # step 2 output: committed scores (no passages, no answers)
+│   ├── <a href="#evaljudge_spreadpy">judge_spread.py</a>         # after the runs: spread per metric over committed results
+│   └── <a href="#evalcheck_retrievalpy">check_retrieval.py</a>      # outside the flow: retrieval check without the answer model
 ├── data/
 │   ├── raw/                    # manifest.yaml, SOURCES.md (PDFs downloaded, gitignored)
 │   ├── demo/                   # own demo EDIFACT messages (fictitious IDs)
@@ -125,7 +129,7 @@ sprint2_project/
 ├── .env.example
 ├── pyproject.toml, uv.lock
 ├── README.md, CONTEXT.md, dev-plan.md, CLAUDE.md, task-description.md
-```
+</pre>
 
 ## 4. Files and functions
 
@@ -279,11 +283,34 @@ Heading-based sections, then token-capped chunks. Tests: `tests/test_chunking.py
 | `E5_MODEL`, `E5_MAX_TOKENS` | `"intfloat/multilingual-e5-base"`, `512` | The tokenizer used to measure chunks, whatever the embedding model is. |
 | `CHUNK_TOKENS`, `CHUNK_OVERLAP_TOKENS` | `400`, `60` | Body size and overlap in e5 tokens. |
 | `MAX_PREFIX_CHARS`, `MAX_ROW_PREFIX_CHARS` | `200`, `300` | Caps for the "title › heading" prefix and the process-step line. |
-| `CHUNKER_VERSION` | `"7"` | Part of the ingest fingerprint; bump it when chunk output changes. 4 = HTML removed (#46), 5–6 = one chunk per process-table row (#48), 7 = split words joined (#50). |
+| `CHUNKER_VERSION` | `"7"` | Part of the ingest fingerprint; bump it when chunk output changes. All versions and the bump rule: [Chunker versions](#chunker-versions). |
 | `e5_token_counter` | `e5_token_counter() -> Callable[[str], int]` | Cached; loads the e5 tokenizer (`transformers.AutoTokenizer`) on first use. |
 | `Section` | frozen dataclass: `path, text, page_starts` | A heading path and its text. `page_at(offset)` gives the page of a character offset. |
 | `split_sections` | `split_sections(pages) -> list[Section]` | Splits at Markdown headings and keeps a heading stack. The table of contents is never a heading. |
 | `chunk_document` | `chunk_document(doc, pages, count_tokens=None) -> list[Document]` | Prose: `RecursiveCharacterTextSplitter` on e5 tokens. Process tables (header `Nr. \| Aktion \| Frist`, GPKE/WiM/MaBiS) are rebuilt row by row across continuation lines and page breaks. Each step is its own chunk, and every piece opens with `Nr. N · Aktion · Frist: …`. A deadline too long for that line opens the body in full. Every chunk is prefixed with "title › heading path" and carries the manifest metadata (without `licence`) plus `section`, `page` and `chunk_id` (`<file>:<00000>`). |
+
+#### Chunker versions
+
+`CHUNKER_VERSION` is an edition number for the chunking rules. It is one of the four parts of each document's ingest fingerprint (PDF hash, manifest entry, `CHUNKER_VERSION`, embedding model; `state_entry` in `src/rag/ingest.py`). The ingest skips a document whose fingerprint is unchanged, so without a new version, improved chunking code would never reach the knowledge base: every PDF is unchanged, and the old chunks would stay silently.
+
+| Version | Change | Why | Chunks after the re-ingest |
+|---|---|---|---|
+| 1 | Chunks capped by characters (1,400) | The first approach | — |
+| 2 | The table of contents is never a heading | `pymupdf4llm` marks it as a top-level heading, which was prefixed to every later section | — |
+| 3 | Chunks capped by **e5 tokens** (400, overlap 60) | 2,177 of 4,292 chunks exceeded e5's 512-token limit and were cut off without an error (Markdown tables tokenise densely) | 7,268 |
+| 4 | HTML tags (`<br>`, `<mark>`, `<sup>`, `<u>`) removed at extraction (#46) | They polluted chunk text and search | 5,884 |
+| 5 | One chunk per process-table row (#48) | A GPKE rule sat in a chunk without its step and deadline (recall 0.50 on that question) | — (replaced by v6) |
+| 6 | Long deadline cells kept in full (#48) | v5 cut the head line at 300 characters and lost the regular deadline of 28 GPKE steps; a live test caught it | 6,303 |
+| 7 | Words hyphenated at a table-cell line break joined (#50) | "Geräteübernahme- angebot" could not be found; about 2,600 words were split | **6,294** (current) |
+
+Versions 1–3 were numbered afterwards: the constant arrived with the fingerprint in #42 (2026-10-13), so earlier stages got numbers retroactively; their counts weren't recorded. The list is also the comment above the constant in `src/rag/chunking.py`.
+
+**When to bump it:**
+- **Bump** when a change alters the chunks the ingest produces: split points, size caps, prefixes, cleanup of the text, metadata written per chunk. Raise it by one in the same commit, add the version to the comment above the constant, and add a test that pins it (as `tests/test_pdf.py` does for 4 and 7: `int(CHUNKER_VERSION) >= 7`).
+- **Then re-ingest:** every document's fingerprint changes, so the next `uv run python -m src.rag.ingest` re-chunks and re-embeds all 12 documents (about an hour; run it detached, dev-plan › Risks). Record the new chunk count (dev-plan › Decisions › Chunk size, [embedding benchmarks](embedding-benchmarks.md)).
+- **Don't bump** for changes that leave the output identical: comments, renames, refactors, faster code. A needless bump costs a full re-ingest for nothing.
+
+`test_chunker_version_change_reindexes` in `tests/test_ingest.py` ingests a document, changes the constant and checks that the next run re-indexes it, which proves the mechanism.
 
 ### `src/rag/embeddings.py`
 
@@ -434,7 +461,7 @@ The MaKo Werktag: not Saturday or Sunday, not a holiday in any Bundesland, and 2
 
 ### `src/tools/deadlines.py`
 
-Process deadlines (#23) as a rule table. Rows come from [the deadline verification](research/2026-10-13-deadline-verification.md) and were cross-checked with `hupe1980/mako` `crates/mako-fristen`. Tests: `tests/test_deadlines.py`.
+Process deadlines (#23) as a rule table. Rows come from [the deadline verification](research/2026-10-13-1552-deadline-verification.md) and were cross-checked with `hupe1980/mako` `crates/mako-fristen`. Tests: `tests/test_deadlines.py`.
 
 | Function / object | Signature | Description |
 |---|---|---|
@@ -497,18 +524,320 @@ The input guard (#29, #30; D8, D11). Tests: `tests/test_injection.py`; live: `te
 | `guard_state` | `guard_state(message, previous_question) -> tuple[str, bool]` | The text Jev sees: the previous question (≤ 1,000 chars), then the message with a long paste cut to its first 500 characters. |
 | `make_guard` | `make_guard(classifier, injection_threshold, off_topic_threshold) -> Callable` | `guard(message, previous_question=None) -> GuardDecision`. Heuristics on the whole message, then one Jev request with both questions. Refuses as injection on any heuristic hit or Jev ≥ threshold, then as off-topic on `off_topic` probability ≥ threshold. **Fails open:** on any Jev error, the heuristics decide alone. |
 
-### `eval/`
+### `eval/`: the evaluation flow
 
-The RAGAs evaluation (#34) and retrieval checks. Method and results: [evaluation.md](evaluation.md).
+The RAGAs evaluation (#34) and retrieval checks. Method and results: [evaluation.md](evaluation.md). The sections below follow one run in the order the files are called:
 
-| File | Function / object | Description |
+```
+golden.yaml ─► collect.py ─► eval/runs/<run>/ ─► score.py ─► report.py ─► eval/results/<run>.json + .md ─► judge_spread.py
+ (questions)    step 1,         samples.json,      step 2,      aggregate,      committed scores                spread over
+                app env         meta.json          eval env     leak check                                      all runs
+
+check_retrieval.py: outside the flow; prints what one question retrieves, without the answer model
+```
+
+`eval/__init__.py` is empty; it makes `eval` a package, so every step runs as `python -m eval.<module>`.
+
+### `eval/golden.yaml`
+
+**Input of step 1.** The 15 golden questions (11 German, 4 English): 9 WiM, 4 GPKE, the Werktag definition and the APERAK error codes. Every reference answer is our own wording of a fact verified against the PDF's page images, so the file quotes no licensed text. No question needs a tool result. Read by `collect.load_golden`. Tests: `tests/test_golden.py`.
+
+| Field | Type | Description |
 |---|---|---|
-| `golden.yaml` | — | 15 questions with `id`, `language`, `question`, `reference`. Tests: `tests/test_golden.py`. |
-| `collect.py` | `load_golden(path)`, `sample_from_events(item, events)`, `collect(items, run)`, `main()` | Step 1, in the app environment: `uv run python -m eval.collect`. Runs the real agent with all toggles on and `k = retrieval_k`. Writes `eval/runs/<run-id>/samples.json` and `meta.json` (gitignored: samples quote licensed text). `NOT_COVERED` flags "not covered" answers as refusals. Tests: `tests/test_eval_collect.py`. |
-| `score.py` | `QueryRagasEmbeddings`, `CostMeter`, `adapt_to_german`, `score_sample`, `main(run_dir, limit)` | Step 2, in the isolated environment: `uv run --project eval python -m eval.score --run eval/runs/<run-id>`. Judge `JUDGE = "anthropic/claude-sonnet-5.5"`, `CONCURRENCY = 3`, disk cache per judge in `data/eval_cache/`. Metrics: faithfulness, answer relevancy, context precision (with reference), context recall. Few-shot examples adapted to German. Writes `eval/results/<run-id>.json` and `.md` after the leak check. Tests: `tests/test_eval_setup.py` (project setup only). |
-| `report.py` | `strip_disclaimer`, `aggregate`, `public_rows`, `render_markdown`, `assert_no_passage_text`, `dedupe`, `expected_judge_calls` | Pure Python (no ragas). `strip_disclaimer` removes the "not legal advice" line before judging. `assert_no_passage_text` fails if any 40-character run (`LEAK_WINDOW`) of a passage or answer would be committed. Tests: `tests/test_eval_report.py`. |
-| `judge_spread.py` | `load_rows`, `spread`, `table`, `main` | `uv run python -m eval.judge_spread`: min, max, standard deviation, count at 1.00 and below 0.5 per metric, from the committed results only (#56). Tests: `tests/test_judge_spread.py`. |
-| `check_retrieval.py` | `QUESTIONS`, `main(questions)` | `uv run python -m eval.check_retrieval ["question" …]`: runs `search()` with `Filters(doc_type="festlegung")` and prints the graded pool and the final order (chunk id, page, RRF rank, grade). No answer model. No test file. |
+| `id` | `str` | Stable name, e.g. `gpke-lfa-schweigen`; results and `evaluation.md` track a question across runs by it. |
+| `language` | `"de"` / `"en"` | The question's language; `report.aggregate` groups the scores by it. |
+| `question` | `str` | Sent to the agent as the user message. |
+| `reference` | `str` | The correct answer; used by context precision and context recall. |
+| `source` | `str` | The passage a good answer cites (document, chapter, step, page). For people checking a run; not scored. |
+| `verified_in` | `str` | Link to the research note section where the fact was verified. |
+
+### `eval/collect.py`
+
+**Step 1**, in the app environment: `uv run python -m eval.collect`. Reads `golden.yaml`, runs the real agent once per question (a fresh turn without history) and writes `eval/runs/<run-id>/samples.json` and `meta.json`. The run id is the UTC time collecting finished (`YYYYMMDD-HHMMSS`). `eval/runs/` is gitignored, because the samples quote licensed passages. There is no empty-store check: on an empty knowledge base every search finds nothing and the run still writes 15 samples. Tests: `tests/test_eval_collect.py`.
+
+White boxes are code in `collect.py`, blue boxes the app's own modules in `src/`, orange boxes external packages and services, cylinders files.
+
+```mermaid
+flowchart TD
+    CLI["uv run python -m eval.collect"] --> MAIN["main()"]
+    MAIN --> SET["config.get_settings()<br/>src/config.py"]:::app
+    SET --> OPT["RetrievalOptions: all 4 switches on<br/>k · min_score · min_grade from .env<br/>src/rag/retriever.py"]:::app
+    OPT --> BUILD
+
+    subgraph BUILD["main() builds the app's pipeline outside Streamlit"]
+        direction TB
+        KB["store.open_store()<br/>src/rag/store.py"]:::app --> CHROMA["Chroma (langchain-chroma)<br/>+ Qwen embeddings via OpenRouter"]:::ext
+        BM["BM25Index.load()<br/>src/rag/bm25.py"]:::app --> RANK["BM25Okapi (rank-bm25)"]:::ext
+        RW["query_translation.make_rewriter()<br/>src/rag/query_translation.py"]:::app --> HELP["helper model: ChatOpenAI (langchain-openai)<br/>via OpenRouter, built by src/llm.py"]:::ext
+        GR["grading.make_grader()<br/>src/rag/grading.py"]:::app --> JEV["Jev: TypeSafeClassifier (langchain-typesafe)<br/>via OpenRouter, built by src/llm.py"]:::ext
+        AG["agent.build_agent()<br/>src/agent.py"]:::app --> CA["create_agent (langchain)<br/>answer model: ChatOpenAI via OpenRouter"]:::ext
+        US["observability.TurnUsage()<br/>src/observability.py"]:::app
+    end
+
+    VS[("data/vectorstore/<br/>chroma/ · chunks.jsonl")]:::file -.-> KB
+    VS -.-> BM
+
+    GOLDEN[("eval/golden.yaml<br/>15 questions")]:::file --> LOAD["load_golden()"]
+    BUILD --> LOAD
+    LOAD --> LOOP{"next question?"}
+    LOOP -- yes --> RUN["run(question)<br/>RagContext from the parts above<br/>history = [ ]"]
+    RUN --> ST["agent.stream_turn()<br/>src/agent.py"]:::app
+    ST <--> LOOPX["agent loop (langchain / langgraph)<br/>search_kb: Chroma + BM25 + helper + Jev<br/>answer model via OpenRouter"]:::ext
+    ST --> EVENTS["TurnEvents<br/>text · tool_result · RetrievalResult"]:::app
+    EVENTS --> SAMPLE["sample_from_events()<br/>response · retrieved_contexts · tools<br/>searches · is_refusal"]
+    SAMPLE --> PRINT["print [n/15] progress"]
+    PRINT --> LOOP
+    LOOP -- no --> ID["run_id = UTC now"]
+    ID --> SAMPLES[("eval/runs/&lt;run_id&gt;/samples.json")]:::file
+    ID --> META[("eval/runs/&lt;run_id&gt;/meta.json")]:::file
+    SAMPLES --> NEXT["step 2: eval/score.py"]
+    META --> NEXT
+
+    classDef app fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef ext fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+    classDef file fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+
+| Function / object | Signature | Description |
+|---|---|---|
+| `NOT_COVERED` | `re.Pattern` | German and English phrasings of "the passages don't cover this". |
+| `CITATION` | `re.Pattern` | A citation such as `[1]`. |
+| `load_golden` | `load_golden(path=GOLDEN) -> list[dict]` | The golden questions from YAML. |
+| `sample_from_events` | `sample_from_events(item, events) -> dict` | One RAGAs sample from a turn's `TurnEvent`s: `user_input`, `response` (the `text` and `stopped` events joined), `retrieved_contexts` (every `search_kb` result's chunks in citation order, repeats once), `reference`, plus `tools`, `searched`, `searches` (each search's queries) and `is_refusal` (`NOT_COVERED` matches and there is no citation). |
+| `collect` | `collect(items, run) -> list[dict]` | `run(question)` returns the turn's events; tests pass a fake `run`. |
+| `main` | `main() -> None` | Builds the app's pipeline outside Streamlit: store, BM25, rewriter, grader and agent, with all four retrieval switches on and `k`, `min_score`, `min_grade` from the settings. Runs `agent.stream_turn` per question with token and cost recording. `meta.json` records the models, retrieval options, `collect_seconds`, tokens and cost. |
+
+### `eval/pyproject.toml` and `eval/uv.lock`
+
+**The environment for step 2.** A separate uv project (`package = false`) for `score.py`, selected with `uv run --project eval` from the repository root. The root stays the working directory, so `eval.*` and the app's `src.*` modules import from the source tree. It is kept apart because ragas 0.4.3 would downgrade `openai` 3.29 → 3.3 in the app's lock. The pins and the reasons for them are in §8 Dependencies. `eval/.venv/` is the environment itself (gitignored). Tests: `tests/test_eval_setup.py`.
+
+### `eval/score.py`
+
+**Step 2**, in the eval environment: `uv run --project eval python -m eval.score --run eval/runs/<run-id> [--limit N]`. Reads the run's `samples.json` and `meta.json`, scores every sample with ragas 0.4.3 and the judge, then uses `report.py` to aggregate, check for leaks and write `eval/results/<run-id>.json` and `.md`. `--limit N` scores only the first N samples and writes `<run-id>-firstN.*`. Judge answers are cached in `data/eval_cache/<judge>/`, so a re-score costs nothing new. Imports `src.config`, `src.observability.price_for` and `src.rag.embeddings.make_embeddings` from the app. Tests: `tests/test_eval_setup.py` (project setup only).
+
+White boxes are code in `score.py`, green boxes functions from `eval/report.py`, blue boxes the app's own modules in `src/`, orange boxes external packages and services, cylinders files.
+
+```mermaid
+flowchart TD
+    CLI["uv run --project eval python -m eval.score<br/>--run eval/runs/&lt;run_id&gt; [--limit N]"] --> ARGS["argparse · stdout as UTF-8<br/>asyncio.run(main)"]
+    SAMPLES[("eval/runs/&lt;run_id&gt;/samples.json")]:::file --> READ
+    META[("eval/runs/&lt;run_id&gt;/meta.json")]:::file --> READ
+    ARGS --> READ["main(): read the first N samples and meta"]
+    READ --> DD1["dedupe(retrieved_contexts)"]:::rep
+    DD1 --> SET["config.get_settings()<br/>src/config.py: OpenRouter key"]:::app
+
+    SET --> JUDGEBOX
+    subgraph JUDGEBOX["main() builds the judge and the metrics"]
+        direction TB
+        CLIENT["AsyncOpenAI (openai)<br/>OpenRouter · 90 s timeout · 3 retries"]:::ext --> METER["CostMeter(client, JUDGE)<br/>wraps create(): counts calls and tokens"]
+        METER --> PRICE["observability.price_for()<br/>src/observability.py"]:::app
+        CACHE["DiskCacheBackend (ragas)"]:::ext --> LLM["llm_factory (ragas)<br/>judge: anthropic/claude-sonnet-5.5"]:::ext
+        CLIENT --> LLM
+        EMB["embeddings.make_embeddings()<br/>src/rag/embeddings.py"]:::app --> QWEN["Qwen3 embeddings via OpenRouter"]:::ext
+        EMB --> QRE["QueryRagasEmbeddings<br/>both sides embedded as queries"]
+        LLM --> METRICS["Faithfulness · AnswerRelevancy<br/>ContextPrecisionWithReference · ContextRecall<br/>(ragas metrics)"]:::ext
+        QRE --> METRICS
+    end
+    CDIR[("data/eval_cache/&lt;judge&gt;/")]:::file <-.-> CACHE
+
+    JUDGEBOX --> ADAPT{"adapt_to_german()<br/>few-shot examples translated"}
+    ADAPT -- ok --> GATE["asyncio.gather: score_sample() per sample<br/>at most CONCURRENCY = 3 at once"]
+    ADAPT -- error --> ENG["keep the English prompts"] --> GATE
+
+    GATE --> PREP["dedupe(contexts) · strip_disclaimer(response)"]:::rep
+    PREP --> HASCTX{"passages?"}
+    HASCTX -- yes --> CTXM["faithfulness · context precision<br/>context recall"]
+    HASCTX -- no --> CTXNONE["those three = None"]
+    PREP --> REF{"is_refusal?"}
+    REF -- no --> AR["answer relevancy"]
+    REF -- yes --> ARNONE["answer relevancy = None"]
+    CTXM --> CALL["metric.ascore() → judge calls<br/>Claude Sonnet 5.5 via OpenRouter"]:::ext
+    AR --> CALL
+    CALL --> ROW{"value?"}
+    ROW -- number --> OK["row[metric] = value"]
+    ROW -- "NaN or exception" --> ERR["row[metric] = None<br/>errors[metric] = error type"]
+
+    OK --> AFTER
+    ERR --> AFTER
+    CTXNONE --> AFTER
+    ARNONE --> AFTER
+    AFTER["all rows scored"] --> PREV{"results/&lt;run_id&gt;.json<br/>already there?"}
+    PREV -- yes --> ADD["add this invocation's calls and cost<br/>to the earlier ones"]
+    PREV -- no --> COST
+    ADD --> COST["meta: judge calls, cost, seconds, prompt language"]
+    COST --> EXP["expected_judge_calls()<br/>cold-run cost estimate"]:::rep
+    EXP --> AGG["aggregate() · public_rows()<br/>render_markdown()"]:::rep
+    AGG --> LEAK{"assert_no_passage_text()<br/>on the JSON and the report"}:::rep
+    LEAK -- "40-character run of a passage or answer found" --> STOP["AssertionError: nothing is written"]
+    LEAK -- clean --> RJ[("eval/results/&lt;run_id&gt;.json<br/>meta · summary · public rows")]:::file
+    LEAK -- clean --> RM[("eval/results/&lt;run_id&gt;.md<br/>the report")]:::file
+    RM --> PRINT["print the report and the judge's calls, tokens, cost"]
+    RJ --> NEXT["later: eval/judge_spread.py reads every results/*.json"]
+
+    classDef app fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef ext fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+    classDef file fill:#f3f4f6,stroke:#6b7280,color:#111827
+    classDef rep fill:#dcfce7,stroke:#16a34a,color:#14532d
+```
+
+| Function / object | Signature | Description |
+|---|---|---|
+| `JUDGE` | `"anthropic/claude-sonnet-5.5"` | The judge, from a different model family than the answer model. |
+| `CONCURRENCY` | `3` | Samples scored at the same time. |
+| `QueryRagasEmbeddings` | `QueryRagasEmbeddings(embeddings)` | The app's embedding model for answer relevancy; both sides are embedded as queries. |
+| `CostMeter` | `CostMeter(client, model)` | Wraps the judge client's `create()` and counts calls and tokens; `cost` uses `price_for`. Cache hits are not counted. |
+| `adapt_to_german` | `async adapt_to_german(metrics, llm) -> None` | Translates every metric prompt's few-shot examples to German (5 one-off calls, cached). The instructions stay English. |
+| `score_sample` | `async score_sample(sample, faith, relevancy, precision, recall, gate) -> dict` | All four metrics for one sample, after `dedupe` and `strip_disclaimer`. Without passages, faithfulness and the context metrics are `None`; a refusal skips answer relevancy. A failing metric is `None`, with its error type in `errors`. |
+| `main` | `async main(run_dir, limit) -> None` | Builds the judge (OpenRouter, 90 s timeout, 3 retries) and the metrics, adapts them (and falls back to English on an error), scores the samples, adds the judge cost to that of earlier invocations of the same run, estimates a cold run's cost, runs `assert_no_passage_text` on both outputs and writes them. |
+
+### `eval/report.py`
+
+**Called by step 2:** aggregation, the Markdown report and the leak check. Pure Python with no ragas import, so the app's test suite covers it. Tests: `tests/test_eval_report.py`.
+
+`report.py` has no `main()`: it is a set of functions that `score.py` calls at five points (the green boxes in the `score.py` chart). White boxes are the public functions, grey boxes private helpers, purple boxes the callers, cylinders the data passed in or returned.
+
+```mermaid
+flowchart TD
+    SCORE["eval/score.py"]:::caller
+    TESTS["tests/test_eval_report.py<br/>app environment, no ragas"]:::caller
+
+    SCORE -- "1 · samples' passages" --> DEDUPE["dedupe(contexts)<br/>first-seen order, repeats once"]
+    SCORE -- "2 · each answer" --> STRIP["strip_disclaimer(response)"]
+    STRIP --> DISC["_DISCLAIMER regex<br/>'keine Rechtsberatung' / 'not legal advice'"]:::priv
+    SCORE -- "3 · samples" --> EXP["expected_judge_calls(samples)<br/>ADAPT_CALLS 5 + per sample<br/>2 + k + 1 with passages · 3 unless refusal"]
+
+    SCORE -- "4 · scored rows" --> AGG["aggregate(rows)"]
+    AGG --> SUM["_summary(rows) for 'all' and per language<br/>mean · n · missing per metric"]:::priv
+    SUM --> VAL["_value(row, metric)<br/>None and NaN are not scores"]:::priv
+    SCORE -- "4 · scored rows" --> PUB["public_rows(rows)<br/>id · language · flags · scores · error types"]
+    PUB --> VAL
+    SCORE -- "4 · rows, meta, summary" --> MD["render_markdown(rows, meta, summary)"]
+    MD --> PUB
+    MD --> COLD["_cold_note(meta)<br/>cold-run cost sentence"]:::priv
+    MD --> FMT["_fmt(value)<br/>0.00 or –"]:::priv
+
+    SCORE -- "5 · JSON text and report text" --> LEAK{"assert_no_passage_text(written, samples)"}
+    LEAK --> STR["_strings(json.loads(written))<br/>JSON checked unescaped too"]:::priv
+    STR --> GRAMS["every 40-character run (LEAK_WINDOW)<br/>of the written text"]:::priv
+    GRAMS --> CMP{"any 40-character run of a<br/>passage or answer in it?"}
+    CMP -- yes --> RAISE["AssertionError<br/>score.py writes nothing"]
+    CMP -- no --> PASS["returns: safe to commit"]
+
+    DEDUPE --> OUT1[("passages without repeats")]:::file
+    STRIP --> OUT2[("answer as judged")]:::file
+    EXP --> OUT3[("judge_calls_expected_cold")]:::file
+    AGG --> OUT4[("summary → results/&lt;run_id&gt;.json")]:::file
+    PUB --> OUT5[("rows → results/&lt;run_id&gt;.json")]:::file
+    MD --> OUT6[("results/&lt;run_id&gt;.md")]:::file
+
+    TESTS -.-> DEDUPE
+    TESTS -.-> STRIP
+    TESTS -.-> AGG
+    TESTS -.-> MD
+    TESTS -.-> LEAK
+    TESTS -.-> PUB
+    TESTS -.-> EXP
+
+    classDef caller fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef priv fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray: 4 3
+    classDef file fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+
+| Function / object | Signature | Description |
+|---|---|---|
+| `METRICS` | `tuple[str, ...]` | `faithfulness`, `answer_relevancy`, `context_precision`, `context_recall`. |
+| `LEAK_WINDOW` | `40` | No run of this many passage or answer characters may reach a committed file. |
+| `strip_disclaimer` | `strip_disclaimer(response) -> str` | Removes the closing "not legal advice" sentence before judging. |
+| `aggregate` | `aggregate(rows) -> dict` | Mean, `n` and `missing` per metric, for `all` and per language. |
+| `public_rows` | `public_rows(rows) -> list[dict]` | What may be committed: id, language, flags (`searched`, `is_refusal`, `no_passages`, `extra_tools`), scores and error types. No answers, no passages. |
+| `render_markdown` | `render_markdown(rows, meta, summary) -> str` | The report: a header (judge, answer model, `k`, cost), a summary table and a per-question table with notes. |
+| `assert_no_passage_text` | `assert_no_passage_text(written, samples) -> None` | Raises if any `LEAK_WINDOW`-character run of a passage or answer appears in `written`; JSON is also checked unescaped. |
+| `dedupe` | `dedupe(contexts) -> list[str]` | Passages repeated across searches count once, in first-seen order. |
+| `expected_judge_calls` | `expected_judge_calls(samples) -> int` | Judge calls of a cold run: 5 for the adaptation, plus per sample 2 + k + 1 with passages, plus 3 unless it is a refusal. |
+
+### `eval/results/` and `eval/runs/`
+
+**Output of the two steps.** `eval/runs/<run-id>/` (gitignored) holds step 1's `samples.json` and `meta.json`. `eval/results/<run-id>.json` (meta, summary, public rows) and `.md` (the report) are written by step 2 and committed. Both folders use the same run id. Each committed run and its scores are listed in `eval/results/table-of-contents.md` and [evaluation.md](evaluation.md).
+
+### `eval/judge_spread.py`
+
+**After the runs:** `uv run python -m eval.judge_spread`. Reads every committed `eval/results/*.json` and prints each metric's spread, over all runs and for the latest run, for [evaluation.md › Does the judge discriminate?](evaluation.md). Makes no model calls (#56). Tests: `tests/test_judge_spread.py`.
+
+White boxes are code in `judge_spread.py`, cylinders files; it uses only the standard library (`json`, `statistics`).
+
+```mermaid
+flowchart TD
+    CLI["uv run python -m eval.judge_spread"] --> MAIN["main()"]
+    RES[("eval/results/*.json<br/>every committed run")]:::file --> GLOB
+    MAIN --> GLOB["sorted(RESULTS.glob('*.json'))<br/>oldest run first"]
+    GLOB --> LOAD["load_rows(paths)<br/>(run_id, rows) per file"]
+    LOAD --> ALL["every row of every run"]
+    LOAD --> LATEST["rows of the last file<br/>= the latest run"]
+    ALL --> SP1["spread(rows)"]
+    LATEST --> SP2["spread(rows)"]
+    SP1 --> STATS["per metric: n · min · max · stdev<br/>at_1 (≥ 0.995) · below_half (&lt; 0.5)<br/>None is skipped, not a 0"]
+    SP2 --> STATS
+    STATS --> T1["table('All N committed runs × 15 questions')"]
+    STATS --> T2["table('Latest run (run_id)')"]
+    T1 --> PRINT["print two Markdown tables"]
+    T2 --> PRINT
+    PRINT -.-> DOC[("docs/evaluation.md ›<br/>Does the judge discriminate?<br/>(pasted by hand)")]:::file
+
+    classDef file fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+
+| Function / object | Signature | Description |
+|---|---|---|
+| `load_rows` | `load_rows(paths) -> list[tuple[str, list[dict]]]` | `(run_id, rows)` per results file. |
+| `spread` | `spread(rows) -> dict[str, dict]` | Per metric: `n`, `min`, `max`, sample `stdev`, `at_1` (≥ 0.995) and `below_half` (< 0.5). `None` is not a score. |
+| `table` | `table(title, stats) -> str` | The stats as a Markdown table. |
+| `main` | `main() -> None` | Prints the all-runs table and the latest-run table. |
+
+### `eval/check_retrieval.py`
+
+**Outside the flow, for debugging:** `uv run python -m eval.check_retrieval ["question" …]`. Builds the store, BM25, rewriter and grader as `collect.py` does, but calls `retriever.search()` directly, without the agent or the answer model. No test file.
+
+White boxes are code in `check_retrieval.py`, blue boxes the app's own modules in `src/`, orange boxes external packages and services, cylinders files.
+
+```mermaid
+flowchart TD
+    CLI["uv run python -m eval.check_retrieval ['question' …]"] --> ARGS{"questions given?"}
+    ARGS -- yes --> QS["sys.argv[1:]"]
+    ARGS -- no --> DEF["QUESTIONS: the 3 that once missed<br/>gpke-lfa-schweigen · gpke-anmeldung-frist<br/>wim-geraeteuebernahme-angebot"]
+    QS --> MAIN["main(questions)"]
+    DEF --> MAIN
+    MAIN --> SET["config.get_settings() → RetrievalOptions<br/>all 4 switches on · k · min_score · min_grade"]:::app
+
+    SET --> BUILD
+    subgraph BUILD["main() builds the retrieval parts, as collect.py does (no agent, no answer model)"]
+        direction TB
+        KB["store.open_store()<br/>src/rag/store.py"]:::app --> CHROMA["Chroma (langchain-chroma)<br/>+ Qwen embeddings via OpenRouter"]:::ext
+        BM["BM25Index.load()<br/>src/rag/bm25.py"]:::app --> RANK["BM25Okapi (rank-bm25)"]:::ext
+        RW["query_translation.make_rewriter()<br/>src/rag/query_translation.py"]:::app --> HELP["helper model: ChatOpenAI (langchain-openai)<br/>via OpenRouter"]:::ext
+        GR["grading.make_grader()<br/>src/rag/grading.py"]:::app --> JEV["Jev: TypeSafeClassifier (langchain-typesafe)<br/>via OpenRouter"]:::ext
+    end
+    VS[("data/vectorstore/<br/>chroma/ · chunks.jsonl")]:::file -.-> KB
+    VS -.-> BM
+
+    BUILD --> LOOP{"next question?"}
+    LOOP -- yes --> SEARCH["retriever.search(question, kb, bm25,<br/>Filters(doc_type='festlegung'), options)<br/>src/rag/retriever.py · timed"]:::app
+    SEARCH --> INSIDE["inside search(): rewrite (helper model) → vector (Chroma)<br/>+ BM25 → RRF → candidate pool → Jev grades → per-step cap"]:::app
+    INSIDE --> RESULT["RetrievalResult<br/>chunks + steps"]:::app
+    RESULT --> P1["print: queries · candidates · below threshold<br/>capped · seconds · grading error"]
+    P1 --> P2["print the pool in RRF order<br/>chunk id · grade"]
+    P2 --> P3["print the result in final order<br/>chunk id · page · RRF rank · grade · head line"]
+    P3 --> LOOP
+    LOOP -- no --> END["done: nothing is written"]
+
+    classDef app fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef ext fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+    classDef file fill:#f3f4f6,stroke:#6b7280,color:#111827
+```
+
+| Function / object | Signature | Description |
+|---|---|---|
+| `QUESTIONS` | `list[str]` | The default questions: the three that once missed their passage (`gpke-lfa-schweigen`, `gpke-anmeldung-frist`, `wim-geraeteuebernahme-angebot`). |
+| `main` | `main(questions) -> None` | Per question: `search()` with `Filters(doc_type="festlegung")`; prints the queries, candidate and drop counts, duration, the graded pool in RRF order and the result in final order (chunk id, page, RRF rank, grade, head line). |
 
 ## 5. Configuration
 
@@ -525,7 +854,7 @@ A user-level summary of the defaults and why they were chosen is in [default-set
 | `ANSWER_MODEL` | No | The agent's default model. |
 | `ANSWER_FALLBACK_MODEL` | No | Tried when the answer model is unavailable. |
 | `DECISION_MODEL` | No | Jev: guard and grading. |
-| `EMBEDDING_MODEL` | No | Changing it needs a re-ingest; the fingerprint triggers it. |
+| `EMBEDDING_MODEL` | No | Switching between Qwen and e5 needs no re-ingest: both collections are built; set `RETRIEVAL_MIN_SCORE` with it ([default-settings › Switching the embedding model](default-settings.md#switching-the-embedding-model)). A model without a collection yet needs a re-ingest; the fingerprint triggers it. |
 | `LOG_DIR` | No | Turn logs. |
 
 ### `Settings` fields (`src/config.py`)

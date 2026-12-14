@@ -26,7 +26,7 @@
 
 **Tech Stack:** as Phases 1–4. Existing pieces: `langchain` 1.4.5 (`langchain.agents.middleware.wrap_tool_call`), `langchain-typesafe` (`Noul`, `NoulCriteria`, `Choice`, `ClassifierResponse.usage`), `openai` 3.29 exception classes, stdlib `logging`/`json`/`contextvars`. No new dependencies.
 
-**Spec:** [`docs/superpowers/specs/2026-10-13-mako-copilot-design.md`](../specs/2026-10-13-mako-copilot-design.md) §9 (security and error handling), §10 (observability), §8 (sidebar cost, `st.status`), §11 (security tests). Decisions D8, D11. dev-plan **Deferred review findings** (Phase 5 items).
+**Spec:** [`docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md`](../specs/2026-10-13-1254-mako-copilot-design.md) §9 (security and error handling), §10 (observability), §8 (sidebar cost, `st.status`), §11 (security tests). Decisions D8, D11. dev-plan **Deferred review findings** (Phase 5 items).
 
 ## Global Constraints
 

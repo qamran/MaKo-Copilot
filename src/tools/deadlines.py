@@ -1,6 +1,6 @@
 """Process deadlines of GPKE and WiM (BK6-24-174) as a rule table.
 
-Rows and test cases come from docs/research/2026-10-13-deadline-verification.md; every row was read from the
+Rows and test cases come from docs/research/2026-10-13-1552-deadline-verification.md; every row was read from the
 determination's page image and cross-checked with hupe1980/mako crates/mako-fristen (shape names follow it).
 """
 

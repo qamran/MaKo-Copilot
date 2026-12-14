@@ -229,7 +229,7 @@ eval/golden.yaml ──► eval/collect.py ──► eval/runs/<run-id>/samples.
 1. **Collect** (`uv run python -m eval.collect`) runs the **real agent** on every question. Each question is a fresh turn with the app's defaults: multi-query, metadata filters, hybrid search and Jev grading on, k = 6. It records the answer, the passages every `search_kb` call returned (in citation order) and which tools ran.
 2. **Score** (`uv run --project eval python -m eval.score --run eval/runs/<run-id>`) runs the four metrics in an isolated uv project ([`eval/pyproject.toml`](../eval/pyproject.toml)).
 
-Why two environments: adding `ragas` to the app's lockfile would downgrade `openai` from 3.29 to 3.3 for the app itself, through `instructor`'s pins. The isolated project keeps the app's dependencies unchanged and has its own lock. `ragas` 0.4.3 also needs `langchain-community<0.4.2`, because 0.4.2 removed a module that `import ragas` loads. See the [research note](research/2026-10-14-ragas-api.md) for the details.
+Why two environments: adding `ragas` to the app's lockfile would downgrade `openai` from 3.29 to 3.3 for the app itself, through `instructor`'s pins. The isolated project keeps the app's dependencies unchanged and has its own lock. `ragas` 0.4.3 also needs `langchain-community<0.4.2`, because 0.4.2 removed a module that `import ragas` loads. See the [research note](research/2026-10-14-1439-ragas-api.md) for the details.
 
 **Rules the scorer enforces:**
 - **No licensed text in git.** The samples stay in gitignored `eval/runs/`. Before writing, the scorer checks that no 40-character run of any passage or answer appears in the result files.

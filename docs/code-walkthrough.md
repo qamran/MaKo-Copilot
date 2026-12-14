@@ -1,8 +1,39 @@
 # Code walkthrough
 
-A guided tour of the code, starting from the entry point. Last updated: 2026-10-19.
+A guided tour of the code, starting from the entry point. Last updated: 2026-10-23.
 
 Related documents: [technical-documentation.md](technical-documentation.md) (architecture and design), [core-concepts.md](core-concepts.md) (RAG, tool calling and Jev explained), [default-settings.md](default-settings.md) (every setting and its value), [demo-walkthrough.md](demo-walkthrough.md) (the demo script) and [`CONTEXT.md`](../CONTEXT.md) (the MaKo glossary).
+
+## Contents
+
+- [1. The starting point: `app.py`](#1-the-starting-point-apppy)
+  - [What `app.py` does](#what-apppy-does)
+  - [How to run it](#how-to-run-it)
+- [2. The UI parts](#2-the-ui-parts)
+- [3. The `src/` folder: the logic](#3-the-src-folder-the-logic)
+  - [Every click, followed through the code](#every-click-followed-through-the-code)
+    - [What every message does first](#what-every-message-does-first)
+    - [A. Ask a German knowledge-base question](#a-ask-a-german-knowledge-base-question)
+      - [Inside `search_kb`: from question to passages](#inside-search_kb-from-question-to-passages)
+      - [Inside `stream_turn`: what reaches the screen](#inside-stream_turn-what-reaches-the-screen)
+    - [B. Check a MaLo-ID](#b-check-a-malo-id)
+    - [C. Paste an APERAK](#c-paste-an-aperak)
+    - [D. A refused injection](#d-a-refused-injection)
+    - [E. The answer model is unavailable (fallback)](#e-the-answer-model-is-unavailable-fallback)
+    - [F. Run the ingest](#f-run-the-ingest)
+    - [G. Smaller clicks](#g-smaller-clicks)
+  - [Which file does what](#which-file-does-what)
+  - [3.1 `config.py`: settings from `.env`](#31-configpy-settings-from-env)
+  - [3.2 `llm.py`: the OpenRouter clients](#32-llmpy-the-openrouter-clients)
+  - [3.3 `agent.py`: the agent](#33-agentpy-the-agent)
+  - [3.4 `errors.py`: friendly errors](#34-errorspy-friendly-errors)
+  - [3.5 `observability.py`: tokens, cost and logs](#35-observabilitypy-tokens-cost-and-logs)
+  - [3.6 `export.py` and `examples.py`](#36-exportpy-and-examplespy)
+  - [3.7 `rag/`: retrieval at question time](#37-rag-retrieval-at-question-time)
+  - [3.8 `rag/`: building the knowledge base](#38-rag-building-the-knowledge-base)
+  - [3.9 `tools/`: the three domain tools](#39-tools-the-three-domain-tools)
+  - [3.10 `security/`: checks before the agent runs](#310-security-checks-before-the-agent-runs)
+  - [What this tour leaves out](#what-this-tour-leaves-out)
 
 ## 1. The starting point: `app.py`
 

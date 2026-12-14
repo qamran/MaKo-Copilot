@@ -1,7 +1,7 @@
 """The MaKo Werktag (GPKE Teil 1 p. 27, WiM Teil 1 p. 11): not Saturday, not Sunday, not a public holiday in
 any Bundesland (it then counts nationwide), and 24.12 and 31.12 count as holidays.
 
-The holiday list is the verified union of all states (docs/research/2026-10-13-deadline-verification.md);
+The holiday list is the verified union of all states (docs/research/2026-10-13-1552-deadline-verification.md);
 city-only holidays such as the Augsburger Friedensfest do not count. hupe1980/mako crates/mako-fristen
 uses the same list.
 """

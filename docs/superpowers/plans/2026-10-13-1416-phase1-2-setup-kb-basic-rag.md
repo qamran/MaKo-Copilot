@@ -14,7 +14,7 @@ Phase 2 is single-turn RAG with no agent yet; Phase 4 replaces the answer chain 
 
 **Tech Stack:** Python 3.12, uv, Streamlit 1.65, LangChain (`langchain-openai`, `langchain-chroma`, `langchain-text-splitters`, `langchain-typesafe==0.0.1a3`), chromadb, sentence-transformers, pymupdf4llm, pydantic-settings, httpx, PyYAML, pytest.
 
-**Spec:** [`docs/superpowers/specs/2026-10-13-mako-copilot-design.md`](../specs/2026-10-13-mako-copilot-design.md) (§3 architecture and config, §4 knowledge base, §5 retrieval, §7 prompt, §8 UI). Decisions D0–D11 in [`dev-plan.md`](../../../dev-plan.md#decisions).
+**Spec:** [`docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md`](../specs/2026-10-13-1254-mako-copilot-design.md) (§3 architecture and config, §4 knowledge base, §5 retrieval, §7 prompt, §8 UI). Decisions D0–D11 in [`dev-plan.md`](../../../dev-plan.md#decisions).
 
 ## Global Constraints
 

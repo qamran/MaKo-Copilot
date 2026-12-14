@@ -48,3 +48,11 @@ data/vectorstore/
 eval/runs/
 eval/.venv/
 data/eval_cache/
+
+# Private notes: Sprint 1 review feedback, the bonus-challenge assessment and the 2026-10-20 code review stay local
+docs/sprint1_review.md
+docs/bonus-challenges.md
+docs/code-review-2026-10-20.md
+
+# Per-directory guides (CLAUDE.md > Conventions): local only, in every folder
+table-of-contents.md

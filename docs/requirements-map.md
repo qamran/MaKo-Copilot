@@ -102,7 +102,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Requirement** | Implement at least 3 different tool calls. Functions should be relevant to your domain. Examples: data analysis, calculations, API integrations. *(task description › Core requirements › 2. Tool calling)* |
 | **Answer** | Four tools. **`validate_id`**: MaLo-ID check digit (BDEW, not Luhn), other 11-character IDs, MeLo format. **`calc_deadline`**: GPKE and WiM deadlines in working days, with a calendar of all 16 Bundesländer's holidays plus 24.12 and 31.12. **`explain_edifact`**: tokenizes a pasted message, checks its structure, extracts APERAK error codes. **`search_kb`**: the knowledge-base search. Each is a LangChain `@tool` with a Pydantic schema and returns an error the agent can read instead of raising. |
 | **Implemented in** | `src/tools/ids.py` (`validate_id`); `src/tools/deadlines.py` (`calc_deadline`), `src/tools/mako_calendar.py`; `src/tools/edifact.py` (`explain_edifact`); `src/rag/search_tool.py` (`search_kb`); `src/agent.py` (`build_agent`, `TOOLS`, `time_tools`) |
-| **Documented in** | dev-plan Decisions D5 (EDIFACT), D6 (deadlines), "ID validator"; [deadline verification](research/2026-10-13-deadline-verification.md); TD; CW |
+| **Documented in** | dev-plan Decisions D5 (EDIFACT), D6 (deadlines), "ID validator"; [deadline verification](research/2026-10-13-1552-deadline-verification.md); TD; CW |
 | **Evidence** | `tests/live/test_tools_live.py` (`test_id_question_uses_validate_id`, `test_deadline_question_uses_calc_deadline`, `test_pasted_aperak_is_explained_with_the_ahb`, `test_uncovered_deadline_is_not_guessed`); smoke run, DW › Timing steps 4–6 |
 | **Tests** | `tests/test_ids.py` (11), `tests/test_deadlines.py` (10), `tests/test_mako_calendar.py` (6), `tests/test_edifact.py` (17), `tests/test_agent.py` (`test_agent_has_the_domain_tools_and_prompt_rules`, `test_tool_results_carry_call_id_and_duration`, `test_failed_tool_calls_carry_their_error`) |
 | **Demo** | DW steps 4, 5, 6 (the example buttons "Check a MaLo-ID", "MSB change deadline", "Explain a pasted APERAK"); open **Tool calls** |
@@ -298,7 +298,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Requirement** | Add multi-language support. *(task description › Optional tasks › Hard)* |
 | **Answer** | Answers come in the question's language (German or English) and keep the German MaKo terms. The knowledge base stays German; the query rewriter turns English questions into German search queries. |
 | **Implemented in** | `src/agent.py` `AGENT_PROMPT` (the answer-language rule); `src/rag/query_translation.py` |
-| **Documented in** | dev-plan Decisions "Language", task 3.6; RF section 10 ("Multi-language is thin") |
+| **Documented in** | [core-concepts › 6.1 Multi-language query handling](core-concepts.md#61-multi-language-query-handling); dev-plan Decisions "Language", task 3.6; RF section 10 ("Multi-language is thin") |
 | **Evidence** | `tests/live/test_agent_live.py::test_english_question_gets_english_answer`; EV per-language results (4 English questions) |
 | **Tests** | `tests/test_agent.py::test_prompt_has_the_answer_discipline_rules_from_the_ragas_run`; `tests/test_golden.py::test_both_answer_languages_are_covered` |
 | **Demo** | DW step 2 (English) after step 1 (German) |
@@ -310,7 +310,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Requirement** | Implement an evaluation of your RAG system (RAGAs or otherwise). *(task description › Optional tasks › Hard)* |
 | **Answer** | RAGAs on 15 golden questions (11 German, 4 English), 7 runs, each changing one thing. It measures faithfulness, answer relevancy, context precision and context recall, with `claude-sonnet-5.5` as the judge (another model family than the answer model). Success criteria were written down before each run. A section measures whether the judge discriminates. Latest run: recall 1.00, precision 0.91, faithfulness 0.93. |
 | **Implemented in** | `eval/golden.yaml`; `eval/collect.py` (the real agent, samples); `eval/score.py` (an isolated uv project, the judge, the cache); `eval/report.py`; `eval/judge_spread.py`; `eval/check_retrieval.py` |
-| **Documented in** | **EV** (the whole document, incl. [Does the judge discriminate?](evaluation.md#does-the-judge-discriminate)); dev-plan Decisions "RAGAs setup", "RAGAs judge", and the RAGAs results rows; [RAGAs API research](research/2026-10-14-ragas-api.md) |
+| **Documented in** | **EV** (the whole document, incl. [Does the judge discriminate?](evaluation.md#does-the-judge-discriminate)); dev-plan Decisions "RAGAs setup", "RAGAs judge", and the RAGAs results rows; [RAGAs API research](research/2026-10-14-1439-ragas-api.md) |
 | **Evidence** | `eval/results/*.md` and `*.json` (7 committed runs, with the judge's cost) |
 | **Tests** | `tests/test_eval_collect.py` (7), `tests/test_eval_report.py` (12, incl. `test_leak_check_stops_any_passage_or_answer_run_from_being_written`), `tests/test_eval_setup.py` (3), `tests/test_golden.py` (4), `tests/test_judge_spread.py` (2) |
 | **Demo** | Show `eval/results/20261016-091922.md` and EV › Results; PG |
@@ -338,7 +338,7 @@ Bonus target (at least 2 medium and 1 hard): **met**, with 4 medium tasks done (
 | **Fallback on every model call**: rewriter → original query, Jev → heuristics or fusion order, embeddings → BM25, answer model → fallback model | `src/rag/retriever.py`, `src/security/injection.py`, `src/agent.py` | RF section 8; dev-plan Decisions "Fallback answer model (7.10)" | `tests/test_retriever.py` (failure tests), `tests/test_injection.py::test_jev_failure_falls_back_to_the_heuristics`, `tests/test_agent.py` (fallback tests) |
 | **Zero-data-retention pinning** for embeddings (licence D0): the code refuses any other provider | `src/rag/embeddings.py` (`PROVIDER_ROUTING`, `ALLOWED_PROVIDERS`) | [embedding-model decision](embedding-model-decision.md); dev-plan D0 | `tests/test_embeddings.py` (`test_a_response_from_another_provider_fails_closed`, `test_allowed_providers_match_the_routing_pin`) |
 | **Offline tests can't reach a model provider**: a forgotten mock fails the test instead of billing a request | `tests/conftest.py` `no_model_network` (httpx and httpx2) | [testing-results.md](testing-results.md) | `tests/test_network_guard.py` (3) |
-| **Deterministic MaKo calendar**: the union of all 16 Bundesländer's holidays, cross-checked against the `holidays` package | `src/tools/mako_calendar.py` | dev-plan Decisions D6; [deadline verification](research/2026-10-13-deadline-verification.md) | `tests/test_mako_calendar.py` (6) |
+| **Deterministic MaKo calendar**: the union of all 16 Bundesländer's holidays, cross-checked against the `holidays` package | `src/tools/mako_calendar.py` | dev-plan Decisions D6; [deadline verification](research/2026-10-13-1552-deadline-verification.md) | `tests/test_mako_calendar.py` (6) |
 
 ## Evaluation criteria → evidence
 

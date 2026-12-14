@@ -69,7 +69,7 @@ Follows the steps of the [demo walkthrough](demo-walkthrough.md). The wait times
 
 ### Topics from the Sprint 1 review
 
-The Sprint 1 reviewer ([sprint1_review.md](sprint1_review.md)) probed four topics. Prepare these.
+The Sprint 1 reviewer (notes kept locally in `docs/sprint1_review.md`, not in git) probed four topics. Prepare these.
 
 | Topic | Talking point | Show |
 |---|---|---|

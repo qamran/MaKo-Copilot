@@ -19,7 +19,7 @@
 
 **Tech Stack:** as Phases 1–2, plus `rank-bm25`; `langchain` 1.4 (`create_agent`, `ToolRuntime`), `langchain-typesafe` `Score`.
 
-**Spec:** [`docs/superpowers/specs/2026-10-13-mako-copilot-design.md`](../specs/2026-10-13-mako-copilot-design.md) §5 (retrieval and `search_kb` contract), §7 (agent and prompt), §8 (UI). Decisions D4 (agent fills the filters), D7 (layout A), D11 (Jev). Phase 1–2 plan and its ledger rulings: [`2026-10-13-phase1-2-setup-kb-basic-rag.md`](2026-10-13-phase1-2-setup-kb-basic-rag.md).
+**Spec:** [`docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md`](../specs/2026-10-13-1254-mako-copilot-design.md) §5 (retrieval and `search_kb` contract), §7 (agent and prompt), §8 (UI). Decisions D4 (agent fills the filters), D7 (layout A), D11 (Jev). Phase 1–2 plan and its ledger rulings: [`2026-10-13-1416-phase1-2-setup-kb-basic-rag.md`](2026-10-13-1416-phase1-2-setup-kb-basic-rag.md).
 
 **Verified before writing (spikes, 2026-10-13):**
 - `create_agent(..., context_schema=Ctx)` with `agent.stream(..., context=Ctx(...), stream_mode="messages")` yields `(message, metadata)` pairs, and `ToolMessage.artifact` carries the tool's artifact.

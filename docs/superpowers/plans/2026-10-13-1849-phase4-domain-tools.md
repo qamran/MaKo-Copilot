@@ -15,10 +15,10 @@
 
 **Tech Stack:** as Phases 1–3; no new dependencies.
 
-**Spec:** [`docs/superpowers/specs/2026-10-13-mako-copilot-design.md`](../specs/2026-10-13-mako-copilot-design.md) §6 (domain tools), §8 (tool cards). Decisions D5, D6, D10. Research:
-- [ID rules](../../research/2026-10-13-mako-facts-and-licences.md) §5
-- [verified deadline table and test cases](../../research/2026-10-13-deadline-verification.md) ("Implications for `calc_deadline`")
-- [sample messages](../../research/2026-10-13-edifact-sample-messages.md)
+**Spec:** [`docs/superpowers/specs/2026-10-13-1254-mako-copilot-design.md`](../specs/2026-10-13-1254-mako-copilot-design.md) §6 (domain tools), §8 (tool cards). Decisions D5, D6, D10. Research:
+- [ID rules](../../research/2026-10-13-1254-mako-facts-and-licences.md) §5
+- [verified deadline table and test cases](../../research/2026-10-13-1552-deadline-verification.md) ("Implications for `calc_deadline`")
+- [sample messages](../../research/2026-10-13-1316-edifact-sample-messages.md)
 
 **Reference project (CLAUDE.md):**
 - `crates/mako-fristen` agrees with every deadline rule we encode. The research cross-checked it, and the rule shapes below use its names.
@@ -542,7 +542,7 @@ from src.tools.deadlines import RULES, calc_deadline, compute
 @pytest.mark.parametrize(
     ("key", "anchor", "latest"),
     [
-        # Test cases from docs/research/2026-10-13-deadline-verification.md and the Phase 0 research
+        # Test cases from docs/research/2026-10-13-1552-deadline-verification.md and the Phase 0 research
         ("wim.anmeldung", date(2026, 12, 1), "2026-11-09"),
         ("wim.anmeldung.erstmalig", date(2026, 12, 1), "2026-11-20"),
         ("wim.abmeldung", date(2026, 12, 1), "2026-11-02"),
@@ -599,7 +599,7 @@ Expected: FAIL with `ModuleNotFoundError`.
 """The MaKo Werktag (GPKE Teil 1 p. 27, WiM Teil 1 p. 11): not Saturday, not Sunday, not a public holiday in
 any Bundesland (it then counts nationwide), and 24.12 and 31.12 count as holidays.
 
-The holiday list is the verified union of all states (docs/research/2026-10-13-deadline-verification.md);
+The holiday list is the verified union of all states (docs/research/2026-10-13-1552-deadline-verification.md);
 city-only holidays such as the Augsburger Friedensfest do not count. hupe1980/mako crates/mako-fristen
 uses the same list.
 """
@@ -710,7 +710,7 @@ def non_werktage_between(a: date, b: date) -> list[tuple[date, str]]:
 ```python
 """Process deadlines of GPKE and WiM (BK6-24-174) as a rule table.
 
-Rows and test cases come from docs/research/2026-10-13-deadline-verification.md; every row was read from the
+Rows and test cases come from docs/research/2026-10-13-1552-deadline-verification.md; every row was read from the
 determination's page image and cross-checked with hupe1980/mako crates/mako-fristen (shape names follow it).
 """
 
